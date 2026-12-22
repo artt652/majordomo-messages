@@ -75,6 +75,9 @@ class app_messages extends module
         if (gr('ws_save')) {
             $this->config['MESSAGES_WS_EXTERNAL'] = messagesWsUrl(gr('ws_external'));
             $this->config['MESSAGES_HISTORY_DAYS'] = (string)max(0, min(3650, (int)gr('history_days')));
+            if (gr('cam_link_minutes') !== '') {
+                $this->config['MESSAGES_CAM_LINK_MINUTES'] = (string)max(1, min(1440, (int)gr('cam_link_minutes')));
+            }
             $this->saveConfig();
             $out['SAVED'] = 1;
         }
@@ -95,6 +98,7 @@ class app_messages extends module
         $out['PAGE_URL'] = ROOTHTML . 'popup/app_messages.html';
         $out['WS_EXTERNAL'] = $h(isset($this->config['MESSAGES_WS_EXTERNAL']) ? $this->config['MESSAGES_WS_EXTERNAL'] : '');
         $out['HISTORY_DAYS'] = messagesHistoryDays($this->config);
+        $out['CAM_LINK_MINUTES'] = messagesCamLinkMinutes($this->config);
         $out['OLD_TERMINALS'] = messagesHasApi() ? 0 : 1;
 
         // терминалы: ключ каждому (создаётся при первом показе), «Только по ключу»
