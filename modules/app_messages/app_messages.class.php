@@ -15,6 +15,7 @@ include_once(DIR_MODULES . 'app_messages/messages_send.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_auth.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_cameras.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_telegram.inc.php');
 
 // Прежнее имя функции отправки для сценариев (была в модуле «Терминалы»)
 if (!function_exists('terminalsSend')) {
@@ -72,7 +73,8 @@ class app_messages extends module
             return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
         };
         // вкладка, которую открыть после сохранения (у каждой вкладки своя форма)
-        $out['TAB'] = (gr('tab') == 'terminals') ? 'tab_terminals' : '';
+        $out['TAB'] = (gr('tab') == 'terminals') ? 'tab_terminals' : (gr('tab') == 'telegram' ? 'tab_telegram' : '');
+        $this->adminTelegram($out, $h);
         if (gr('ws_save')) {
             $this->config['MESSAGES_WS_EXTERNAL'] = messagesWsUrl(gr('ws_external'));
             $this->config['MESSAGES_HISTORY_DAYS'] = (string)max(0, min(3650, (int)gr('history_days')));
@@ -144,6 +146,100 @@ class app_messages extends module
                 'TOKEN' => $token,
                 'CREATED' => !empty($row['CREATED']) ? date('d.m.Y H:i', (int)$row['CREATED']) : '',
                 'LAST_USED' => !empty($row['LAST_USED']) ? date('d.m.Y H:i', (int)$row['LAST_USED']) : '',
+            );
+        }
+    }
+
+    // Tab "Telegram": the bot and the users bound to it
+    function adminTelegram(&$out, $h)
+    {
+        if (!SQLSelectOne("SHOW TABLES LIKE 'messages_telegram'")) {
+            // files were updated without reinstalling the module
+            $this->dbInstall('');
+            subscribeToEvent($this->name, 'SAYREPLY');
+        }
+        $mode = (string)gr('tg_action');
+        $user_id = gr('tg_user', 'int');
+        if ($mode == 'save') {
+            $old = messagesTelegramConfig();
+            $new = $old;
+            if (gr('tg_token') != '') {
+                $new['token'] = preg_replace('/\s+/', '', gr('tg_token'));
+            }
+            if (gr('tg_remove', 'int')) {
+                $new['token'] = '';
+            }
+            $new['api'] = preg_match('#^https?://[^\s]+$#i', gr('tg_api')) ? rtrim(gr('tg_api'), '/') : MESSAGES_TELEGRAM_API;
+            $new['proxy_type'] = in_array(gr('tg_proxy_type'), array('socks5', 'http'), true) ? gr('tg_proxy_type') : '';
+            $new['proxy'] = preg_match('/^[^\s\/@]+:\d+$/', gr('tg_proxy')) ? gr('tg_proxy') : '';
+            if (gr('tg_proxy_auth') != '' || $new['proxy'] == '') {
+                $new['proxy_auth'] = gr('tg_proxy_auth');
+            }
+            $error = '';
+            if ($new['token'] != '') {
+                $me = preg_match('/^\d+:[\w-]+$/', $new['token']) ? messagesTelegramCall('getMe', array(), 15, $new)
+                    : array('ok' => false, 'description' => messagesLang('MESSAGES_TG_BAD_TOKEN'), 'error_code' => 401);
+                if ($me['ok'] && !empty($me['result']['username'])) {
+                    $new['bot'] = $me['result']['username'];
+                } else {
+                    $error = $me['description'];
+                }
+            } else {
+                $new['bot'] = '';
+            }
+            $out['TG_ERROR'] = $h($error);
+            // a wrong token is not saved; without a connection it is - the proxy may start later
+            if ($error == '' || empty($me['error_code'])) {
+                $keys = array('token' => 'TELEGRAM_TOKEN', 'bot' => 'TELEGRAM_BOT', 'api' => 'TELEGRAM_API', 'proxy_type' => 'TELEGRAM_PROXY_TYPE',
+                    'proxy' => 'TELEGRAM_PROXY', 'proxy_auth' => 'TELEGRAM_PROXY_AUTH');
+                foreach ($keys as $k => $name) {
+                    $this->config[$name] = $new[$k];
+                }
+                $this->saveConfig();
+                messagesTelegramConfig(true);
+                messagesTelegramState('');
+                setGlobal('cycle_app_messagesControl', ($new['token'] != '') ? 'restart' : 'stop');
+                $out['TG_SAVED'] = 1;
+            }
+        } elseif ($mode == 'code' && $user_id && messagesTelegramEnabled() && SQLSelectOne("SELECT ID FROM users WHERE ID=" . (int)$user_id)) {
+            $config = messagesTelegramConfig();
+            $out['TG_CODE_USER'] = (int)$user_id;
+            $out['TG_CODE_LINK'] = $h('https://t.me/' . $config['bot'] . '?start=' . messagesTelegramCode($user_id));
+        } elseif ($mode == 'unlink' && $user_id) {
+            messagesTelegramUnlink($user_id);
+        } elseif ($mode == 'user' && ($row = messagesTelegramUser($user_id))) {
+            $row['MODE'] = max(0, min(2, gr('tg_mode', 'int')));
+            $row['DELAY'] = max(1, min(1440, gr('tg_delay', 'int')));
+            $row['VOICE'] = gr('tg_voice', 'int') ? 1 : 0;
+            $row['ERROR'] = '';
+            SQLUpdate('messages_telegram', $row);
+            $out['TG_SAVED'] = 1;
+        }
+
+        $config = messagesTelegramConfig();
+        $out['TG_ENABLED'] = messagesTelegramEnabled() ? 1 : 0;
+        $out['TG_TOKEN_HINT'] = ($config['token'] != '') ? $h(preg_replace('/:.*/', ':', $config['token']) . '••••' . substr($config['token'], -4)) : '';
+        $out['TG_BOT'] = $h($config['bot']);
+        $out['TG_API'] = ($config['api'] != MESSAGES_TELEGRAM_API) ? $h($config['api']) : '';
+        $out['TG_PROXY_TYPE'] = $config['proxy_type'];
+        $out['TG_PROXY'] = $h($config['proxy']);
+        $out['TG_PROXY_AUTH_SET'] = ($config['proxy_auth'] != '') ? 1 : 0;
+        $out['TG_CYCLE'] = messagesTelegramCycleRunning() ? 1 : 0;
+        $out['TG_STATE'] = $h(messagesTelegramState());
+        $out['TG_USERS'] = array();
+        foreach (SQLSelect("SELECT ID, NAME, USERNAME FROM users ORDER BY NAME") as $user) {
+            $row = messagesTelegramUser($user['ID']);
+            $name = !empty($row['NAME']) ? json_decode($row['NAME'], true) : '';
+            $out['TG_USERS'][] = array(
+                'ID' => (int)$user['ID'],
+                'TITLE' => $h($user['NAME'] != '' ? $user['NAME'] : $user['USERNAME']),
+                'LINKED' => !empty($row['CHAT_ID']) ? 1 : 0,
+                'TG_NAME' => $h($name != '' ? $name : (!empty($row['CHAT_ID']) ? $row['CHAT_ID'] : '')),
+                'MODE' => !empty($row['ID']) ? (int)$row['MODE'] : 1,
+                'DELAY' => !empty($row['ID']) ? (int)$row['DELAY'] : 5,
+                'VOICE' => !empty($row['VOICE']) ? 1 : 0,
+                'ERROR' => $h(!empty($row['ERROR']) ? $row['ERROR'] : ''),
+                'SHOW_CODE' => (isset($out['TG_CODE_USER']) && $out['TG_CODE_USER'] == (int)$user['ID']) ? 1 : 0,
             );
         }
     }
@@ -233,14 +329,25 @@ class app_messages extends module
                 $this->config['CLEANUP_DAY'] = date('Y-m-d');
                 $this->saveConfig();
                 messagesCleanup(messagesHistoryDays($this->config));
+                if (messagesTelegramEnabled()) {
+                    messagesTelegramCleanup(messagesHistoryDays($this->config));
+                }
             }
             messagesUnreadUpdate();
+            if (messagesTelegramEnabled() && !messagesTelegramCycleRunning()) {
+                // no cycle: messages go out once a minute, answers are not received
+                messagesTelegramProcess();
+            }
+        } elseif ($event == 'SAYREPLY') {
+            if (messagesTelegramEnabled()) {
+                messagesTelegramHouseReply($details);
+            }
         }
     }
 
     function install($parent_name = '')
     {
-        foreach (array('MINUTELY', 'TERMINAL_DELIVERED', 'TERMINAL_RENAMED', 'TERMINAL_DELETED') as $event) {
+        foreach (array('MINUTELY', 'TERMINAL_DELIVERED', 'TERMINAL_RENAMED', 'TERMINAL_DELETED', 'SAYREPLY') as $event) {
             subscribeToEvent($this->name, $event);
         }
         parent::install($parent_name);
@@ -250,7 +357,7 @@ class app_messages extends module
 
     function uninstall()
     {
-        foreach (array('MINUTELY', 'TERMINAL_DELIVERED', 'TERMINAL_RENAMED', 'TERMINAL_DELETED') as $event) {
+        foreach (array('MINUTELY', 'TERMINAL_DELIVERED', 'TERMINAL_RENAMED', 'TERMINAL_DELETED', 'SAYREPLY') as $event) {
             unsubscribeFromEvent($this->name, $event);
         }
         messagesUnreadDelete();
@@ -258,6 +365,9 @@ class app_messages extends module
         SQLDropTable('messages_groups');
         SQLDropTable('messages_colors');
         SQLDropTable('messages_tokens');
+        SQLDropTable('messages_telegram');
+        SQLDropTable('messages_telegram_queue');
+        SQLDropTable('messages_telegram_map');
         parent::uninstall();
     }
 
@@ -314,6 +424,40 @@ class app_messages extends module
  messages_groups: MEMBERS text
  messages_groups: NOTE text
  messages_groups: ADDED int(10) NOT NULL DEFAULT '0'
+
+ messages_telegram: ID int(10) unsigned NOT NULL auto_increment
+ messages_telegram: USER_ID int(10) NOT NULL DEFAULT '0'
+ messages_telegram: CHAT_ID varchar(32) NOT NULL DEFAULT ''
+ messages_telegram: NAME varchar(255) NOT NULL DEFAULT ''
+ messages_telegram: MODE int(3) NOT NULL DEFAULT '1'
+ messages_telegram: DELAY int(10) NOT NULL DEFAULT '5'
+ messages_telegram: VOICE int(3) NOT NULL DEFAULT '1'
+ messages_telegram: CURRENT_CHAT varchar(50) NOT NULL DEFAULT ''
+ messages_telegram: CODE varchar(32) NOT NULL DEFAULT ''
+ messages_telegram: CODE_EXPIRES int(10) NOT NULL DEFAULT '0'
+ messages_telegram: COMMAND text
+ messages_telegram: COMMAND_AT int(10) NOT NULL DEFAULT '0'
+ messages_telegram: LINKED int(10) NOT NULL DEFAULT '0'
+ messages_telegram: ERROR varchar(255) NOT NULL DEFAULT ''
+ messages_telegram: INDEX (USER_ID)
+ messages_telegram: INDEX (CHAT_ID)
+
+ messages_telegram_queue: ID int(10) unsigned NOT NULL auto_increment
+ messages_telegram_queue: USER_ID int(10) NOT NULL DEFAULT '0'
+ messages_telegram_queue: HISTORY_ID int(10) NOT NULL DEFAULT '0'
+ messages_telegram_queue: MESSAGE text
+ messages_telegram_queue: RUN_AT int(10) NOT NULL DEFAULT '0'
+ messages_telegram_queue: TRIES int(3) NOT NULL DEFAULT '0'
+ messages_telegram_queue: ADDED int(10) NOT NULL DEFAULT '0'
+ messages_telegram_queue: INDEX (RUN_AT)
+
+ messages_telegram_map: ID int(10) unsigned NOT NULL auto_increment
+ messages_telegram_map: USER_ID int(10) NOT NULL DEFAULT '0'
+ messages_telegram_map: TG_ID bigint(20) NOT NULL DEFAULT '0'
+ messages_telegram_map: CHAT varchar(50) NOT NULL DEFAULT ''
+ messages_telegram_map: HISTORY_ID int(10) NOT NULL DEFAULT '0'
+ messages_telegram_map: ADDED int(10) NOT NULL DEFAULT '0'
+ messages_telegram_map: INDEX (TG_ID)
 EOD;
         parent::dbInstall($data);
         $this->migrateTables();

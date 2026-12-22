@@ -40,6 +40,19 @@
  * Возвращает число терминалов, которым сообщение отправлено.
  */
 
+// Allowed extensions of attachments (they are stored in the web root): image, sound, video, file (all of these and documents)
+function messagesFileExt($kind)
+{
+    $ext = array(
+        'image' => array('jpg', 'jpeg', 'png', 'gif', 'webp'),
+        'sound' => array('mp3', 'wav', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'amr', '3gp', 'webm'),
+        'video' => array('mp4', 'm4v', 'webm', 'mov', '3gp', 'mkv'),
+        'file' => array('pdf', 'txt', 'md', 'log', 'csv', 'json', 'rtf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp',
+            'zip', '7z', 'rar', 'gz', 'tgz', 'tar', 'apk', 'epub', 'fb2', 'mp4', 'mkv', 'avi', 'mov', 'flac', 'heic', 'bmp'),
+    );
+    return ($kind == 'file') ? array_merge($ext['file'], $ext['image'], $ext['sound'], $ext['video']) : (isset($ext[$kind]) ? $ext[$kind] : array());
+}
+
 function messagesSend($to, $message, $options = array())
 {
     if (!is_array($options)) {
@@ -150,7 +163,8 @@ function messagesSend($to, $message, $options = array())
                 'FORWARDED' => isset($options['forwarded']) ? mb_substr(trim((string)$options['forwarded']), 0, 255, 'UTF-8') : '',
                 'ADDED' => time(), 'CHAT' => $chat, 'SEND_ID' => $send_id, 'STREAM' => $stream, 'LINK' => $link, 'FROM_NOTE' => $from_note,
             );
-            SQLInsert('messages_history', $rec);
+            $rec['ID'] = SQLInsert('messages_history', $rec);
+            messagesTelegramQueue($user['ID'], $rec['ID']);
             $recipients[] = 'user:' . (int)$user['ID'];
             $sent++;
             continue;

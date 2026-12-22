@@ -18,13 +18,10 @@
 global $session;
 
 $messages_dir = 'cms/cached/terminals';
-$image_ext = array('jpg', 'jpeg', 'png', 'gif', 'webp');
-$audio_ext = array('mp3', 'wav', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'amr', '3gp', 'webm');
-$video_ext = array('mp4', 'm4v', 'webm', 'mov', '3gp', 'mkv');
-// файлы: только эти расширения — файлы лежат в веб-корне, исполняемые (php, html, svg…) не принимаются
-$file_ext = array('pdf', 'txt', 'md', 'log', 'csv', 'json', 'rtf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp',
-    'zip', '7z', 'rar', 'gz', 'tgz', 'tar', 'apk', 'epub', 'fb2', 'mp4', 'mkv', 'avi', 'mov', 'flac', 'heic', 'bmp');
-$file_ext = array_merge($file_ext, $image_ext, $audio_ext, $video_ext);
+$image_ext = messagesFileExt('image');
+$audio_ext = messagesFileExt('sound');
+$video_ext = messagesFileExt('video');
+$file_ext = messagesFileExt('file');
 // предел размера: свой (картинки и звук 15 МБ, видео и файлы 50 МБ), но не больше настроек PHP
 $ini_bytes = function ($value) {
     $value = trim((string)$value);
