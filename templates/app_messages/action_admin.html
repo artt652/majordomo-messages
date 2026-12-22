@@ -141,6 +141,19 @@
 <p>[#if TG_BOT!=""#]<a href="https://t.me/[#TG_BOT#]" target="_blank">@[#TG_BOT#]</a> [#endif TG_BOT#][#if TG_CYCLE="1"#]<span class="label label-success"><#LANG_MESSAGES_TG_RUNNING#></span>[#else TG_CYCLE#]<span class="label label-warning"><#LANG_MESSAGES_TG_STOPPED#></span>[#endif TG_CYCLE#]</p>
 [#if TG_CYCLE!="1"#]<p class="help-block"><#LANG_MESSAGES_TG_STOPPED_HELP#></p>[#endif TG_CYCLE#]
 [#if TG_STATE!=""#]<div class="alert alert-warning">[#TG_STATE#]</div>[#endif TG_STATE#]
+<form action="?" method="post">
+	<p><button type="submit" name="tg_action" value="check" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_CHECK#></button> <span class="text-muted"><#LANG_MESSAGES_TG_CHECK_HELP#></span></p>
+	<input type="hidden" name="tab" value="telegram">
+</form>
+[#if TG_CHECKED="1"#]
+<div class="table-responsive">
+<table class="table table-striped" id="tg_check"><tbody>
+[#begin TG_CHECK#]
+	<tr><td>[#NAME#]</td><td><b>[#RESULT#]</b></td><td><small>[#DETAILS#]</small></td></tr>
+[#end TG_CHECK#]
+</tbody></table>
+</div>
+[#endif TG_CHECKED#]
 [#endif TG_ENABLED#]
 <form action="?" method="post" class="form-horizontal" autocomplete="off">
 <div class="form-group">

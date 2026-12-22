@@ -225,6 +225,13 @@ class app_messages extends module
             } else {
                 $out['TG_ERROR'] = $h(messagesLang('MESSAGES_TG_NO_CONNECTION') . ' ' . $error);
             }
+        } elseif ($mode == 'check' && messagesTelegramEnabled()) {
+            @set_time_limit(90);
+            $out['TG_CHECK'] = array();
+            foreach (messagesTelegramDiagnose() as $row) {
+                $out['TG_CHECK'][] = array_map($h, $row);
+            }
+            $out['TG_CHECKED'] = 1;
         } elseif ($mode == 'unlink' && $user_id) {
             messagesTelegramUnlink($user_id);
         } elseif ($mode == 'user' && ($row = messagesTelegramUser($user_id))) {
