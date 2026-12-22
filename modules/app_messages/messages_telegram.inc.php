@@ -129,6 +129,32 @@ function messagesTelegramState($error = null)
     return $error;
 }
 
+// Username of the bot for links. The token may have been saved without a connection: then ask Telegram now
+// (kept in the state row: the cycle must not write the module settings)
+function messagesTelegramBot($ask = true, &$error = '')
+{
+    $config = messagesTelegramConfig();
+    if ($config['bot'] != '') {
+        return $config['bot'];
+    }
+    $row = SQLSelectOne("SELECT * FROM messages_telegram WHERE USER_ID=0");
+    $id = strstr($config['token'], ':', true); // the saved name belongs to this bot
+    if (!empty($row['NAME']) && strpos($row['NAME'], $id . ':') === 0) {
+        return substr($row['NAME'], strlen($id) + 1);
+    }
+    if (!$ask || !messagesTelegramEnabled()) {
+        return '';
+    }
+    $me = messagesTelegramCall('getMe', array(), 15);
+    if (!$me['ok'] || empty($me['result']['username'])) {
+        $error = $me['description'];
+        return '';
+    }
+    messagesTelegramState(''); // creates the row
+    SQLExec("UPDATE messages_telegram SET NAME='" . DBSafe($id . ':' . $me['result']['username']) . "' WHERE USER_ID=0");
+    return $me['result']['username'];
+}
+
 // --- Users ---
 
 function messagesTelegramUser($user_id)
@@ -809,6 +835,7 @@ function messagesTelegramLoop($tick)
         }
         $fails = 0;
         messagesTelegramState('');
+        messagesTelegramBot();
         foreach ((array)$res['result'] as $update) {
             $offset = (int)$update['update_id'] + 1;
             try {
