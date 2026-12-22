@@ -164,6 +164,16 @@
 	</div>
 </div>
 <div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_TG_IP#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="tg_ip" class="form-control" style="max-width:220px">
+			<option value=""><#LANG_MESSAGES_TG_IP_AUTO#></option>
+			<option value="4"[#if TG_IP="4"#] selected[#endif TG_IP#]>IPv4</option>
+			<option value="6"[#if TG_IP="6"#] selected[#endif TG_IP#]>IPv6</option>
+		</select>
+	</div>
+</div>
+<div class="form-group">
 	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_TG_API#>:</label>
 	<div class="col-sm-8 col-md-6">
 		<input type="text" name="tg_api" class="form-control" value="[#TG_API#]" placeholder="https://api.telegram.org">

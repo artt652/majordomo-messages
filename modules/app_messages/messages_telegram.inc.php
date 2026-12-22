@@ -33,6 +33,7 @@ function messagesTelegramConfig($reload = false)
             'proxy_type' => $get('TELEGRAM_PROXY_TYPE'),
             'proxy' => $get('TELEGRAM_PROXY'),
             'proxy_auth' => $get('TELEGRAM_PROXY_AUTH'),
+            'ip' => $get('TELEGRAM_IP'),
         );
     }
     return $config;
@@ -70,6 +71,9 @@ function messagesTelegramCurl($method, $params, $timeout, $config = null)
 
 function messagesTelegramProxy($ch, $config)
 {
+    if ($config['ip'] == '4' || $config['ip'] == '6') {
+        curl_setopt($ch, CURLOPT_IPRESOLVE, ($config['ip'] == '4') ? CURL_IPRESOLVE_V4 : CURL_IPRESOLVE_V6);
+    }
     if ($config['proxy_type'] == '' || $config['proxy'] == '') {
         return;
     }
@@ -106,6 +110,22 @@ function messagesTelegramCall($method, $params = array(), $timeout = 20, $config
     $body = curl_exec($ch);
     $error = curl_error($ch);
     return messagesTelegramAnswer($body, $error, $config['token']);
+}
+
+// getMe with the given settings. Broken IPv6 often accepts a connection and stays silent: with automatic choice
+// IPv4 is tried too, and $config['ip'] becomes '4' if it helps
+function messagesTelegramCheck(&$config)
+{
+    $me = messagesTelegramCall('getMe', array(), 12, $config);
+    if (!$me['ok'] && !$me['error_code'] && $config['ip'] == '') {
+        $v4 = array_merge($config, array('ip' => '4'));
+        $retry = messagesTelegramCall('getMe', array(), 12, $v4);
+        if ($retry['ok'] || $retry['error_code']) {
+            $config = $v4;
+            return $retry;
+        }
+    }
+    return $me;
 }
 
 // State of the bot for the settings page: '' - no error
