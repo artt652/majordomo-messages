@@ -60,9 +60,14 @@ function messagesTelegramCurl($method, $params, $timeout, $config = null)
         }
     }
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, $params);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, array('Expect:'));
+    curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
+    if (count($params)) {
+        // multipart only when there is a file
+        $files = array_filter($params, 'is_object');
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, count($files) ? $params : http_build_query($params));
+        curl_setopt($ch, CURLOPT_HTTPHEADER, array('Expect:'));
+    }
     curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
     curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
     messagesTelegramProxy($ch, $config);
@@ -126,6 +131,51 @@ function messagesTelegramCheck(&$config)
         }
     }
     return $me;
+}
+
+// Connection check for the settings page: the same getMe in several ways, from the web server's PHP.
+// Rows: array('NAME', 'RESULT', 'DETAILS')
+function messagesTelegramDiagnose()
+{
+    $config = messagesTelegramConfig();
+    $direct = array_merge($config, array('proxy_type' => '', 'ip' => ''));
+    $tests = array(
+        'current settings' => array($config, array()),
+        'direct, GET' => array($direct, array()),
+        'direct, IPv4' => array(array_merge($direct, array('ip' => '4')), array()),
+        'direct, IPv6' => array(array_merge($direct, array('ip' => '6')), array()),
+        'direct, IPv4, HTTP/2' => array(array_merge($direct, array('ip' => '4')), array(CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_NONE)),
+        'direct, IPv4, POST' => array(array_merge($direct, array('ip' => '4')), array(CURLOPT_POST => true, CURLOPT_POSTFIELDS => 'a=1')),
+        'direct, IPv4, environment proxy ignored' => array(array_merge($direct, array('ip' => '4')), array(CURLOPT_PROXY => '')),
+    );
+    $rows = array();
+    foreach ($tests as $name => $test) {
+        $ch = messagesTelegramCurl('getMe', array(), 6, $test[0]);
+        curl_setopt_array($ch, $test[1]);
+        $body = curl_exec($ch);
+        $error = curl_error($ch);
+        if ($error == '' && curl_errno($ch)) {
+            $error = curl_strerror(curl_errno($ch));
+        }
+        $answer = messagesTelegramAnswer($body, $error, $config['token']);
+        $info = curl_getinfo($ch);
+        $rows[] = array(
+            'NAME' => $name,
+            'RESULT' => $answer['ok'] ? 'OK' : ($answer['error_code'] ? $answer['error_code'] . ' ' : '') . $answer['description'],
+            'DETAILS' => (isset($info['primary_ip']) ? $info['primary_ip'] : '') . sprintf(' connect %.2f, tls %.2f, first byte %.2f, total %.2f s',
+                $info['connect_time'], isset($info['appconnect_time']) ? $info['appconnect_time'] : 0, $info['starttransfer_time'], $info['total_time']),
+        );
+    }
+    $version = curl_version();
+    $env = array();
+    foreach (array('http_proxy', 'https_proxy', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY') as $name) {
+        if (getenv($name)) {
+            $env[] = $name;
+        }
+    }
+    $rows[] = array('NAME' => 'PHP ' . PHP_VERSION . ' ' . PHP_SAPI, 'RESULT' => 'curl ' . $version['version'] . ', ' . $version['ssl_version'],
+        'DETAILS' => count($env) ? 'environment: ' . implode(', ', $env) : '');
+    return $rows;
 }
 
 // State of the bot for the settings page: '' - no error
