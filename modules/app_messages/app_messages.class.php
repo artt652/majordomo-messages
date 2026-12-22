@@ -202,9 +202,17 @@ class app_messages extends module
                 $out['TG_SAVED'] = 1;
             }
         } elseif ($mode == 'code' && $user_id && messagesTelegramEnabled() && SQLSelectOne("SELECT ID FROM users WHERE ID=" . (int)$user_id)) {
-            $config = messagesTelegramConfig();
-            $out['TG_CODE_USER'] = (int)$user_id;
-            $out['TG_CODE_LINK'] = $h('https://t.me/' . $config['bot'] . '?start=' . messagesTelegramCode($user_id));
+            $error = '';
+            $bot = messagesTelegramBot(true, $error);
+            if ($bot != '') {
+                $code = messagesTelegramCode($user_id);
+                $out['TG_CODE_USER'] = (int)$user_id;
+                $out['TG_CODE_LINK'] = $h('https://t.me/' . $bot . '?start=' . $code);
+                $out['TG_CODE_APP'] = $h('tg://resolve?domain=' . $bot . '&start=' . $code);
+                $out['TG_CODE_TEXT'] = $h('/start ' . $code);
+            } else {
+                $out['TG_ERROR'] = $h(messagesLang('MESSAGES_TG_NO_CONNECTION') . ' ' . $error);
+            }
         } elseif ($mode == 'unlink' && $user_id) {
             messagesTelegramUnlink($user_id);
         } elseif ($mode == 'user' && ($row = messagesTelegramUser($user_id))) {
@@ -219,7 +227,7 @@ class app_messages extends module
         $config = messagesTelegramConfig();
         $out['TG_ENABLED'] = messagesTelegramEnabled() ? 1 : 0;
         $out['TG_TOKEN_HINT'] = ($config['token'] != '') ? $h(preg_replace('/:.*/', ':', $config['token']) . '••••' . substr($config['token'], -4)) : '';
-        $out['TG_BOT'] = $h($config['bot']);
+        $out['TG_BOT'] = $h(messagesTelegramBot(false));
         $out['TG_API'] = ($config['api'] != MESSAGES_TELEGRAM_API) ? $h($config['api']) : '';
         $out['TG_PROXY_TYPE'] = $config['proxy_type'];
         $out['TG_PROXY'] = $h($config['proxy']);
