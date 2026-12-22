@@ -14,6 +14,7 @@
 <ul class="nav nav-tabs" id="msg_tabs">
 	<li class="active"><a href="#tab_general" data-tab="tab_general"><#LANG_MESSAGES_SETTINGS#></a></li>
 	<li><a href="#tab_terminals" data-tab="tab_terminals"><#LANG_MESSAGES_TERMINALS_TAB#></a></li>
+	<li><a href="#tab_telegram" data-tab="tab_telegram">Telegram</a></li>
 </ul>
 <div class="tab-content" style="padding-top:15px">
 
@@ -131,6 +132,86 @@
 </div>
 </div>
 
+<!-- Telegram: the built-in bot and the bound users -->
+<div class="tab-pane" id="tab_telegram">
+[#if TG_SAVED="1"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif TG_SAVED#]
+[#if TG_ERROR!=""#]<div class="alert alert-danger"><#LANG_MESSAGES_TG_ERROR#>: [#TG_ERROR#]</div>[#endif TG_ERROR#]
+<p class="help-block"><#LANG_MESSAGES_TG_INTRO#></p>
+[#if TG_ENABLED="1"#]
+<p>[#if TG_BOT!=""#]<a href="https://t.me/[#TG_BOT#]" target="_blank">@[#TG_BOT#]</a> [#endif TG_BOT#][#if TG_CYCLE="1"#]<span class="label label-success"><#LANG_MESSAGES_TG_RUNNING#></span>[#else TG_CYCLE#]<span class="label label-warning"><#LANG_MESSAGES_TG_STOPPED#></span>[#endif TG_CYCLE#]</p>
+[#if TG_CYCLE!="1"#]<p class="help-block"><#LANG_MESSAGES_TG_STOPPED_HELP#></p>[#endif TG_CYCLE#]
+[#if TG_STATE!=""#]<div class="alert alert-warning">[#TG_STATE#]</div>[#endif TG_STATE#]
+[#endif TG_ENABLED#]
+<form action="?" method="post" class="form-horizontal" autocomplete="off">
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_TG_TOKEN#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<input type="text" name="tg_token" class="form-control" value="" placeholder="[#TG_TOKEN_HINT#]" autocomplete="off">
+		<p class="help-block"><#LANG_MESSAGES_TG_TOKEN_HELP#></p>
+		[#if TG_TOKEN_HINT!=""#]<div class="checkbox"><label><input type="checkbox" name="tg_remove" value="1"> <#LANG_MESSAGES_TG_TOKEN_REMOVE#></label></div>[#endif TG_TOKEN_HINT#]
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_TG_PROXY#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="tg_proxy_type" class="form-control" style="max-width:220px">
+			<option value=""><#LANG_MESSAGES_TG_PROXY_NONE#></option>
+			<option value="socks5"[#if TG_PROXY_TYPE="socks5"#] selected[#endif TG_PROXY_TYPE#]>SOCKS5</option>
+			<option value="http"[#if TG_PROXY_TYPE="http"#] selected[#endif TG_PROXY_TYPE#]>HTTP</option>
+		</select>
+		<input type="text" name="tg_proxy" class="form-control" style="margin-top:6px" value="[#TG_PROXY#]" placeholder="127.0.0.1:1080">
+		<input type="text" name="tg_proxy_auth" class="form-control" style="margin-top:6px" value="" placeholder="[#if TG_PROXY_AUTH_SET="1"#]••••••[#else TG_PROXY_AUTH_SET#]<#LANG_MESSAGES_TG_PROXY_AUTH#>[#endif TG_PROXY_AUTH_SET#]" autocomplete="off">
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_TG_API#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<input type="text" name="tg_api" class="form-control" value="[#TG_API#]" placeholder="https://api.telegram.org">
+		<p class="help-block"><#LANG_MESSAGES_TG_API_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button></div>
+</div>
+<input type="hidden" name="tg_action" value="save">
+<input type="hidden" name="tab" value="telegram">
+</form>
+[#if TG_ENABLED="1"#]
+<h4><#LANG_MESSAGES_TG_USERS#></h4>
+<p class="help-block"><#LANG_MESSAGES_TG_USERS_HELP#></p>
+[#begin TG_USERS#]
+<div class="panel panel-default">
+<div class="panel-body">
+	<form action="?" method="post" class="form-inline">
+		<p><b>[#TITLE#]</b> [#if LINKED="1"#]<span class="label label-success"><#LANG_MESSAGES_TG_LINKED_LABEL#></span> <span class="text-muted">[#TG_NAME#]</span>[#endif LINKED#]</p>
+		[#if ERROR!=""#]<div class="alert alert-warning">[#ERROR#]</div>[#endif ERROR#]
+		[#if LINKED="1"#]
+		<select name="tg_mode" class="form-control">
+			<option value="1"[#if MODE="1"#] selected[#endif MODE#]><#LANG_MESSAGES_TG_MODE_NOW#></option>
+			<option value="2"[#if MODE="2"#] selected[#endif MODE#]><#LANG_MESSAGES_TG_MODE_UNREAD#></option>
+			<option value="0"[#if MODE="0"#] selected[#endif MODE#]><#LANG_MESSAGES_TG_MODE_OFF#></option>
+		</select>
+		<label style="font-weight:normal"><input type="number" name="tg_delay" min="1" max="1440" class="form-control" style="width:90px;display:inline-block" value="[#DELAY#]"> <#LANG_MESSAGES_TG_MINUTES#></label>
+		<label class="checkbox-inline" style="margin:0 10px"><input type="checkbox" name="tg_voice" value="1"[#if VOICE="1"#] checked[#endif VOICE#]> <#LANG_MESSAGES_TG_VOICE#></label>
+		<button type="submit" name="tg_action" value="user" class="btn btn-primary btn-sm"><#LANG_MESSAGES_SAVE#></button>
+		<button type="submit" name="tg_action" value="unlink" class="btn btn-default btn-sm" onclick="return confirm('<#LANG_MESSAGES_TG_UNLINK_CONFIRM#>');"><#LANG_MESSAGES_TG_UNLINK#></button>
+		[#else LINKED#]
+		<button type="submit" name="tg_action" value="code" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_LINK#></button>
+		[#endif LINKED#]
+		<input type="hidden" name="tg_user" value="[#ID#]">
+		<input type="hidden" name="tab" value="telegram">
+	</form>
+	[#if SHOW_CODE="1"#]
+	<p class="help-block"><#LANG_MESSAGES_TG_CODE_HELP#></p>
+	<p><a href="<#TG_CODE_LINK#>" target="_blank" id="tg_code_link" style="word-break:break-all"><#TG_CODE_LINK#></a></p>
+	<div class="thumbnail" id="tg_code_qr" style="display:inline-block;margin:0"></div>
+	[#endif SHOW_CODE#]
+</div>
+</div>
+[#end TG_USERS#]
+[#endif TG_ENABLED#]
+</div>
+
 </div>
 [#endif TERMINAL_ID#]
 <script src="<#ROOTHTML#>templates/app_messages/js/qrcode.js"></script>
@@ -156,6 +237,13 @@
 		var start = '[#TAB#]' || (location.hash || '').substr(1);
 		if (start && document.getElementById(start)) show(start);
 
+		var tg = document.getElementById('tg_code_link');
+		if (tg && window.qrcode) {
+			var code = qrcode(0, 'M');
+			code.addData(tg.href);
+			code.make();
+			document.getElementById('tg_code_qr').innerHTML = code.createSvgTag({cellSize: 4, margin: 2});
+		}
 		var page = location.protocol + '//' + location.host + '[#PAGE_URL#]';
 		// строка с ссылкой и QR-кодом пользователя: показать или скрыть
 		window.userKeyShow = function (id) {
