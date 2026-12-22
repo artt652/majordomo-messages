@@ -157,6 +157,11 @@ class app_messages extends module
             // files were updated without reinstalling the module
             $this->dbInstall('');
             subscribeToEvent($this->name, 'SAYREPLY');
+        } elseif (!messagesTelegramRoomsReady()) {
+            $this->dbInstall('');
+            if (messagesTelegramEnabled()) {
+                setGlobal('cycle_app_messagesControl', 'restart'); // the running cycle has the old code
+            }
         }
         $mode = (string)gr('tg_action');
         $user_id = gr('tg_user', 'int');
@@ -239,6 +244,13 @@ class app_messages extends module
             $row['DELAY'] = max(1, min(1440, gr('tg_delay', 'int')));
             $row['VOICE'] = gr('tg_voice', 'int') ? 1 : 0;
             $row['ERROR'] = '';
+            $rooms = gr('tg_rooms', 'int') ? 1 : 0;
+            if ($rooms && empty($row['ROOMS'])) {
+                $row['SHOUT_ID'] = messagesTelegramLastShout(); // new messages only
+            } else {
+                unset($row['SHOUT_ID']); // moved by the cycle
+            }
+            $row['ROOMS'] = $rooms;
             SQLUpdate('messages_telegram', $row);
             $out['TG_SAVED'] = 1;
         }
@@ -255,6 +267,7 @@ class app_messages extends module
         $out['TG_CYCLE'] = messagesTelegramCycleRunning() ? 1 : 0;
         $out['TG_STATE'] = $h(messagesTelegramState());
         $out['TG_USERS'] = array();
+        $has_rooms = count(messagesShoutRooms()) ? 1 : 0;
         foreach (SQLSelect("SELECT ID, NAME, USERNAME FROM users ORDER BY NAME") as $user) {
             $row = messagesTelegramUser($user['ID']);
             $name = !empty($row['NAME']) ? json_decode($row['NAME'], true) : '';
@@ -266,6 +279,8 @@ class app_messages extends module
                 'MODE' => !empty($row['ID']) ? (int)$row['MODE'] : 1,
                 'DELAY' => !empty($row['ID']) ? (int)$row['DELAY'] : 5,
                 'VOICE' => !empty($row['VOICE']) ? 1 : 0,
+                'ROOMS' => !empty($row['ROOMS']) ? 1 : 0,
+                'HAS_ROOMS' => $has_rooms,
                 'ERROR' => $h(!empty($row['ERROR']) ? $row['ERROR'] : ''),
                 'SHOW_CODE' => (isset($out['TG_CODE_USER']) && $out['TG_CODE_USER'] == (int)$user['ID']) ? 1 : 0,
             );
@@ -460,6 +475,8 @@ class app_messages extends module
  messages_telegram: MODE int(3) NOT NULL DEFAULT '1'
  messages_telegram: DELAY int(10) NOT NULL DEFAULT '5'
  messages_telegram: VOICE int(3) NOT NULL DEFAULT '1'
+ messages_telegram: ROOMS int(3) NOT NULL DEFAULT '0'
+ messages_telegram: SHOUT_ID int(10) NOT NULL DEFAULT '0'
  messages_telegram: CURRENT_CHAT varchar(50) NOT NULL DEFAULT ''
  messages_telegram: CODE varchar(32) NOT NULL DEFAULT ''
  messages_telegram: CODE_EXPIRES int(10) NOT NULL DEFAULT '0'
@@ -473,6 +490,7 @@ class app_messages extends module
  messages_telegram_queue: ID int(10) unsigned NOT NULL auto_increment
  messages_telegram_queue: USER_ID int(10) NOT NULL DEFAULT '0'
  messages_telegram_queue: HISTORY_ID int(10) NOT NULL DEFAULT '0'
+ messages_telegram_queue: SHOUT_ID int(10) NOT NULL DEFAULT '0'
  messages_telegram_queue: MESSAGE text
  messages_telegram_queue: RUN_AT int(10) NOT NULL DEFAULT '0'
  messages_telegram_queue: TRIES int(3) NOT NULL DEFAULT '0'

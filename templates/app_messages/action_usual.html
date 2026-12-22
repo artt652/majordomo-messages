@@ -682,7 +682,7 @@
 		thisTerminal: '<#LANG_MESSAGES_THIS_TERMINAL#>', wsOn: '<#LANG_MESSAGES_WS_ON#>', wsOff: '<#LANG_MESSAGES_WS_OFF#>',
 		wsWait: '<#LANG_MESSAGES_WS_WAIT#>', stSent: '<#LANG_MESSAGES_ST_SENT#>', stDelivered: '<#LANG_MESSAGES_ST_DELIVERED#>',
 		stRead: '<#LANG_MESSAGES_ST_READ#>', groupNote: '<#LANG_MESSAGES_GROUP_NOTE#>', created: '<#LANG_MESSAGES_CREATED#>',
-		descAll: '<#LANG_MESSAGES_DESC_ALL#>', descRoom: '<#LANG_MESSAGES_DESC_ROOM#>', descGroup: '<#LANG_MESSAGES_DESC_GROUP#>',
+		descEveryone: '<#LANG_MESSAGES_DESC_EVERYONE#>', descAll: '<#LANG_MESSAGES_DESC_ALL#>', descRoom: '<#LANG_MESSAGES_DESC_ROOM#>', descGroup: '<#LANG_MESSAGES_DESC_GROUP#>',
 		descHouse: '<#LANG_MESSAGES_DESC_HOUSE#>', descShoutroom: '<#LANG_MESSAGES_DESC_SHOUTROOM#>', wsNone: '<#LANG_MESSAGES_WS_NONE#>',
 		shoutroomSub: '<#LANG_MESSAGES_SHOUTROOM#>', roomEmpty: '<#LANG_MESSAGES_ROOM_EMPTY#>', noTerminals: '<#LANG_MESSAGES_NO_TERMINALS#>', login: '<#LANG_MESSAGES_LOGIN_TO_WRITE#>', micHttps: '<#LANG_MESSAGES_MIC_HTTPS#>', micDenied: '<#LANG_MESSAGES_MIC_DENIED#>',
 		camHttps: '<#LANG_MESSAGES_CAM_HTTPS#>', camDenied: '<#LANG_MESSAGES_CAM_DENIED#>',
@@ -868,7 +868,7 @@
 		document.body.removeChild(area);
 	}
 	function tmAvatar(el, chat) {
-		var icons = {all: '📢', room: '🏠', group: '👥', house: '💬', shoutroom: '🗨️', system: '⚙️', cameras: '📹'};
+		var icons = {everyone: '🌐', all: '📢', room: '🏠', group: '👥', house: '💬', shoutroom: '🗨️', system: '⚙️', cameras: '📹'};
 		var emoji = tmEmojiMap[chat.key] || '';
 		var photo = !emoji && tmUserAvatars[chat.key];
 		el.textContent = photo ? '' : (emoji || icons[chat.type] || (chat.title || '?').trim().charAt(0).toUpperCase());
@@ -2882,7 +2882,7 @@
 			if (chat.type == 'group' && chat.note) {
 				tmInfoSection(tmText.groupNote).appendChild(tmEl('div', 'tg-note-text', chat.note));
 			}
-			var desc = {all: tmText.descAll, room: tmText.descRoom, group: tmText.descGroup}[chat.type];
+			var desc = {everyone: tmText.descEveryone, all: tmText.descAll, room: tmText.descRoom, group: tmText.descGroup}[chat.type];
 			if (desc) tmInfoSection('').appendChild(tmEl('div', 'tg-note', desc));
 			tmInfoMembers(tmInfoSection(tmText.members), chat.members);
 			if (chat.type == 'group' && me) {

@@ -216,6 +216,7 @@
 		</select>
 		<label style="font-weight:normal"><input type="number" name="tg_delay" min="1" max="1440" class="form-control" style="width:90px;display:inline-block" value="[#DELAY#]"> <#LANG_MESSAGES_TG_MINUTES#></label>
 		<label class="checkbox-inline" style="margin:0 10px"><input type="checkbox" name="tg_voice" value="1"[#if VOICE="1"#] checked[#endif VOICE#]> <#LANG_MESSAGES_TG_VOICE#></label>
+		[#if HAS_ROOMS="1"#]<label class="checkbox-inline" style="margin:0 10px"><input type="checkbox" name="tg_rooms" value="1"[#if ROOMS="1"#] checked[#endif ROOMS#]> <#LANG_MESSAGES_TG_ROOMS#></label>[#else HAS_ROOMS#][#if ROOMS="1"#]<input type="hidden" name="tg_rooms" value="1">[#endif ROOMS#][#endif HAS_ROOMS#]
 		<button type="submit" name="tg_action" value="user" class="btn btn-primary btn-sm"><#LANG_MESSAGES_SAVE#></button>
 		<button type="submit" name="tg_action" value="unlink" class="btn btn-default btn-sm" onclick="return confirm('<#LANG_MESSAGES_TG_UNLINK_CONFIRM#>');"><#LANG_MESSAGES_TG_UNLINK#></button>
 		[#else LINKED#]

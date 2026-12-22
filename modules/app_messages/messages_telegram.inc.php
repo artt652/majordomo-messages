@@ -267,11 +267,15 @@ function messagesUserChats($user_id)
     foreach ($terminals as $t) {
         $names[$t['NAME']] = (int)$t['LOCATION_ID'];
     }
-    $chats['all'] = array('type' => 'all', 'title' => messagesLang('MESSAGES_ALL'), 'members' => array_keys($names));
     $me = 'user:' . (int)$user_id;
     $users = array();
     foreach (SQLSelect("SELECT ID, NAME, USERNAME FROM users ORDER BY NAME") as $u) {
         $users['user:' . (int)$u['ID']] = ($u['NAME'] != '') ? $u['NAME'] : $u['USERNAME'];
+    }
+    $chats['everyone'] = array('type' => 'everyone', 'title' => messagesLang('MESSAGES_EVERYONE'), 'members' => array_merge(array_keys($names), array_keys($users)));
+    $chats['all'] = array('type' => 'all', 'title' => messagesLang('MESSAGES_ALL'), 'members' => array_keys($names));
+    foreach (messagesShoutRooms() as $id => $title) {
+        $chats['shout:' . $id] = array('type' => 'shoutroom', 'title' => $title, 'members' => array());
     }
     foreach (SQLSelect("SELECT * FROM messages_groups ORDER BY TITLE") as $g) {
         $members = array_filter((array)json_decode((string)$g['MEMBERS'], true), function ($name) use ($names, $users) {
@@ -296,6 +300,22 @@ function messagesUserChats($user_id)
         $chats['tid:' . (int)$t['ID']] = array('type' => 'term', 'title' => $t['TITLE'], 'members' => array($t['NAME']));
     }
     return $chats;
+}
+
+// Public rooms of the MajorDoMo chat: ID => title
+function messagesShoutRooms()
+{
+    static $exists = null;
+    if ($exists === null) {
+        $exists = (bool)SQLSelectOne("SHOW TABLES LIKE 'shoutrooms'");
+    }
+    $rooms = array();
+    if ($exists) {
+        foreach (SQLSelect("SELECT ID, TITLE FROM shoutrooms WHERE IS_PUBLIC=1 ORDER BY PRIORITY DESC, TITLE") as $row) {
+            $rooms[(int)$row['ID']] = $row['TITLE'];
+        }
+    }
+    return $rooms;
 }
 
 // Chat of a message for its recipient
@@ -356,6 +376,53 @@ function messagesTelegramQueue($user_id, $history_id, $text = '')
     SQLInsert('messages_telegram_queue', $rec);
 }
 
+// The columns for the rooms appear after dbInstall()
+function messagesTelegramRoomsReady()
+{
+    static $ready = false;
+    if (!$ready) {
+        $ready = (bool)SQLSelectOne("SHOW COLUMNS FROM messages_telegram_queue LIKE 'SHOUT_ID'");
+    }
+    return $ready;
+}
+
+function messagesTelegramLastShout()
+{
+    $row = SQLSelectOne("SELECT MAX(ID) AS ID FROM shouts");
+    return !empty($row['ID']) ? (int)$row['ID'] : 0;
+}
+
+// The core does not report new room messages: queue those that appeared after messages_telegram.SHOUT_ID.
+// Called under the lock of messagesTelegramProcess()
+function messagesTelegramRoomsQueue()
+{
+    static $checked = 0;
+    if (time() - $checked < 3 || !messagesTelegramRoomsReady()) {
+        return;
+    }
+    $checked = time();
+    $users = SQLSelect("SELECT ID, USER_ID, CHAT_ID, MODE, SHOUT_ID FROM messages_telegram WHERE ROOMS=1");
+    if (!count($users)) {
+        return;
+    }
+    $last = messagesTelegramLastShout();
+    $rooms = array_keys(messagesShoutRooms());
+    foreach ($users as $user) {
+        if ((int)$user['SHOUT_ID'] == $last) {
+            continue;
+        }
+        if ($user['CHAT_ID'] != '' && (int)$user['MODE'] && count($rooms)) {
+            $rows = SQLSelect("SELECT ID FROM shouts WHERE ID>" . (int)$user['SHOUT_ID'] . " AND ID<=$last AND ROOM_ID IN (" . implode(',', $rooms) . ")"
+                . " AND MEMBER_ID!=" . (int)$user['USER_ID'] . " AND ADDED>='" . date('Y-m-d H:i:s', time() - MESSAGES_TELEGRAM_EXPIRE) . "' ORDER BY ID");
+            foreach ($rows as $row) {
+                $rec = array('USER_ID' => (int)$user['USER_ID'], 'HISTORY_ID' => 0, 'SHOUT_ID' => (int)$row['ID'], 'MESSAGE' => '', 'RUN_AT' => time(), 'ADDED' => time());
+                SQLInsert('messages_telegram_queue', $rec);
+            }
+        }
+        SQLExec("UPDATE messages_telegram SET SHOUT_ID=$last WHERE ID=" . (int)$user['ID']);
+    }
+}
+
 // Send what is due. One worker at a time (cycle or MINUTELY)
 function messagesTelegramProcess($limit = 20)
 {
@@ -364,6 +431,7 @@ function messagesTelegramProcess($limit = 20)
         return;
     }
     static $pause = 0;
+    messagesTelegramRoomsQueue();
     $stopped = array();
     $rows = ($pause > time()) ? array() : SQLSelect("SELECT * FROM messages_telegram_queue WHERE RUN_AT<=" . time() . " ORDER BY ID LIMIT " . (int)$limit);
     foreach ($rows as $row) {
@@ -419,6 +487,9 @@ function messagesTelegramEscape($text)
 function messagesTelegramDeliver($user, $item)
 {
     $uid = (int)$user['USER_ID'];
+    if (!empty($item['SHOUT_ID'])) {
+        return messagesTelegramDeliverShout($user, (int)$item['SHOUT_ID']);
+    }
     if (!(int)$item['HISTORY_ID']) {
         $text = json_decode((string)$item['MESSAGE'], true);
         return messagesTelegramText($user, 0, 'house', '', is_string($text) ? $text : '', null);
@@ -471,6 +542,31 @@ function messagesTelegramDeliver($user, $item)
     }
     messagesDelivered((int)$row['ID']);
     return array('ok' => true);
+}
+
+// Message of a public room: text and photo, no read marks
+function messagesTelegramDeliverShout($user, $id)
+{
+    $row = SQLSelectOne("SELECT s.*, u.NAME AS USER_NAME, u.USERNAME FROM shouts s LEFT JOIN users u ON u.ID=s.MEMBER_ID WHERE s.ID=" . (int)$id);
+    $chats = messagesUserChats($user['USER_ID']);
+    $key = !empty($row['ID']) ? 'shout:' . (int)$row['ROOM_ID'] : '';
+    if (!isset($chats[$key])) {
+        return array('ok' => true);
+    }
+    $text = html_entity_decode((string)$row['MESSAGE'], ENT_QUOTES, 'UTF-8');
+    $author = ($row['USER_NAME'] != '') ? $row['USER_NAME'] : (($row['USERNAME'] != '') ? $row['USERNAME'] : $chats['house']['title']);
+    $header = $author . ' · ' . $chats[$key]['title'];
+    if ($row['IMAGE'] == '') {
+        return ($text != '') ? messagesTelegramText($user, 0, $key, $header, $text, null) : array('ok' => true);
+    }
+    $image = (strpos($row['IMAGE'], ROOT) === 0) ? substr($row['IMAGE'], strlen(ROOT)) : $row['IMAGE'];
+    $caption_ok = mb_strlen($header . $text, 'UTF-8') <= 900;
+    $res = messagesTelegramMedia($user, 0, $key, 'photo', $image, '', '<b>' . messagesTelegramEscape($header) . '</b>'
+        . (($caption_ok && $text != '') ? "\n" . messagesTelegramEscape($text) : ''), null);
+    if ($res['ok'] && !$caption_ok) {
+        messagesTelegramText($user, 0, $key, '', $text, null);
+    }
+    return $res;
 }
 
 function messagesTelegramText($user, $history_id, $key, $header, $text, $button)
@@ -652,17 +748,19 @@ function messagesTelegramUpdate($update)
         return;
     }
 
-    if ($chat['type'] == 'house') {
+    if ($chat['type'] == 'house' || $chat['type'] == 'shoutroom') {
         if (count(array_diff_key($media, array('image' => 1)))) {
             messagesTelegramFail($message, 'MESSAGES_TG_HOUSE_TEXT');
             return;
         }
         $clean = htmlspecialchars(preg_replace('/[\x{10000}-\x{10FFFF}]/u', '?', $text)); // shouts is utf8
-        if (count($media)) {
-            // a photo is not a command
-            $shout = array('MESSAGE' => $clean, 'IMAGE' => $media['image'], 'ADDED' => date('Y-m-d H:i:s'), 'ROOM_ID' => 0,
+        if (count($media) || $chat['type'] == 'shoutroom') {
+            // a photo and a message in a room are not commands
+            $shout = array('MESSAGE' => $clean, 'IMAGE' => isset($media['image']) ? $media['image'] : '', 'ADDED' => date('Y-m-d H:i:s'),
+                'ROOM_ID' => ($chat['type'] == 'house') ? 0 : (int)substr($key, 6),
                 'MEMBER_ID' => (int)$user['USER_ID'], 'SOURCE' => 'terminal');
             SQLInsert('shouts', $shout);
+            messagesTelegramMap($user, array('result' => $message), $key, 0);
         } else {
             SQLExec("UPDATE messages_telegram SET COMMAND='" . DBSafe(json_encode($text)) . "', COMMAND_AT=" . time() . " WHERE ID=" . (int)$user['ID']);
             say($clean, 0, (int)$user['USER_ID'], 'terminal');
