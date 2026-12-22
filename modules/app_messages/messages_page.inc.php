@@ -250,7 +250,8 @@ if ($lock != '') {
     $out['ME_USER_KEY'] = '';
     $out['USER_BY_KEY'] = 0;
     $out['WS_EXTERNAL_JSON'] = '""';
-    $out['CAM_WAIT'] = 6;
+    $out['CAM_VIEWER_JS'] = '';
+    $out['CAM_VIEWER_TEXTS'] = '';
     $out['WS_PORT'] = '';
     $out['MAX_MEDIA_MB'] = 15;
     $out['MAX_FILE_MB'] = 50;
@@ -802,17 +803,18 @@ if (gr('mode') == 'cam_frame') {
     echo $jpeg;
     exit;
 }
-// WebRTC для этой страницы: согласование (WHEP — предложение SDP, ответ go2rtc) через сервер, модуль go2rtc.
-// Само видео идёт с go2rtc напрямую; пароль API go2rtc остаётся на сервере. Устройства (PiPup) смотрят по подписанной
-// ссылке модуля go2rtc (go2rtcUrl), не через эту страницу
-if (gr('mode') == 'whep') {
-    $name = (string)gr('src');
-    $finish_session();
-    if (!in_array($name, $view_cameras, true) || $_SERVER['REQUEST_METHOD'] != 'POST') {
-        header('HTTP/1.1 404 Not Found');
-        exit;
+// signed links for viewer.js: issued after the access check, renewed by the page while the camera window is open
+if (gr('mode') == 'cam_view') {
+    $name = (string)gr('name');
+    if (!in_array($name, $view_cameras, true)) {
+        // no stream list - go2rtc does not answer, this is not a closed access
+        $json_out(array('error' => count(messagesGo2rtcStreams()) ? 'no_access' : 'camera'));
     }
-    messagesGo2rtcWhepProxy($name);
+    if (!messagesCamViewerReady()) {
+        $json_out(array('error' => 'module'));
+    }
+    $this->getConfig();
+    $json_out(messagesCamViewer($name, messagesCamLinkMinutes($this->config), isset($link_cameras[$name]) ? (int)$link_cameras[$name] : 0));
 }
 // показать камеру на терминалах чата (chat) на duration секунд; в чат — сообщение со снимком.
 // Терминал, которому эта камера не разрешена, её не получает (кроме входа администратора)
@@ -1434,7 +1436,7 @@ $out['WS_PORT'] = (defined('WEBSOCKETS_PORT') && !(defined('DISABLE_WEBSOCKETS')
 // не по локальному адресу (интернет, обратный прокси); локально — порт WEBSOCKETS_PORT на том же хосте
 $this->getConfig();
 $out['WS_EXTERNAL_JSON'] = json_encode(isset($this->config['MESSAGES_WS_EXTERNAL']) ? messagesWsUrl($this->config['MESSAGES_WS_EXTERNAL']) : '', $flags);
-// ожидание камеры (настройка «Сообщений»): сколько живой просмотр ждёт первый кадр до снимка
-$go2rtc = messagesGo2rtcConfig();
-$out['CAM_WAIT'] = (int)$go2rtc['wait'];
+// shared camera viewer of the go2rtc module
+$out['CAM_VIEWER_JS'] = messagesCamViewerReady() ? go2rtcJs('viewer.js') : '';
+$out['CAM_VIEWER_TEXTS'] = messagesCamViewerReady() ? go2rtcUiScript() : '';
 $finish_session();

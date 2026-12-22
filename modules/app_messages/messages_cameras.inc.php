@@ -58,13 +58,45 @@ function messagesGo2rtcShow($terminal_rec, $name, $duration = 60, $title = '', $
     return messagesGo2rtcEnabled() && go2rtcShow($terminal_rec, $name, $duration, $title, $level);
 }
 
-function messagesGo2rtcWhepProxy($name)
+// The module has the shared viewer (viewer.js) and signed links for it
+function messagesCamViewerReady()
 {
-    if (messagesGo2rtcEnabled()) {
-        go2rtcWhepProxy($name);
+    return messagesGo2rtcEnabled() && function_exists('go2rtcJs') && function_exists('go2rtcUiScript')
+        && function_exists('go2rtcSignedUrl') && function_exists('go2rtcViewWhep') && function_exists('go2rtcDirectBase');
+}
+
+// Lifetime of signed view links, minutes (module setting)
+function messagesCamLinkMinutes($config)
+{
+    $minutes = isset($config['MESSAGES_CAM_LINK_MINUTES']) ? (int)$config['MESSAGES_CAM_LINK_MINUTES'] : 0;
+    return $minutes > 0 ? min(1440, $minutes) : 10;
+}
+
+// viewer.js options for a camera. The caller checks access. $until - end of temporary access (0 - none):
+// links never outlive it. renew - seconds until the page has to ask again
+function messagesCamViewer($name, $minutes, $until = 0)
+{
+    $now = time();
+    $exp = $now + $minutes * 60;
+    $renew = (int)($minutes * 60 * 0.7);
+    if ($until && $until <= $exp) {
+        $exp = (int)$until;
+        $renew = max(1, $exp - $now + 1);
     }
-    header('HTTP/1.1 404 Not Found');
-    exit;
+    $direct = go2rtcDirectBase();
+    $hq = go2rtcCameraHq($name);
+    $streams = array();
+    foreach (array_unique(array($name, $hq)) as $src) {
+        $streams[] = array(
+            'title' => ($src === $name) ? 'SD' : 'HD',
+            'frame' => go2rtcSignedUrl('frame', $src, $exp),
+            'whep' => go2rtcViewWhep($src, $exp),
+            'direct' => $direct != '' ? array('base' => $direct, 'src' => $src) : null,
+        );
+    }
+    $cfg = go2rtcConfig();
+    return array('ok' => 1, 'streams' => $streams, 'player' => go2rtcJs('video-rtc.js'), 'wait' => (int)$cfg['wait'],
+        'audio' => go2rtcCameraAudio($name) ? 1 : 0, 'renew' => $renew, 'ttl' => $exp - $now);
 }
 
 function messagesGo2rtcShare($name, $minutes = 60)

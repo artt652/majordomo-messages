@@ -216,7 +216,6 @@
 	.tg-cam-offline { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; color: rgba(255,255,255,.75); font-size: 13px; }
 	.tg-cam-off .tg-cam-offline { display: flex; }
 	.tg-cam-off img { opacity: .35; }
-	#tm_viewer_body.tg-cam-off::after { content: attr(data-off); position: absolute; color: rgba(255,255,255,.8); font-size: 15px; }
 	.tg-cam-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 5px; color: #fff; font-size: 13px; font-weight: 600;
 		background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.6)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.tg-cam-share { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 10px; }
@@ -233,7 +232,7 @@
 	.tg-cam-until { position: absolute; top: 6px; right: 6px; font-size: 11px; color: #fff; background: rgba(0,0,0,.55); border-radius: 8px; padding: 1px 6px; }
 	.tg-cam-badge { display: inline-block; font-size: 13px; color: var(--tg-accent); cursor: pointer; margin: 0 0 4px; }
 	#tm_viewer .tg-cam-note { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: calc(100% - 24px); color: #fff;
-		background: rgba(0,0,0,.6); padding: 6px 12px; border-radius: 14px; font-size: 13px; text-align: center; word-break: break-all; z-index: 2; }
+		background: rgba(0,0,0,.6); padding: 6px 12px; border-radius: 14px; font-size: 13px; text-align: center; overflow-wrap: anywhere; z-index: 2; }
 	#tm_viewer .tg-cam-note a { color: #8ab4f8; }
 	#tm_viewer .tg-cam-note button { margin-left: 8px; background: none; border: 1px solid rgba(255,255,255,.5); color: #fff; border-radius: 10px; padding: 1px 8px; cursor: pointer; }
 	/* видео в сообщении: кнопка «развернуть» в углу */
@@ -258,7 +257,6 @@
 	/* во весь доступный размер, с сохранением пропорций */
 	.tg-viewer-body img, .tg-viewer-body video { width: 100%; height: 100%; object-fit: contain; touch-action: pinch-zoom; }
 	.tg-viewer-body img { cursor: zoom-out; }
-	.tg-viewer-body iframe { width: 100%; height: 100%; border: 0; background: #000; }
 	/* листать фото чата: стрелки по бокам, счётчик сверху; на телефоне — смахнуть влево-вправо */
 	.tg-viewer-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 0;
 		background: rgba(255,255,255,.14); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 1; }
@@ -272,6 +270,13 @@
 	/* просмотр: панель кнопок — поверх снимка (на затемнении), снимок по центру всего экрана, а не места под панелью */
 	#tm_viewer .tg-viewer-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 2; background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0)); }
 	#tm_viewer .tg-viewer-body { padding: 0; }
+	/* camera: the bar is above the video, not over it (the viewer has its own badge and menu at the top) */
+	#tm_viewer.tg-live .tg-viewer-bar { position: relative; background: none; }
+	#tm_viewer .tg-viewer-main { min-width: 0; }
+	.tg-cam-box { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+	.tg-cam-box img, .tg-cam-box video { cursor: default; touch-action: none; }
+	.tg-cam-box.go2rtc-off img { opacity: .35; }
+	.tg-cam-box.go2rtc-off::after { content: attr(data-off); position: absolute; color: rgba(255,255,255,.8); font-size: 15px; }
 	/* камера: предпросмотр (зеркально, как в зеркале), внизу кнопка — снимок (белый круг) или запись (красный; идёт запись — квадрат) */
 	.tg-camera .tg-viewer-bar { align-items: center; }
 	.tg-cam-time { flex: 1; color: #fff; font-size: 15px; padding-left: 6px; font-variant-numeric: tabular-nums; }
@@ -611,6 +616,10 @@
 	</div>
 </div>
 
+[#if CAM_VIEWER_JS!=""#]
+<script type="text/javascript" src="[#CAM_VIEWER_JS#]"></script>
+<script type="text/javascript">if (window.go2rtcViewer) { [#CAM_VIEWER_TEXTS#] }</script>
+[#endif CAM_VIEWER_JS#]
 <script type="text/javascript">
 	var tmConversation = [#CONVERSATION_JSON#];
 	// «Показать раньше»: у каких чатов могут быть более ранние сообщения ('*' — у всех чатов терминалов),
@@ -651,6 +660,7 @@
 		camAccessUntil: '<#LANG_MESSAGES_CAM_ACCESS_UNTIL#>', camGuestUntil: '<#LANG_MESSAGES_CAM_GUEST_UNTIL#>', camLinkOver: '<#LANG_MESSAGES_CAM_LINK_OVER#>',
 		camOpen: '<#LANG_MESSAGES_CAM_OPEN#>', camClose: '<#LANG_MESSAGES_CAM_CLOSE#>', copy: '<#LANG_MESSAGES_TOKEN_COPY#>', camDuration: '<#LANG_MESSAGES_CAM_DURATION#>',
 		camNoAccess: '<#LANG_MESSAGES_CAM_NO_ACCESS#>', camFailed: '<#LANG_MESSAGES_CAM_FAILED#>', camLive: '<#LANG_MESSAGES_CAM_LIVE#>',
+		camClosed: '<#LANG_MESSAGES_CAM_CLOSED#>', camModuleOld: '<#LANG_MESSAGES_CAM_MODULE_OLD#>',
 		camSnapshot: '<#LANG_MESSAGES_CAM_SNAPSHOT#>', camOffline: '<#LANG_MESSAGES_CAM_OFFLINE#>',
 		fwdTextOnly: '<#LANG_MESSAGES_FORWARD_TEXT_ONLY#>', fwdNotFound: '<#LANG_MESSAGES_FORWARD_NOT_FOUND#>', emoji: '<#LANG_MESSAGES_AVATAR_EMOJI#>',
 		emojiReset: '<#LANG_MESSAGES_EMOJI_DEFAULT#>', wall_pattern: '<#LANG_MESSAGES_WALL_PATTERN#>', wall_mint: '<#LANG_MESSAGES_WALL_MINT#>',
@@ -1594,6 +1604,7 @@
 				tmConversation = tmMergeOlder(res.messages);
 				if (res.more) tmMore = Array.isArray(res.more) ? {} : res.more;
 				tmChats = res.chats;
+				if (tmCamView && !tmCamVisible(tmCamName)) tmCamLinks();
 				if (res.status) tmStatus = res.status;
 				if (res.colors) tmColorsMap = Array.isArray(res.colors) ? {} : res.colors;
 				if (res.emojis) tmEmojiMap = Array.isArray(res.emojis) ? {} : res.emojis;
@@ -2309,19 +2320,13 @@
 	// Просмотр картинки или видео на весь экран чата (kind: image | video; видео — с места at).
 	// «Назад» телефона, ✕, Escape или нажатие на фон закрывают; ⤓ — открыть файл; ⛶ — на весь экран устройства
 	var tmViewerEl = document.getElementById('tm_viewer');
-	// «Камеры» (go2rtc): сетка снимков, просмотр (дома — живое видео WebRTC, согласование через сервер;
-	// иначе — снимок, обновляется раз в 2 с), показ на терминалах, снимок в чат, ссылка для просмотра снаружи
-	var tmCamTimer = null, tmCamPc = null, tmCamName = '', tmCamSnap = null;
+	// Cameras: grid of frames; the camera window is viewer.js of the go2rtc module
+	var tmCamTimer = null, tmCamName = '', tmCamView = null, tmCamOpts = null, tmCamHow = '', tmCamRenew = null, tmCamTil = 0;
 	// снимок через сервер (с кэшем go2rtc 5 с и отметкой недоступных камер)
 	function tmCamFrameUrl(name, w) { return tmUrl('ajax=1&mode=cam_frame&name=' + encodeURIComponent(name) + '&w=' + w + '&t=' + Date.now()); }
 	// снимок прямо с go2rtc — свежий кадр (у API нет пароля; frame_base от сервера). tmCamDirect = false — прямой
 	// путь не работает (вне дома, страница по HTTPS): дальше через сервер
 	var tmCamDirect = true;
-	// просмотр в родном интерфейсе go2rtc (stream.html — сам выбирает WebRTC, MSE, HLS или MJPEG); те же условия
-	function tmCamNativeUrl(name) {
-		var base = (tmChat('cameras') || {}).frame_base;
-		return (base && tmCamDirect) ? base + '/stream.html?src=' + encodeURIComponent(name) : '';
-	}
 	function tmCamDirectUrl(name, w) {
 		var base = (tmChat('cameras') || {}).frame_base;
 		return (base && tmCamDirect) ? base + '/api/frame.jpeg?src=' + encodeURIComponent(name) + '&width=' + w + '&t=' + Date.now() : '';
@@ -2407,44 +2412,82 @@
 			});
 		}, 4000);
 	}
-	// живое видео: WebRTC (WHEP) — предложение уходит на сервер, сервер спрашивает go2rtc; видео идёт с go2rtc
-	// напрямую. Не вышло за ожидание камеры + 4 с (по умолчанию 10 с; вне дома, нет порта 8555, кодек) — onFail
-	function tmCamLive(name, video, onFail) {
-		if (!window.RTCPeerConnection) { onFail(); return null; }
-		var pc = new RTCPeerConnection({iceServers: []}), failed = false;
-		var fail = function () { if (failed) return; failed = true; try { pc.close(); } catch (e) {} onFail(); };
-		pc.addTransceiver('video', {direction: 'recvonly'});
-		pc.addTransceiver('audio', {direction: 'recvonly'});
-		pc.ontrack = function (e) { if (!video.srcObject) video.srcObject = e.streams[0] || new MediaStream([e.track]); };
-		pc.createOffer().then(function (offer) { return pc.setLocalDescription(offer); })
-			.then(function () {
-				// кандидаты — сразу в предложении (без отдельной досылки). Сбор целиком часто не завершается
-				// секундами (лишние сетевые интерфейсы, TCP-кандидаты), а дома хватает адресов устройства — они
-				// приходят первыми, за миллисекунды: ждём 300 мс после первого кандидата, не дольше 2 с
-				return new Promise(function (ok) {
-					if (pc.iceGatheringState == 'complete') { ok(); return; }
-					var t = setTimeout(ok, 2000), first = null;
-					var done = function () { clearTimeout(t); clearTimeout(first); ok(); };
-					pc.addEventListener('icecandidate', function (e) { if (e.candidate && !first) first = setTimeout(done, 300); });
-					pc.addEventListener('icegatheringstatechange', function () { if (pc.iceGatheringState == 'complete') done(); });
-				});
-			})
-			.then(function () {
-				return fetch(tmUrl('ajax=1&mode=whep&src=' + encodeURIComponent(name)),
-					{method: 'POST', body: pc.localDescription.sdp, headers: {'Content-Type': 'application/sdp'}, credentials: 'same-origin'});
-			})
-			.then(function (r) { if (!r.ok) throw new Error('whep'); return r.text(); })
-			.then(function (sdp) { return pc.setRemoteDescription({type: 'answer', sdp: sdp}); })
-			.catch(fail);
-		setTimeout(function () { if (!failed && video.readyState < 2) fail(); }, (tmCamWait + 4) * 1000);
-		return pc;
-	}
 	function tmCamStop() {
-		clearInterval(tmCamSnap);
-		tmCamSnap = null;
-		if (tmCamPc) { try { tmCamPc.close(); } catch (e) {} tmCamPc = null; }
-		tmCamName = '';
+		clearTimeout(tmCamRenew);
+		if (tmCamView) tmCamView.stop();
+		tmCamView = tmCamOpts = null;
+		tmCamName = tmCamHow = '';
+		tmCamTil = 0;
+		tmViewerEl.classList.remove('tg-live');
 	}
+	// signed links for the open camera: first call starts the viewer, later ones renew the links
+	function tmCamLinks() {
+		var name = tmCamName, later = function (sec) {
+			clearTimeout(tmCamRenew);
+			tmCamRenew = setTimeout(tmCamLinks, sec * 1000);
+		};
+		if (!name) return;
+		later(15);
+		fetch(tmUrl('ajax=1&mode=cam_view&name=' + encodeURIComponent(name)), {credentials: 'same-origin', cache: 'no-store'})
+			.then(function (r) { return r.json(); })
+			.then(function (res) {
+				if (tmCamName != name) return;
+				if (res.error == 'no_access' || res.error == 'module') {
+					clearTimeout(tmCamRenew);
+					if (tmCamView) tmCamView.stop();
+					tmCamView = null;
+					tmCamTil = 0;
+					document.getElementById('tm_viewer_body').innerHTML = '';
+					document.getElementById('tm_viewer_count').textContent = name;
+					tmCamNote(res.error == 'module' ? tmText.camModuleOld : tmText.camClosed);
+					return;
+				}
+				if (!res.ok) {
+					if (!tmCamView) tmCamNote(tmText.camFailed);
+					return;
+				}
+				tmCamTil = Date.now() + res.ttl * 1000;
+				later(res.renew);
+				if (tmCamView) tmCamUpdate(res); else tmCamStart(name, res);
+			})
+			.catch(function () {});
+	}
+	function tmCamStart(name, res) {
+		if (!window.go2rtcViewer) { tmCamNote(tmText.camModuleOld); return; }
+		var box = document.querySelector('#tm_viewer_body .tg-cam-box'), count = document.getElementById('tm_viewer_count');
+		if (!box) return;
+		tmCamNote('');
+		// the last frame from the grid until the first one arrives
+		var thumb = Array.prototype.filter.call(document.querySelectorAll('.tg-cams img[data-cam]'), function (im) { return im.getAttribute('data-cam') == name; })[0];
+		var at = res.streams.length - 1, cur = res.streams[at];
+		tmCamOpts = {
+			frame: cur.frame, whep: cur.whep, direct: cur.direct, streams: res.streams, stream: at,
+			player: res.player, wait: res.wait, audio: res.audio, live: true, ui: true, controls: true, zoom: 'full', width: 1280,
+			poster: thumb ? go2rtcViewer.capture(thumb.parentNode) : null,
+			onstream: function (i) { tmCamOpts.stream = i; },
+			onstate: function (state, how) {
+				tmCamHow = how;
+				count.textContent = name + ' · ' + (state == 'live' ? tmText.camLive : state == 'offline' ? tmText.camOffline : tmText.camSnapshot);
+			}
+		};
+		tmCamView = go2rtcViewer(box, tmCamOpts);
+	}
+	// viewer.js reads links from its options on every request: replacing them there does not interrupt the video
+	function tmCamUpdate(res) {
+		tmCamOpts.streams.forEach(function (s, i) {
+			if (!res.streams[i]) return;
+			['frame', 'whep', 'direct'].forEach(function (k) { s[k] = res.streams[i][k]; });
+		});
+		var cur = tmCamOpts.streams[tmCamOpts.stream];
+		['frame', 'whep', 'direct'].forEach(function (k) { tmCamOpts[k] = cur[k]; });
+		// HLS via the server keeps requesting segments by the old link - reconnect
+		var video = document.querySelector('#tm_viewer_body video');
+		if (tmCamHow == 'php' && video && /\/hls\?/.test(video.currentSrc)) { tmCamView.snapshots(); tmCamView.live(); }
+	}
+	// timers sleep in a background tab or on a locked phone
+	document.addEventListener('visibilitychange', function () {
+		if (document.visibilityState == 'visible' && tmCamView && Date.now() > tmCamTil - 5000) tmCamLinks();
+	});
 	function tmCamNote(content) {
 		var old = document.querySelector('#tm_viewer .tg-cam-note');
 		if (old) old.parentNode.removeChild(old);
@@ -2461,60 +2504,11 @@
 		tmCamName = name;
 		var body = document.getElementById('tm_viewer_body');
 		body.innerHTML = '';
-		var video = document.createElement('video');
-		video.autoplay = true;
-		video.muted = true;
-		video.controls = true;
-		video.setAttribute('playsinline', '');
-		var img = document.createElement('img');
-		img.alt = '';
-		img.draggable = false;
-		video.style.display = 'none';
-		body.appendChild(img);
-		body.appendChild(video);
-		body.classList.remove('tg-cam-off');
-		body.setAttribute('data-off', tmText.camOffline);
-		var count = document.getElementById('tm_viewer_count');
-		// свой просмотр: снимок раз в 2 с, пока нет живого видео WebRTC (через сервер)
-		// (снимок в окне — body.querySelector('img'): новый встаёт на место прошлого)
-		var own = function () {
-			count.textContent = name + ' · ' + tmText.camSnapshot;
-			tmCamRefreshImg(img, name, 1280);
-			tmCamSnap = setInterval(function () {
-				var shot = body.querySelector('img');
-				if (tmCamName == name && shot && shot.style.display != 'none') tmCamRefreshImg(shot, name, 1280);
-			}, 2000);
-			video.addEventListener('playing', function () {
-				if (tmCamName != name) return;
-				var shot = body.querySelector('img');
-				if (shot) shot.style.display = 'none';
-				video.style.display = '';
-				count.textContent = name + ' · ' + tmText.camLive;
-			});
-			tmCamPc = tmCamLive(name, video, function () { if (tmCamName == name) tmCamPc = null; });
-		};
-		var native = tmCamNativeUrl(name);
-		if (native) {
-			// родной интерфейс go2rtc: браузер сам подключается к go2rtc (у API нет пароля — как и снимки напрямую)
-			var frame = document.createElement('iframe');
-			frame.setAttribute('allow', 'autoplay; fullscreen');
-			frame.src = native;
-			img.style.display = 'none';
-			body.appendChild(frame);
-			count.textContent = name + ' · ' + tmText.camLive;
-			// go2rtc отсюда недоступен (вне дома, страница по HTTPS) — проверка прямым снимком; не загрузился —
-			// свой просмотр через сервер
-			var probe = new Image();
-			probe.onerror = function () {
-				if (tmCamName != name || !frame.parentNode) return;
-				frame.parentNode.removeChild(frame);
-				img.style.display = '';
-				own();
-			};
-			probe.src = tmCamDirectUrl(name, 64);
-		} else {
-			own();
-		}
+		var box = tmEl('div', 'tg-cam-box');
+		box.setAttribute('data-off', tmText.camOffline);
+		body.appendChild(box);
+		tmViewerEl.classList.add('tg-live');
+		document.getElementById('tm_viewer_count').textContent = name;
 		document.getElementById('tm_viewer_open').style.display = 'none';
 		document.getElementById('tm_viewer_fwd').style.display = 'none';
 		document.getElementById('tm_viewer_prev').hidden = true;
@@ -2530,6 +2524,7 @@
 		if (!tmViewHistory && window.history && history.pushState) {
 			try { history.pushState({tmView: 1}, document.title, location.href); tmViewHistory = true; } catch (e) {}
 		}
+		tmCamLinks();
 	}
 	// выбор чата для камеры: показать на терминалах чата / снимок в чат
 	function tmCamPick(action) {
@@ -2767,6 +2762,11 @@
 		if (tmViewHistory) history.back(); else tmViewerClose();
 	}
 	document.getElementById('tm_viewer_close').addEventListener('click', tmViewerDone);
+	// Escape closes the viewer.js menu first
+	function tmCamMenu() {
+		var panel = tmViewerEl.querySelector('.g2v-panel');
+		return !!panel && panel.style.display != 'none';
+	}
 	document.getElementById('tm_viewer_body').addEventListener('click', function (e) { if (e.target === this && !tmSwiped) tmViewerDone(); });
 	document.getElementById('tm_viewer_full').addEventListener('click', function () {
 		if (document.fullscreenElement || document.webkitFullscreenElement) {
@@ -2777,7 +2777,7 @@
 			if (res && res.catch) res.catch(function () {});
 		}
 	});
-	document.addEventListener('keydown', function (e) { if (e.key == 'Escape' && tmViewerEl.classList.contains('tg-show') && !document.fullscreenElement) tmViewerDone(); });
+	document.addEventListener('keydown', function (e) { if (e.key == 'Escape' && tmViewerEl.classList.contains('tg-show') && !document.fullscreenElement && !tmCamMenu()) tmViewerDone(); });
 	// «Выйти с этого устройства» (who: '' — ключ терминала, 'user' — ключ пользователя): ключ из cookie убирается
 	function tmInfoLogout(who) {
 		var out = tmInfoSection('');
@@ -2906,7 +2906,6 @@
 	// Пока вебсокет не подключён, переписка обновляется опросом раз в 15 с, при подключённом — раз в минуту
 	var tmWsPort = '[#WS_PORT#]', tmWsOpen = false, tmLastPoll = Date.now();
 	var tmWsExternal = [#WS_EXTERNAL_JSON#];
-	var tmCamWait = parseInt('[#CAM_WAIT#]', 10) || 6;
 	// адрес вебсокета: по локальному адресу — порт WEBSOCKETS_PORT на том же хосте (как в MajorDoMo);
 	// по внешнему (интернет, обратный прокси) — адрес из настройки приложения «Сообщения», если он задан
 	function tmLocalHost(host) {
