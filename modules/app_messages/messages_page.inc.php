@@ -440,9 +440,17 @@ $group_members = function ($group) use ($member_ok) {
 $computer_name = (defined('SETTINGS_GENERAL_ALICE_NAME') && SETTINGS_GENERAL_ALICE_NAME != '') ? SETTINGS_GENERAL_ALICE_NAME
     : (defined('LANG_DEFAULT_COMPUTER_NAME') ? LANG_DEFAULT_COMPUTER_NAME : 'MajorDoMo');
 
-// чаты этого терминала: key, type (all|house|shoutroom|room|group|term), title, members;
+// чаты этого терминала: key, type (everyone|all|house|shoutroom|room|group|term), title, members;
 // readonly — писать нельзя (не выполнен вход), text_only — только текст
 $chats = array();
+// everyone: all terminals and all users
+$everyone = array_keys($all_terminals);
+foreach ($all_users as $uid => $u) {
+    $everyone[] = 'user:' . $uid;
+}
+if (count(array_diff($everyone, $me_keys))) {
+    $chats[] = array('key' => 'everyone', 'type' => 'everyone', 'title' => messagesLang('MESSAGES_EVERYONE'), 'members' => $everyone);
+}
 if (count($all_terminals) > 1 || $me_name == '') {
     $chats[] = array('key' => 'all', 'type' => 'all', 'title' => messagesLang('MESSAGES_ALL'), 'members' => array_keys($all_terminals));
 }
@@ -956,7 +964,7 @@ if (gr('mode') == 'cam_share' || gr('mode') == 'cam_unshare') {
     $json_out(!empty($share['url']) ? array('ok' => 1, 'url' => $share['url'], 'expires' => $share['expires']) : array('ok' => 0));
 }
 
-// отправка: в чат (chat=all|room:ID|group:ID|term:ИМЯ — получатели все участники, кроме себя)
+// отправка: в чат (chat=everyone|all|room:ID|group:ID|term:ИМЯ — получатели все участники, кроме себя)
 if ($this->mode == 'send_message' || gr('mode') == 'send_message') {
     $chat_key = (string)gr('chat');
     $chat = ($chat_key != '') ? $find_chat($chat_key) : array();
@@ -1091,7 +1099,7 @@ if (gr('mode') == 'mark_read' && $can_write) {
     $cond = '';
     if (strpos($key, 'term:') === 0 || strpos($key, 'user:') === 0 || $key == 'system') {
         $cond = "CHAT='' AND " . $party_sql($key, 'FROM');
-    } elseif (preg_match('/^(all|room:\d+|group:\d+)$/', $key)) {
+    } elseif (preg_match('/^(everyone|all|room:\d+|group:\d+)$/', $key)) {
         $cond = "CHAT='" . DBSafe($key) . "'";
     }
     $count = 0;
@@ -1127,7 +1135,7 @@ if ($can_write && !$peek) {
     }
 }
 
-// переписка этого терминала: входящие и отправленные. Чат сообщения — групповой (all, room:, group:)
+// переписка этого терминала: входящие и отправленные. Чат сообщения — групповой (everyone, all, room:, group:)
 // или личный (term:собеседник). Отправка в группу — по строке на получателя: показываем одну (SEND_ID).
 // Сначала — последние $page_first сообщений всех чатов; «Показать раньше» (older=1, chat, before) —
 // ещё по $page_older сообщений одного чата. min_id — самый ранний номер строки сообщения (для before)

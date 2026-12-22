@@ -35,7 +35,7 @@ function messagesUnreadCounts()
         . (count($terminals) ? " OR (FROM_USER=0 AND FROM_ID IN (" . implode(',', array_keys($terminals)) . "))" : '')
         . (count($users) ? " OR FROM_USER IN (" . implode(',', array_keys($users)) . ")" : '');
     $unread = function ($to, $not_from, $member) use ($rooms, $groups, $sender) {
-        $chats = array_merge(array('all'), $rooms);
+        $chats = array_merge(array('everyone', 'all'), $rooms);
         foreach ($groups as $key => $members) {
             if (in_array($member, $members, true)) {
                 $chats[] = $key;
