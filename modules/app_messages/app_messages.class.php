@@ -175,9 +175,10 @@ class app_messages extends module
             if (gr('tg_proxy_auth') != '' || $new['proxy'] == '') {
                 $new['proxy_auth'] = gr('tg_proxy_auth');
             }
+            $new['ip'] = in_array(gr('tg_ip'), array('4', '6'), true) ? gr('tg_ip') : '';
             $error = '';
             if ($new['token'] != '') {
-                $me = preg_match('/^\d+:[\w-]+$/', $new['token']) ? messagesTelegramCall('getMe', array(), 15, $new)
+                $me = preg_match('/^\d+:[\w-]+$/', $new['token']) ? messagesTelegramCheck($new)
                     : array('ok' => false, 'description' => messagesLang('MESSAGES_TG_BAD_TOKEN'), 'error_code' => 401);
                 if ($me['ok'] && !empty($me['result']['username'])) {
                     $new['bot'] = $me['result']['username'];
@@ -191,7 +192,7 @@ class app_messages extends module
             // a wrong token is not saved; without a connection it is - the proxy may start later
             if ($error == '' || empty($me['error_code'])) {
                 $keys = array('token' => 'TELEGRAM_TOKEN', 'bot' => 'TELEGRAM_BOT', 'api' => 'TELEGRAM_API', 'proxy_type' => 'TELEGRAM_PROXY_TYPE',
-                    'proxy' => 'TELEGRAM_PROXY', 'proxy_auth' => 'TELEGRAM_PROXY_AUTH');
+                    'proxy' => 'TELEGRAM_PROXY', 'proxy_auth' => 'TELEGRAM_PROXY_AUTH', 'ip' => 'TELEGRAM_IP');
                 foreach ($keys as $k => $name) {
                     $this->config[$name] = $new[$k];
                 }
@@ -203,6 +204,17 @@ class app_messages extends module
             }
         } elseif ($mode == 'code' && $user_id && messagesTelegramEnabled() && SQLSelectOne("SELECT ID FROM users WHERE ID=" . (int)$user_id)) {
             $error = '';
+            $config = messagesTelegramConfig();
+            $ip = $config['ip'];
+            if (messagesTelegramBot(false) == '') {
+                messagesTelegramCheck($config);
+                if ($config['ip'] !== $ip) {
+                    $this->config['TELEGRAM_IP'] = $config['ip'];
+                    $this->saveConfig();
+                    messagesTelegramConfig(true);
+                    setGlobal('cycle_app_messagesControl', 'restart');
+                }
+            }
             $bot = messagesTelegramBot(true, $error);
             if ($bot != '') {
                 $code = messagesTelegramCode($user_id);
@@ -230,6 +242,7 @@ class app_messages extends module
         $out['TG_BOT'] = $h(messagesTelegramBot(false));
         $out['TG_API'] = ($config['api'] != MESSAGES_TELEGRAM_API) ? $h($config['api']) : '';
         $out['TG_PROXY_TYPE'] = $config['proxy_type'];
+        $out['TG_IP'] = $config['ip'];
         $out['TG_PROXY'] = $h($config['proxy']);
         $out['TG_PROXY_AUTH_SET'] = ($config['proxy_auth'] != '') ? 1 : 0;
         $out['TG_CYCLE'] = messagesTelegramCycleRunning() ? 1 : 0;
