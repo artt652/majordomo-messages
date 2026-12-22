@@ -1112,6 +1112,7 @@ if (gr('mode') == 'mark_read' && $can_write) {
             SQLExec("UPDATE messages_history SET READ_AT=$now, DELIVERED=IF(DELIVERED=0, $now, DELIVERED) WHERE ID IN (" . implode(',', $ids) . ")");
             messagesNotify($user_id ? $me_user_key : $me_name, $senders);
             $count = count($ids);
+            messagesUnreadUpdate();
         }
     }
     $json_out(array('ok' => 1, 'read' => $count));
@@ -1343,6 +1344,7 @@ if (gr('ajax') && gr('mode') == 'clear_history' && $can_write) {
         SQLExec("DELETE FROM messages_history WHERE HIDE_TO=1 AND (HIDE_FROM=1 OR (FROM_ID=0 AND FROM_USER=0))");
     }
     messagesNotify($user_id ? $me_user_key : $me_name, $members);
+    messagesUnreadUpdate();
     $json_out(array('ok' => 1));
 }
 

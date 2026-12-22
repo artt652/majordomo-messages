@@ -14,6 +14,7 @@ include_once(DIR_MODULES . 'app_messages/messages_terminals.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_send.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_auth.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_cameras.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 
 // Прежнее имя функции отправки для сценариев (была в модуле «Терминалы»)
 if (!function_exists('terminalsSend')) {
@@ -99,6 +100,14 @@ class app_messages extends module
         $out['WS_EXTERNAL'] = $h(isset($this->config['MESSAGES_WS_EXTERNAL']) ? $this->config['MESSAGES_WS_EXTERNAL'] : '');
         $out['HISTORY_DAYS'] = messagesHistoryDays($this->config);
         $out['CAM_LINK_MINUTES'] = messagesCamLinkMinutes($this->config);
+        // unread counters: object names for scenes and scripts
+        messagesUnreadUpdate();
+        $out['UNREAD'] = array();
+        foreach (messagesUnreadObjects() as $object) {
+            $rec = SQLSelectOne("SELECT DESCRIPTION FROM objects WHERE ID=" . (int)$object['ID']);
+            $out['UNREAD'][] = array('NAME' => $h($object['TITLE'] . '.' . MESSAGES_UNREAD_PROPERTY),
+                'TITLE' => $h($rec['DESCRIPTION']), 'VALUE' => (int)$object['VALUE']);
+        }
         $out['OLD_TERMINALS'] = messagesHasApi() ? 0 : 1;
 
         // терминалы: ключ каждому (создаётся при первом показе), «Только по ключу»
@@ -215,6 +224,7 @@ class app_messages extends module
         } elseif ($event == 'TERMINAL_DELETED') {
             if (!empty($details['terminal_id'])) {
                 SQLExec("DELETE FROM messages_tokens WHERE TERMINAL_ID=" . (int)$details['terminal_id']);
+                messagesUnreadDelete('terminal:' . (int)$details['terminal_id']);
             }
         } elseif ($event == 'MINUTELY') {
             // переписка: чистка раз в сутки (ссылки камер чистит модуль go2rtc)
@@ -224,6 +234,7 @@ class app_messages extends module
                 $this->saveConfig();
                 messagesCleanup(messagesHistoryDays($this->config));
             }
+            messagesUnreadUpdate();
         }
     }
 
@@ -242,6 +253,7 @@ class app_messages extends module
         foreach (array('MINUTELY', 'TERMINAL_DELIVERED', 'TERMINAL_RENAMED', 'TERMINAL_DELETED') as $event) {
             unsubscribeFromEvent($this->name, $event);
         }
+        messagesUnreadDelete();
         SQLDropTable('messages_history');
         SQLDropTable('messages_groups');
         SQLDropTable('messages_colors');

@@ -208,6 +208,9 @@ function messagesSend($to, $message, $options = array())
     if (isset($options['after_record']) && is_callable($options['after_record'])) {
         call_user_func($options['after_record'], $sent);
     }
+    if ($sent && $history) {
+        messagesUnreadUpdate();
+    }
     foreach ($deliveries as $delivery) {
         list($terminal_rec, $message_id) = $delivery;
         // терминал без «Может проговаривать» (например, только браузер со страницей «Сообщения»)

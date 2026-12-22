@@ -51,6 +51,22 @@
 </form>
 <p class="help-block">[#if GO2RTC_MODULE="1"#]<#LANG_MESSAGES_CAMERAS_MODULE#> <a href="?(panel:{action=go2rtc})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else GO2RTC_MODULE#]<#LANG_MESSAGES_CAMERAS_NO_MODULE#> <a href="https://github.com/artt652/majordomo-go2rtc" target="_blank">artt652/majordomo-go2rtc</a>[#endif GO2RTC_MODULE#]</p>
 
+<h4><#LANG_MESSAGES_UNREAD#></h4>
+<p class="help-block"><#LANG_MESSAGES_UNREAD_HELP#></p>
+<div class="table-responsive">
+<table class="table table-striped">
+<tbody>
+[#begin UNREAD#]
+	<tr>
+		<td>[#TITLE#]</td>
+		<td><code>[#NAME#]</code></td>
+		<td>[#VALUE#]</td>
+	</tr>
+[#end UNREAD#]
+</tbody>
+</table>
+</div>
+
 <!-- ключи пользователей: вход в «Сообщения» от имени пользователя, без терминала -->
 <h4><#LANG_MESSAGES_USER_KEYS#></h4>
 <p class="help-block"><#LANG_MESSAGES_USER_KEYS_HELP#></p>
