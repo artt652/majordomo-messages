@@ -330,6 +330,7 @@
 	.tg-camera .tg-viewer-bar { align-items: center; }
 	.tg-cam-time { flex: 1; color: #fff; font-size: 15px; padding-left: 6px; font-variant-numeric: tabular-nums; }
 	.tg-camera video { transform: scaleX(-1); }
+	.tg-camera.tg-cam-back video { transform: none; }
 	.tg-cam-controls { flex: none; display: flex; justify-content: center; padding: 6px 0 18px; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
 	.tg-cam-shot { width: 66px; height: 66px; border-radius: 50%; border: 4px solid #fff; background: #fff; cursor: pointer; padding: 0;
 		box-shadow: inset 0 0 0 3px #000; transition: border-radius .15s; }
@@ -670,6 +671,7 @@
 	<div class="tg-viewer tg-camera" id="tm_cam">
 		<div class="tg-viewer-bar">
 			<span class="tg-cam-time" id="tm_cam_time"></span>
+			<button type="button" class="tg-viewer-btn" id="tm_cam_switch" title="<#LANG_MESSAGES_CAM_SWITCH#>" style="display:none"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.4L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.3 4.4L20 15.5M20 20v-4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 			<button type="button" class="tg-viewer-btn" id="tm_cam_close" title="<#LANG_MESSAGES_CANCEL#>"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 		</div>
 		<div class="tg-viewer-body"><video id="tm_cam_view" autoplay muted playsinline></video></div>
@@ -751,7 +753,7 @@
 		descEveryone: '<#LANG_MESSAGES_DESC_EVERYONE#>', descAll: '<#LANG_MESSAGES_DESC_ALL#>', descRoom: '<#LANG_MESSAGES_DESC_ROOM#>', descGroup: '<#LANG_MESSAGES_DESC_GROUP#>',
 		descHouse: '<#LANG_MESSAGES_DESC_HOUSE#>', descShoutroom: '<#LANG_MESSAGES_DESC_SHOUTROOM#>', wsNone: '<#LANG_MESSAGES_WS_NONE#>',
 		shoutroomSub: '<#LANG_MESSAGES_SHOUTROOM#>', roomEmpty: '<#LANG_MESSAGES_ROOM_EMPTY#>', noTerminals: '<#LANG_MESSAGES_NO_TERMINALS#>', login: '<#LANG_MESSAGES_LOGIN_TO_WRITE#>', micHttps: '<#LANG_MESSAGES_MIC_HTTPS#>', micDenied: '<#LANG_MESSAGES_MIC_DENIED#>',
-		camHttps: '<#LANG_MESSAGES_CAM_HTTPS#>', camDenied: '<#LANG_MESSAGES_CAM_DENIED#>',
+		camHttps: '<#LANG_MESSAGES_CAM_HTTPS#>', camDenied: '<#LANG_MESSAGES_CAM_DENIED#>', camDeniedApp: '<#LANG_MESSAGES_CAM_DENIED_APP#>',
 		camShot: '<#LANG_MESSAGES_CAM_SHOT#>', camRec: '<#LANG_MESSAGES_CAM_REC#>', camStop: '<#LANG_MESSAGES_CAM_STOP#>'
 	};
 	var tmMaxMedia = parseFloat('[#MAX_MEDIA_MB#]') || 15, tmMaxFile = parseFloat('[#MAX_FILE_MB#]') || 50;
@@ -2535,9 +2537,12 @@
 	// Камера на компьютере. Атрибут capture («снять камерой») понимают только телефоны и планшеты; на компьютере
 	// браузер открывает выбор файла. Там «Камера» и «Снять видео» открывают камеру в окне страницы (getUserMedia —
 	// только по HTTPS или на localhost): снимок или запись кладутся в те же поля, что и с телефона, дальше — как обычно
-	var tmCam = {el: document.getElementById('tm_cam'), stream: null, kind: '', rec: null, timer: null};
+	var tmCam = {el: document.getElementById('tm_cam'), stream: null, kind: '', rec: null, timer: null, facing: 'environment', busy: false};
+	// the built-in browser of Telegram ignores "capture" and opens the gallery: the camera is in the page there, on a phone too
+	var tmMiniApp = /[?&]tgapp=/.test(location.search);
+	function tmCamPhone() { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); }
 	function tmCamWanted() {
-		return !(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+		return tmMiniApp || !(window.matchMedia && matchMedia('(pointer: coarse)').matches);
 	}
 	function tmCamSupported() {
 		var dt = false;
@@ -2563,8 +2568,22 @@
 			input.click();
 			return;
 		}
-		navigator.mediaDevices.getUserMedia({video: true, audio: kind == 'video'}).then(function (stream) {
+		if (tmCam.busy) return;
+		tmCam.busy = true;
+		var video = true;
+		if (tmCamPhone()) {
+			video = {facingMode: {ideal: tmCam.facing}, width: {ideal: kind == 'video' ? 1280 : 1920}, height: {ideal: kind == 'video' ? 720 : 1080}};
+		}
+		// a phone cannot open the second camera while the first one is in use
+		if (tmCam.stream) tmCam.stream.getTracks().forEach(function (t) { t.stop(); });
+		tmCam.stream = null;
+		navigator.mediaDevices.getUserMedia({video: video, audio: kind == 'video'}).then(function (stream) {
+			tmCam.busy = false;
 			tmCam.stream = stream;
+			document.getElementById('tm_cam_switch').style.display = tmCamPhone() ? '' : 'none';
+			// the preview is a mirror for the front camera only
+			var track = stream.getVideoTracks()[0], facing = (track && track.getSettings && track.getSettings().facingMode) || tmCam.facing;
+			tmCam.el.classList.toggle('tg-cam-back', tmCamPhone() && facing != 'user');
 			tmCam.kind = kind;
 			document.getElementById('tm_cam_view').srcObject = stream;
 			var shot = document.getElementById('tm_cam_shot');
@@ -2575,7 +2594,9 @@
 			status.textContent = '';
 			tmCam.el.classList.add('tg-show');
 		}).catch(function () {
-			status.textContent = tmText.camDenied;
+			tmCam.busy = false;
+			tmCamClose();
+			status.textContent = tmMiniApp ? tmText.camDeniedApp : tmText.camDenied;
 		});
 	}
 	function tmCamClose() {
@@ -2608,7 +2629,7 @@
 			for (var i = 0; i < types.length; i++) {
 				if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[i])) { type = types[i]; break; }
 			}
-			var rec = type ? new MediaRecorder(tmCam.stream, {mimeType: type}) : new MediaRecorder(tmCam.stream);
+			var rec = type ? new MediaRecorder(tmCam.stream, {mimeType: type, videoBitsPerSecond: 2500000}) : new MediaRecorder(tmCam.stream);
 			var chunks = [], started = Date.now();
 			rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
 			rec.onstop = function () {
@@ -2622,6 +2643,7 @@
 			rec.start();
 			tmCam.rec = rec;
 			shot.classList.add('tg-cam-on');
+			document.getElementById('tm_cam_switch').style.display = 'none';
 			shot.title = tmText.camStop;
 			var time = document.getElementById('tm_cam_time');
 			time.textContent = '0:00';
@@ -2632,6 +2654,16 @@
 		}
 	});
 	document.getElementById('tm_cam_close').addEventListener('click', tmCamClose);
+	document.getElementById('tm_cam_switch').addEventListener('click', function () {
+		if (tmCam.rec || tmCam.busy) return;
+		tmCam.facing = tmCam.facing == 'user' ? 'environment' : 'user';
+		tmDeskCamOpen(tmCam.kind);
+	});
+	// the page went to the background: keep what has been recorded, let the camera go
+	document.addEventListener('visibilitychange', function () {
+		if (document.visibilityState != 'hidden' || !tmCam.stream) return;
+		if (tmCam.rec) document.getElementById('tm_cam_shot').click(); else tmCamClose();
+	});
 	document.addEventListener('keydown', function (e) { if (e.key == 'Escape' && tmCam.el.classList.contains('tg-show')) tmCamClose(); });
 	[['tm_cam_photo', 'image'], ['tm_cam_video_btn', 'video']].forEach(function (item) {
 		document.getElementById(item[0]).addEventListener('click', function (e) {
@@ -3326,6 +3358,7 @@
 		}
 		function receive(type) {
 			if (type != 'back_button_pressed') return;
+			if (tmCam.el.classList.contains('tg-show')) { tmCamClose(); return; }
 			if (tmViewerEl.classList.contains('tg-show')) { if (tmViewHistory) history.back(); else tmViewerClose(); return; }
 			document.getElementById('tm_back').click();
 		}
@@ -3339,12 +3372,13 @@
 		});
 		var shown = null;
 		function back() {
-			var on = tmViewerEl.classList.contains('tg-show') || (tmNarrow() && tmApp.classList.contains('tg-open'));
+			var on = tmCam.el.classList.contains('tg-show') || tmViewerEl.classList.contains('tg-show') || (tmNarrow() && tmApp.classList.contains('tg-open'));
 			if (on !== shown) { shown = on; post('web_app_setup_back_button', {is_visible: on}); }
 		}
 		var watch = new MutationObserver(back);
 		watch.observe(tmApp, {attributes: true, attributeFilter: ['class']});
 		watch.observe(tmViewerEl, {attributes: true, attributeFilter: ['class']});
+		watch.observe(tmCam.el, {attributes: true, attributeFilter: ['class']});
 		window.addEventListener('resize', back);
 		// links and files open in the browser: the built-in window cannot download
 		if (proxy || ext) document.addEventListener('click', function (e) {
