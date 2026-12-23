@@ -6,5 +6,10 @@
  [#inc action_admin.html#]
 [#else ACTION#]
 <!-- Frontend: страница «Сообщения» -->
+[#if EMBED="1"#]
+<iframe src="[#EMBED_URL#]" class="app-messages-embed" allow="microphone; camera; autoplay; fullscreen; clipboard-write" allowfullscreen
+	style="display:block;box-sizing:border-box;width:[#EMBED_WIDTH#];max-width:100%;height:[#EMBED_HEIGHT#];border:0;border-radius:8px"></iframe>
+[#else EMBED#]
  [#inc action_usual.html#]
+[#endif EMBED#]
 [#endif ACTION#]

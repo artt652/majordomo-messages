@@ -27,6 +27,11 @@ if (!function_exists('terminalsSend')) {
 
 class app_messages extends module
 {
+    // parameters of the tag [#module name="app_messages" chat width height#]
+    public $chat;
+    public $width;
+    public $height;
+
     function __construct()
     {
         $this->name = 'app_messages';
@@ -62,7 +67,30 @@ class app_messages extends module
     // Страница «Сообщения» (messages_page.inc.php)
     function usual(&$out)
     {
+        // The page works only at its own address: on a home page, in a menu or a scene the tag shows it in a frame
+        $path = (string)parse_url(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '', PHP_URL_PATH);
+        if (!preg_match('~/app_messages(\.html|/|$)~', $path)) {
+            $this->embed($out);
+            return;
+        }
         include DIR_MODULES . 'app_messages/messages_page.inc.php';
+    }
+
+    // Frame with the page for [#module name="app_messages"#]
+    function embed(&$out)
+    {
+        $size = function ($value, $default) {
+            $value = trim((string)$value);
+            if (!preg_match('/^\d+(\.\d+)?(px|%|em|rem|vw|vh|dvh)?$/', $value)) {
+                return $default;
+            }
+            return is_numeric($value) ? $value . 'px' : $value;
+        };
+        $out['EMBED'] = 1;
+        $out['EMBED_URL'] = htmlspecialchars(ROOTHTML . 'popup/app_messages.html'
+            . ((string)$this->chat != '' ? '?chat=' . rawurlencode((string)$this->chat) : ''), ENT_QUOTES, 'UTF-8');
+        $out['EMBED_WIDTH'] = $size($this->width, '100%');
+        $out['EMBED_HEIGHT'] = $size($this->height, '600px');
     }
 
     // Панель управления: настройки, терминалы (ключи, отправка), камеры go2rtc
