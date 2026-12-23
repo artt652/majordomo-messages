@@ -240,7 +240,7 @@ if ($lock != '') {
     foreach (array('CONVERSATION_JSON', 'CHATS_JSON') as $k) {
         $out[$k] = '[]';
     }
-    foreach (array('TITLES_JSON', 'STATUS_JSON', 'COLORS_JSON', 'EMOJIS_JSON', 'MORE_JSON', 'AVATARS_JSON') as $k) {
+    foreach (array('TITLES_JSON', 'STATUS_JSON', 'COLORS_JSON', 'EMOJIS_JSON', 'REACTIONS_JSON', 'MORE_JSON', 'AVATARS_JSON') as $k) {
         $out[$k] = '{}';
     }
     $out['USER_NAME_JSON'] = '""';
@@ -706,23 +706,22 @@ $send_to_shouts = function ($chat, $text, $image = '') use ($user_id, $me, $me_n
     if (($text == '' && $image == '') || !$user_id) {
         return 0;
     }
-    // shouts в utf8: 4-байтовые символы (эмодзи) таблица не принимает
-    $text = preg_replace('/[\x{10000}-\x{10FFFF}]/u', '?', $text);
+    $html = messagesShoutText(htmlspecialchars($text));
     $source = 'terminal' . ($me_name != '' ? $me['ID'] : '');
     if ($image != '') {
-        $shout = array('MESSAGE' => htmlspecialchars($text), 'IMAGE' => $image, 'ADDED' => date('Y-m-d H:i:s'),
+        $shout = array('MESSAGE' => $html, 'IMAGE' => $image, 'ADDED' => date('Y-m-d H:i:s'),
             'ROOM_ID' => ($chat['type'] == 'house') ? 0 : (int)substr($chat['key'], 6), 'MEMBER_ID' => $user_id, 'SOURCE' => $source);
         SQLInsert('shouts', $shout);
         return 1;
     }
     if ($chat['type'] == 'house' && $me_name == '') {
-        say(htmlspecialchars($text), 0, $user_id, $source);
+        say($html, 0, $user_id, $source);
     } elseif ($chat['type'] == 'house') {
         // как shoutbox и command.php: отметить запрос терминала — по нему sayReply() находит,
         // куда отвечать, — и отдать команду дому от пользователя (source terminalID)
         $now = date('Y-m-d H:i:s');
         $activity = array('ID' => (int)$me['ID'], 'LATEST_ACTIVITY' => $now, 'LATEST_REQUEST_TIME' => $now,
-            'LATEST_REQUEST' => htmlspecialchars($text), 'IS_ONLINE' => 1);
+            'LATEST_REQUEST' => $html, 'IS_ONLINE' => 1);
         if ($peek) {
             // из панели от имени другого терминала: ответ дома — ему, но «в сети» он не отмечается
             unset($activity['LATEST_ACTIVITY'], $activity['IS_ONLINE']);
@@ -746,9 +745,9 @@ $send_to_shouts = function ($chat, $text, $image = '') use ($user_id, $me, $me_n
                 session_write_close();
             }
         }
-        say(htmlspecialchars($text), 0, $user_id, $source);
+        say($html, 0, $user_id, $source);
     } else {
-        $shout = array('MESSAGE' => htmlspecialchars($text), 'IMAGE' => '', 'ADDED' => date('Y-m-d H:i:s'),
+        $shout = array('MESSAGE' => $html, 'IMAGE' => '', 'ADDED' => date('Y-m-d H:i:s'),
             'ROOM_ID' => (int)substr($chat['key'], 6), 'MEMBER_ID' => $user_id, 'SOURCE' => $source);
         SQLInsert('shouts', $shout);
     }
@@ -1099,6 +1098,23 @@ if (gr('mode') == 'forward' && $can_write) {
     $json_out(array('sent' => $sent, 'error' => $error, 'chat' => !empty($chat['key']) ? $chat['key'] : ''));
 }
 
+// reaction to a message the page can see: emoji, empty - remove
+$me_reacts = $user_id ? 'user:' . (int)$user_id : (!empty($me['ID']) ? 'terminal:' . (int)$me['ID'] : '');
+if (gr('mode') == 'react' && $can_write) {
+    $id = gr('id', 'int');
+    $target = '';
+    if (gr('kind') == 'shout') {
+        $row = SQLSelectOne("SELECT ID, ROOM_ID FROM shouts WHERE ID=$id");
+        if (!empty($row['ID']) && ((int)$row['ROOM_ID'] == 0 || SQLSelectOne("SELECT ID FROM shoutrooms WHERE IS_PUBLIC=1 AND ID=" . (int)$row['ROOM_ID']))) {
+            $target = 'shout:' . (int)$row['ID'];
+        }
+    } else {
+        $row = SQLSelectOne("SELECT ID, SEND_ID FROM messages_history WHERE ID=$id AND $mine_sql");
+        $target = !empty($row['ID']) ? messagesReactionTarget($row) : '';
+    }
+    $json_out(array('ok' => ($target != '' && messagesReactionSet($target, $me_reacts, (string)gr('emoji'))) ? 1 : 0));
+}
+
 // прочитано: получатель открыл чат на своей странице — его входящие в этом чате прочитаны (и доставлены)
 if (gr('mode') == 'mark_read' && $can_write && $peek) {
     $json_out(array('ok' => 1, 'read' => 0));
@@ -1238,6 +1254,7 @@ $build_messages = function ($rows, $limit) use ($author_key, $me_id, $user_id, $
         $text = json_decode($row['MESSAGE'], true);
         $conversation[] = array(
             'id' => (int)$row['ID'],
+            'target' => $send_id,
             'min_id' => (int)$row['ID'],
             'chat' => $chat_key,
             'incoming' => $incoming,
@@ -1308,6 +1325,7 @@ $build_shouts = function ($rows, $chat_key) use ($me, $user_id, $all_terminals, 
         $ts = strtotime($row['ADDED']);
         $out_rows[] = array(
             'id' => (int)$row['ID'],
+            'target' => 'shout:' . (int)$row['ID'],
             'min_id' => (int)$row['ID'],
             'chat' => $chat_key,
             'incoming' => !$mine,
@@ -1323,6 +1341,32 @@ $build_shouts = function ($rows, $chat_key) use ($me, $user_id, $all_terminals, 
         );
     }
     return $out_rows;
+};
+// reactions => array(array('e' => emoji, 'who' => names, 'me' => own)) of every message
+$add_reactions = function ($list) use ($me_reacts, $all_users, $all_terminals, $id_names) {
+    $all = messagesReactionsGet(array_map(function ($m) {
+        return $m['target'];
+    }, $list));
+    foreach ($list as $i => $m) {
+        $found = array();
+        foreach (isset($all[$m['target']]) ? $all[$m['target']] : array() as $r) {
+            list($type, $id) = explode(':', $r['who']);
+            if ($type == 'user') {
+                $name = isset($all_users[$id]) ? ($all_users[$id]['NAME'] != '' ? $all_users[$id]['NAME'] : $all_users[$id]['USERNAME']) : '?';
+            } else {
+                $name = isset($id_names[$id]) ? $all_terminals[$id_names[$id]]['TITLE'] : '?';
+            }
+            if (!isset($found[$r['emoji']])) {
+                $found[$r['emoji']] = array('e' => $r['emoji'], 'who' => array(), 'me' => 0);
+            }
+            $found[$r['emoji']]['who'][] = $name;
+            if ($r['who'] === $me_reacts) {
+                $found[$r['emoji']]['me'] = 1;
+            }
+        }
+        $list[$i]['reactions'] = array_values($found);
+    }
+    return $list;
 };
 $shout_chats = array(0 => 'house');
 foreach ($shout_rooms as $room) {
@@ -1387,7 +1431,7 @@ if (gr('ajax') && gr('older') && $can_write) {
             $messages = $build_messages($rows, $page_older);
         }
     }
-    $json_out(array('messages' => $messages, 'more' => count($messages) >= $page_older ? 1 : 0));
+    $json_out(array('messages' => $add_reactions($messages), 'more' => count($messages) >= $page_older ? 1 : 0));
 }
 
 // последние сообщения всех чатов; more — у каких чатов могут быть более ранние ('*' — у всех чатов терминалов)
@@ -1408,6 +1452,8 @@ foreach ($shout_chats as $room_id => $chat_key) {
     }
     $conversation = array_merge($conversation, $build_shouts($rows, $chat_key));
 }
+
+$conversation = $add_reactions($conversation);
 
 if (gr('ajax') && gr('list')) {
     $json_out(array('messages' => $conversation, 'more' => (object)$more, 'chats' => $chats, 'status' => $statuses, 'colors' => $colors, 'emojis' => $emojis));
@@ -1448,6 +1494,7 @@ $out['AVATARS_JSON'] = json_encode((object)$user_avatars, $flags);
 $out['TITLES_JSON'] = json_encode((object)$titles, $flags);
 $out['STATUS_JSON'] = json_encode((object)$statuses, $flags);
 $out['COLORS_JSON'] = json_encode((object)$colors, $flags);
+$out['REACTIONS_JSON'] = json_encode(($can_write && messagesReactionsReady()) ? messagesReactionList() : array(), $flags);
 $out['EMOJIS_JSON'] = json_encode((object)$emojis, $flags);
 // пользователь этой страницы — для карточки общего чата и заголовка без терминала
 $user_name = $user_id ? $titles['user:' . $user_id] : '';

@@ -183,6 +183,35 @@
 	.tg-has-fwd .tg-fwd-btn { z-index: 1; }
 	.tg-in.tg-has-fwd::after { right: -44px; }
 	.tg-out.tg-has-fwd::after { left: -44px; }
+	/* reactions: a button at the corner of the message, the choice above or below it, chips under the text */
+	.tg-react-btn { position: absolute; bottom: -9px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--tg-border); background: var(--tg-panel);
+		color: var(--tg-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 2; }
+	.tg-in .tg-react-btn { right: -12px; }
+	.tg-out .tg-react-btn { left: -12px; }
+	.tg-msg:hover .tg-react-btn, .tg-msg.tg-actions .tg-react-btn { opacity: 1; pointer-events: auto; }
+	.tg-react-pop { position: absolute; bottom: calc(100% + 4px); z-index: 4; width: max-content; max-width: min(320px, calc(100vw - 32px)); max-height: 210px; overflow-y: auto;
+		background: var(--tg-panel); border: 1px solid var(--tg-border); border-radius: 18px; box-shadow: 0 4px 16px rgba(0,0,0,.2); padding: 4px; display: flex; flex-wrap: wrap; white-space: normal; }
+	.tg-react-pop.tg-below { bottom: auto; top: calc(100% + 4px); }
+	.tg-in .tg-react-pop { left: 0; }
+	.tg-out .tg-react-pop { right: 0; }
+	.tg-react-pop button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; font-size: 21px; line-height: 1; padding: 0; cursor: pointer; color: var(--tg-muted); }
+	.tg-react-pop button:hover, .tg-react-pop button.tg-sel { background: var(--tg-hover); }
+	.tg-reacts { clear: both; display: flex; flex-wrap: wrap; gap: 4px; padding-top: 4px; white-space: normal; }
+	.tg-out .tg-reacts { padding-left: 12px; }
+	.tg-reacts button { border: 0; border-radius: 12px; height: 25px; padding: 0 8px; font-size: 15px; line-height: 25px; cursor: pointer; background: rgba(127,127,127,.16); color: inherit; }
+	.tg-reacts button span { font-size: 12px; font-weight: 600; margin-left: 4px; }
+	.tg-reacts button.tg-mine { background: var(--tg-accent); color: #fff; }
+	.tg-big-emoji { font-size: 44px; line-height: 1.15; }
+	/* emoji panel over the input */
+	.tg-emoji-panel { position: absolute; bottom: 52px; right: 8px; width: 336px; max-width: calc(100% - 16px); background: var(--tg-panel); border: 1px solid var(--tg-border);
+		border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.2); display: none; z-index: 5; }
+	.tg-emoji-panel.tg-show { display: block; }
+	.tg-emoji-tabs { display: flex; border-bottom: 1px solid var(--tg-border); padding: 3px; }
+	.tg-emoji-tabs button { flex: 1; min-width: 0; border: 0; border-radius: 8px; background: none; font-size: 18px; line-height: 1; height: 32px; padding: 0; cursor: pointer; opacity: .55; color: var(--tg-text); }
+	.tg-emoji-tabs button.tg-sel { opacity: 1; background: var(--tg-hover); }
+	.tg-emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); height: 230px; overflow-y: auto; padding: 4px; align-content: start; }
+	.tg-emoji-grid button { border: 0; border-radius: 8px; background: none; font-size: 24px; line-height: 1; height: 38px; padding: 0; cursor: pointer; color: var(--tg-text); }
+	.tg-emoji-grid button:hover { background: var(--tg-hover); }
 	.tg-fwd-from { font-size: 13px; color: var(--tg-accent); margin-bottom: 2px; white-space: normal; }
 	.tg-fwd-from b { font-weight: 600; }
 	.tg-fwd-link { cursor: pointer; }
@@ -326,7 +355,7 @@
 	/* общий чат MajorDoMo и комнаты: текст и фото (что умеет ядро), без голосовых, видео и файлов */
 	.tg-text-only #tm_voice, .tg-text-only #tm_menu label:not(.tg-photo-item) { display: none; }
 	.tg-readonly { padding: 12px; text-align: center; font-size: 13px; color: var(--tg-muted); background: var(--tg-panel); border-top: 1px solid var(--tg-border); display: none; }
-	.tg-recording #tm_attach, .tg-recording #tm_text, .tg-recording #tm_voice { display: none; }
+	.tg-recording #tm_attach, .tg-recording #tm_emoji, .tg-recording #tm_text, .tg-recording #tm_voice { display: none; }
 	.tg-status { font-size: 12px; color: var(--tg-muted); padding: 2px 12px; background: var(--tg-panel); }
 	.tg-status:empty { display: none; }
 	.tg-placeholder { flex: 1; display: flex; align-items: center; justify-content: center; }
@@ -500,6 +529,11 @@
 					<label id="tm_cam_video_btn">🎥 <#LANG_MESSAGES_VIDEO_CAMERA#><input type="file" name="video_camera" accept="video/*" capture="environment" style="display:none"></label>
 					<label>🎵 <#LANG_MESSAGES_AUDIO_FILE#><input type="file" name="audio" accept="audio/*" multiple style="display:none"></label>
 				</div>
+				<!-- emoji panel -->
+				<div class="tg-emoji-panel" id="tm_emoji_panel">
+					<div class="tg-emoji-tabs" id="tm_emoji_tabs"></div>
+					<div class="tg-emoji-grid" id="tm_emoji_grid"></div>
+				</div>
 				<!-- запись голосового: идёт запись, время, отмена -->
 				<div class="tg-rec" id="tm_rec">
 					<button type="button" class="tg-icon" id="tm_rec_cancel" title="<#LANG_MESSAGES_CANCEL#>"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -508,6 +542,7 @@
 				</div>
 				<button type="button" class="tg-icon" id="tm_attach" title="<#LANG_MESSAGES_ATTACH#>"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 				<textarea name="message" id="tm_text" rows="1" placeholder="<#LANG_MESSAGES_MESSAGE_TEXT#>"></textarea>
+				<button type="button" class="tg-icon" id="tm_emoji" title="<#LANG_MESSAGES_EMOJI#>"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><path d="M8 14.2a4.6 4.6 0 0 0 8 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
 				<button type="button" class="tg-icon" id="tm_voice" title="<#LANG_MESSAGES_VOICE_ON_RECIPIENT#>"></button>
 				<input type="hidden" name="voice" id="tm_voice_value" value="1">
 				<input type="hidden" name="mode" value="send_message">
@@ -636,6 +671,7 @@
 	var tmStatus = [#STATUS_JSON#];
 	var tmColorsMap = [#COLORS_JSON#];
 	var tmEmojiMap = [#EMOJIS_JSON#];
+	var tmReactionList = [#REACTIONS_JSON#];
 	var tmUserName = [#USER_NAME_JSON#];
 	var tmApp = document.getElementById('tg_app');
 	// страница приложения — на всё окно (на странице меню остаётся встроенной)
@@ -652,7 +688,7 @@
 		chooseThis: '<#LANG_MESSAGES_CHOOSE_THIS#>', sending: '<#LANG_MESSAGES_SENDING#>', notSent: '<#LANG_MESSAGES_NOT_SENT#>',
 		sendError: '<#LANG_MESSAGES_SEND_ERROR#>', file: '<#LANG_MESSAGES_FILE#>', video: '<#LANG_MESSAGES_VIDEO#>', send: '<#LANG_MESSAGES_SEND#>',
 		record: '<#LANG_MESSAGES_RECORD_VOICE#>', tooBig: '<#LANG_MESSAGES_FILE_TOO_BIG#>', badType: '<#LANG_MESSAGES_FILE_TYPE#>',
-		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
+		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', react: '<#LANG_MESSAGES_REACT#>', reactMore: '<#LANG_MESSAGES_REACT_MORE#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
 		cameras: '<#LANG_MESSAGES_CAMERAS#>', camerasSub: '<#LANG_MESSAGES_CAMERAS_SUB#>', camShow: '<#LANG_MESSAGES_CAM_SHOW#>',
 		camPhoto: '<#LANG_MESSAGES_CAM_PHOTO#>', camShare: '<#LANG_MESSAGES_CAM_SHARE#>', camShared: '<#LANG_MESSAGES_CAM_SHARED#>',
 		camUnshare: '<#LANG_MESSAGES_CAM_UNSHARE#>', camCopied: '<#LANG_MESSAGES_CAM_COPIED#>', camCopyLink: '<#LANG_MESSAGES_CAM_COPY_LINK#>',
@@ -1127,7 +1163,7 @@
 		document.getElementById('tm_chat_menu_btn').style.display = (!tmShoutChat(key) && chat.type != 'cameras' && tmWho()) ? '' : 'none';
 		document.getElementById('tm_chat_menu').classList.remove('tg-show');
 		document.getElementById('tm_status').textContent = '';
-		tmRender(true);
+		tmRender(!keep);
 		tmRenderChats();
 	}
 	// «Назад» (кнопка телефона или браузера) при открытом чате — в список чатов, а не на прежнюю страницу:
@@ -1258,6 +1294,57 @@
 	function tmGrow() { tmInput.style.height = 'auto'; tmInput.style.height = Math.min(tmInput.scrollHeight, 140) + 'px'; }
 	tmInput.addEventListener('input', function () { tmGrow(); tmSendIcon(); });
 
+	// --- Emoji panel ---
+	var tmEmojiSets = [
+		['🕘', '<#LANG_MESSAGES_EMOJI_RECENT#>', ''],
+		['😀', '<#LANG_MESSAGES_EMOJI_SMILEYS#>', '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 🤥 😌 😔 😪 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🤠 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😨 😰 😥 😢 😭 😱 😖 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 💩 🤡 👻 👽 🤖'],
+		['👍', '<#LANG_MESSAGES_EMOJI_PEOPLE#>', '👍 👎 👌 🤌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🖐️ 🖖 👋 👏 🙌 👐 🤲 🙏 🤝 💪 ✍️ 💅 👂 👀 👄 👶 👧 👦 👩 👨 👵 👴 🙍 🙎 🙅 🙆 💁 🙋 🙇 🤦 🤷 👮 👷 👸 🤴 🎅 🧑‍🍳 🧑‍💻 🧑‍🔧 👨‍👩‍👧 👨‍👩‍👧‍👦 🏃 🚶 💃 🕺 🛌 🛀'],
+		['🐱', '<#LANG_MESSAGES_EMOJI_NATURE#>', '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🦉 🦄 🐝 🦋 🐌 🐞 🐢 🐍 🐙 🐠 🐬 🐳 🦈 🐎 🐈 🐕 🐾 🌵 🎄 🌲 🌴 🌱 🍀 🍁 🍄 🌷 🌹 🌻 🌼 💐 🌍 🌙 ⭐ 🌟 ✨ ⚡ 🔥 🌈 ☀️ ⛅ ☁️ 🌧️ ⛈️ ❄️ ⛄ 💨 💧 🌊'],
+		['🍏', '<#LANG_MESSAGES_EMOJI_FOOD#>', '🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🍒 🍑 🍍 🥝 🍅 🥑 🥒 🌶️ 🌽 🥕 🥔 🍞 🥐 🧀 🥚 🍳 🥞 🥓 🍗 🍖 🌭 🍔 🍟 🍕 🥪 🌮 🥗 🍝 🍜 🍲 🍣 🥟 🍚 🍦 🍰 🎂 🍭 🍫 🍩 🍪 🍯 🥛 ☕ 🍵 🧃 🍺 🍻 🥂 🍷 🍸 🍾 🍴'],
+		['⚽', '<#LANG_MESSAGES_EMOJI_ACTIVITY#>', '⚽ 🏀 🏈 ⚾ 🎾 🏐 🎱 🏓 🏸 🏒 ⛳ 🥊 🎿 ⛸️ 🏂 🏋️ 🚴 🏊 🏆 🥇 🥈 🥉 🎫 🎭 🎨 🎬 🎤 🎧 🎹 🥁 🎸 🎻 🎲 ♟️ 🎯 🎳 🎮 🧩 🎁 🎈 🎉 🎊 🎃 🎆 🚗 🚕 🚌 🚑 🚒 🚜 🚲 🛵 🚂 🚇 ✈️ 🚀 🚁 ⛵ 🚢 ⛽ 🚦 🗺️ 🏖️ 🏔️ ⛺ 🏠 🏡 🏢 🏥 🏫 🏪 🌃 🌅'],
+		['💡', '<#LANG_MESSAGES_EMOJI_OBJECTS#>', '💡 🔦 🕯️ 🔌 🔋 📱 💻 🖥️ 🖨️ ⌨️ 📷 📹 📺 📻 ⏰ ⌛ 📡 🔔 🔕 🔊 🔇 🎵 🚪 🛏️ 🛋️ 🚿 🛁 🚽 🧹 🧺 🧻 🧼 🔧 🔨 🛠️ 🔩 🧲 🔑 🗝️ 🔒 🔓 🌡️ 💊 🩹 📦 📬 ✉️ 📅 📌 📎 ✂️ 📝 📚 💰 💳 🛒 👕 👖 👟 🎒 👓 ☂️'],
+		['❤️', '<#LANG_MESSAGES_EMOJI_SYMBOLS#>', '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 💕 💞 💓 💗 💖 💘 💝 💋 💯 💢 💥 💫 💤 💬 ✅ ❌ ❓ ❗ ⚠️ 🚫 ⛔ 🆗 🆘 🆒 🆕 🔝 ➕ ➖ ✔️ ♻️ 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ ⬆️ ⬇️ ⬅️ ➡️ 🔄 ⏸️ ▶️ ⏹️ 0️⃣ 1️⃣ 2️⃣ 3️⃣ 🏁 🚩']
+	];
+	var tmEmojiPanel = document.getElementById('tm_emoji_panel'), tmEmojiTab = -1;
+	function tmEmojiRecent() { return (tmStore('emoji_recent') || '').split(' ').filter(Boolean); }
+	function tmEmojiShowSet(n) {
+		tmEmojiTab = n;
+		var grid = document.getElementById('tm_emoji_grid');
+		grid.innerHTML = '';
+		Array.prototype.forEach.call(document.getElementById('tm_emoji_tabs').children, function (b, i) { b.classList.toggle('tg-sel', i == n); });
+		(n ? tmEmojiSets[n][2].split(' ') : tmEmojiRecent()).forEach(function (e) {
+			var b = tmEl('button', '', e);
+			b.type = 'button';
+			b.addEventListener('click', function () { tmEmojiInsert(e); });
+			grid.appendChild(b);
+		});
+		grid.scrollTop = 0;
+	}
+	function tmEmojiInsert(e) {
+		var from = tmInput.selectionStart, to = tmInput.selectionEnd;
+		if (from === null || from === undefined) from = to = tmInput.value.length;
+		tmInput.value = tmInput.value.slice(0, from) + e + tmInput.value.slice(to);
+		tmInput.selectionStart = tmInput.selectionEnd = from + e.length;
+		tmGrow();
+		tmSendIcon();
+		tmStore('emoji_recent', [e].concat(tmEmojiRecent().filter(function (x) { return x != e; })).slice(0, 32).join(' '));
+	}
+	tmEmojiSets.forEach(function (set, n) {
+		var b = tmEl('button', '', set[0]);
+		b.type = 'button';
+		b.title = set[1];
+		b.addEventListener('click', function () { tmEmojiShowSet(n); });
+		document.getElementById('tm_emoji_tabs').appendChild(b);
+	});
+	document.getElementById('tm_emoji').addEventListener('click', function () {
+		if (tmEmojiPanel.classList.toggle('tg-show')) tmEmojiShowSet(tmEmojiTab > 0 ? tmEmojiTab : (tmEmojiRecent().length ? 0 : 1));
+	});
+	document.addEventListener('click', function (e) {
+		// a tab or an emoji may already be redrawn: only clicks outside of the bar close the panel
+		if (document.contains(e.target) && !document.getElementById('tm_compose').contains(e.target)) tmEmojiPanel.classList.remove('tg-show');
+	});
+	document.addEventListener('keydown', function (e) { if (e.key == 'Escape') { tmEmojiPanel.classList.remove('tg-show'); tmReactClose(); } });
+
 	// кнопка справа: «Отправить», когда есть текст, вложение или идёт запись; иначе — микрофон (голосовое)
 	var tmSendBtn = document.getElementById('tm_send');
 	function tmMicMode() {
@@ -1353,7 +1440,7 @@
 	// переписка открытого чата; в групповых чатах у входящих — имя отправителя
 	function tmRender(toBottom) {
 		var box = document.getElementById('tm_list');
-		var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+		var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80, prevTop = box.scrollTop;
 		var chat = tmChat(tmCurrent);
 		if (!chat) return;
 		if (chat.type == 'cameras') { tmRenderCameras(chat); return; }
@@ -1415,7 +1502,7 @@
 			var div = document.createElement('div');
 			div.className = 'tg-msg ' + (m.incoming ? 'tg-in' : 'tg-out');
 			// только аудио или только файл — время в одной строке с ним, без лишней строки снизу
-			if (!m.text && !m.image && !m.video && ((m.sound && !m.file) || (m.file && !m.sound))) div.classList.add('tg-inline-time');
+			if (!m.text && !m.image && !m.video && ((m.sound && !m.file) || (m.file && !m.sound)) && !(m.reactions || []).length) div.classList.add('tg-inline-time');
 			if (m.incoming && chat.type != 'term' && chat.type != 'user') {
 				var who = document.createElement('div');
 				who.className = 'tg-from';
@@ -1582,9 +1669,15 @@
 			if (!lastM.incoming && lastM.status) t.appendChild(tmTicks(lastM.status));
 			div.appendChild(t);
 			if (m.text) {
-				tmAppendText(div, m.text);
+				if (tmBigEmoji(m.text) && !m.image && !m.video && !m.file && !m.sound) {
+					div.appendChild(tmEl('span', 'tg-big-emoji', m.text));
+				} else {
+					tmAppendText(div, m.text);
+				}
 			}
 			if (m.link) div.appendChild(tmLinkCard(m.link));
+			tmReactChips(div, album || [m]);
+			tmReactButton(div, m);
 			// переслать
 			var fb = document.createElement('button');
 			fb.type = 'button';
@@ -1603,8 +1696,84 @@
 			});
 			box.appendChild(div);
 		});
-		if (toBottom || nearBottom) box.scrollTop = box.scrollHeight;
+		box.scrollTop = (toBottom || nearBottom) ? box.scrollHeight : prevTop;
 		tmMarkRead(tmCurrent);
+	}
+
+	// --- Reactions ---
+	// Telegram stores emoji without the variation selector: add it, or a browser may draw a black-and-white sign
+	function tmEmojiShow(e) { return e.replace(/[\u2764\u2603\u270D\u2642\u2640]|\uD83D\uDD4A/g, '$&\uFE0F'); }
+	function tmReact(m, emoji) {
+		tmReactClose();
+		tmGroupPost({ajax: 1, mode: 'react', kind: m.kind || 'msg', id: m.id, emoji: emoji}, function () { tmRefresh(); });
+	}
+	function tmReactMine(m) {
+		var mine = (m.reactions || []).filter(function (r) { return r.me; })[0];
+		return mine ? mine.e : '';
+	}
+	function tmReactChips(div, list) {
+		var row = tmEl('div', 'tg-reacts');
+		list.forEach(function (m) {
+			(m.reactions || []).forEach(function (r) {
+				var b = tmEl('button', r.me ? 'tg-mine' : '', tmEmojiShow(r.e));
+				b.type = 'button';
+				b.title = r.who.join(', ');
+				if (r.who.length > 1) b.appendChild(tmEl('span', '', r.who.length));
+				b.addEventListener('click', function (e) { e.stopPropagation(); if (tmReactionList.length) tmReact(m, r.me ? '' : r.e); });
+				row.appendChild(b);
+			});
+		});
+		if (row.firstChild) div.appendChild(row);
+	}
+	function tmReactClose() {
+		Array.prototype.forEach.call(document.querySelectorAll('.tg-react-pop'), function (x) { x.parentNode.removeChild(x); });
+	}
+	document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('.tg-react-pop')) tmReactClose(); });
+	function tmReactButton(div, m) {
+		if (!tmReactionList.length) return;
+		var btn = tmEl('button', 'tg-react-btn');
+		btn.type = 'button';
+		btn.title = tmText.react;
+		btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><path d="M8 14.2a4.6 4.6 0 0 0 8 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+		btn.addEventListener('click', function (e) {
+			e.stopPropagation();
+			var open = div.querySelector('.tg-react-pop');
+			tmReactClose();
+			if (open) return;
+			var pop = tmEl('div', 'tg-react-pop'), mine = tmReactMine(m);
+			var place = function () {
+				var list = document.getElementById('tm_list').getBoundingClientRect(), at = div.getBoundingClientRect();
+				pop.classList.toggle('tg-below', at.top - list.top < pop.getBoundingClientRect().height + 8);
+			};
+			var fill = function (all) {
+				pop.innerHTML = '';
+				(all ? tmReactionList : tmReactionList.slice(0, 7)).forEach(function (r) {
+					var b = tmEl('button', r == mine ? 'tg-sel' : '', tmEmojiShow(r));
+					b.type = 'button';
+					b.addEventListener('click', function (e) { e.stopPropagation(); tmReact(m, r == mine ? '' : r); });
+					pop.appendChild(b);
+				});
+				if (!all) {
+					var more = tmEl('button', '', '⋯');
+					more.type = 'button';
+					more.title = tmText.reactMore;
+					more.addEventListener('click', function (e) { e.stopPropagation(); fill(true); place(); });
+					pop.appendChild(more);
+				}
+			};
+			fill(false);
+			div.appendChild(pop);
+			place();
+		});
+		div.appendChild(btn);
+	}
+	// up to three emoji without text are drawn large
+	function tmBigEmoji(text) {
+		text = text.trim();
+		try {
+			if (!text || text.length > 40 || !new RegExp('^(?:\\p{Extended_Pictographic}|\\p{Emoji_Component})+$', 'u').test(text) || /[0-9#*]/.test(text)) return false;
+			return !!(window.Intl && Intl.Segmenter) && Array.from(new Intl.Segmenter().segment(text)).length <= 3;
+		} catch (e) { return false; }
 	}
 
 	function tmUrl(params) {
@@ -1695,6 +1864,7 @@
 			if (videoSec) data.append('video_duration', videoSec.toFixed(2));
 			parts.push(data);
 		}
+		tmEmojiPanel.classList.remove('tg-show');
 		tmSendBtn.disabled = true;
 		// поле очищается сразу (как в мессенджерах); не отправилось — текст вернётся
 		var hadFocus = document.activeElement === tmInput;

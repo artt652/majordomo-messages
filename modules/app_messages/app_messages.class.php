@@ -16,6 +16,7 @@ include_once(DIR_MODULES . 'app_messages/messages_auth.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_cameras.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_telegram.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_reactions.inc.php');
 
 // Прежнее имя функции отправки для сценариев (была в модуле «Терминалы»)
 if (!function_exists('terminalsSend')) {
@@ -97,7 +98,7 @@ class app_messages extends module
     function admin(&$out)
     {
         $this->getConfig();
-        if (!messagesForwardedReady()) {
+        if (!messagesForwardedReady() || !messagesReactionsReady()) {
             $this->dbInstall(''); // files were updated without reinstalling the module
             if (messagesTelegramEnabled()) {
                 setGlobal('cycle_app_messagesControl', 'restart');
@@ -406,6 +407,7 @@ class app_messages extends module
                 $this->config['CLEANUP_DAY'] = date('Y-m-d');
                 $this->saveConfig();
                 messagesCleanup(messagesHistoryDays($this->config));
+                messagesReactionsCleanup();
                 if (messagesTelegramEnabled()) {
                     messagesTelegramCleanup(messagesHistoryDays($this->config));
                 }
@@ -442,6 +444,7 @@ class app_messages extends module
         SQLDropTable('messages_groups');
         SQLDropTable('messages_colors');
         SQLDropTable('messages_tokens');
+        SQLDropTable('messages_reactions');
         SQLDropTable('messages_telegram');
         SQLDropTable('messages_telegram_queue');
         SQLDropTable('messages_telegram_map');
@@ -503,6 +506,13 @@ class app_messages extends module
  messages_groups: NOTE text
  messages_groups: ADDED int(10) NOT NULL DEFAULT '0'
 
+ messages_reactions: ID int(10) unsigned NOT NULL auto_increment
+ messages_reactions: TARGET varchar(40) NOT NULL DEFAULT ''
+ messages_reactions: WHO varchar(30) NOT NULL DEFAULT ''
+ messages_reactions: EMOJI varchar(100) NOT NULL DEFAULT ''
+ messages_reactions: ADDED int(10) NOT NULL DEFAULT '0'
+ messages_reactions: INDEX (TARGET)
+
  messages_telegram: ID int(10) unsigned NOT NULL auto_increment
  messages_telegram: USER_ID int(10) NOT NULL DEFAULT '0'
  messages_telegram: CHAT_ID varchar(32) NOT NULL DEFAULT ''
@@ -526,6 +536,7 @@ class app_messages extends module
  messages_telegram_queue: USER_ID int(10) NOT NULL DEFAULT '0'
  messages_telegram_queue: HISTORY_ID int(10) NOT NULL DEFAULT '0'
  messages_telegram_queue: SHOUT_ID int(10) NOT NULL DEFAULT '0'
+ messages_telegram_queue: REACTION varchar(40) NOT NULL DEFAULT ''
  messages_telegram_queue: MESSAGE text
  messages_telegram_queue: RUN_AT int(10) NOT NULL DEFAULT '0'
  messages_telegram_queue: TRIES int(3) NOT NULL DEFAULT '0'
@@ -537,8 +548,10 @@ class app_messages extends module
  messages_telegram_map: TG_ID bigint(20) NOT NULL DEFAULT '0'
  messages_telegram_map: CHAT varchar(50) NOT NULL DEFAULT ''
  messages_telegram_map: HISTORY_ID int(10) NOT NULL DEFAULT '0'
+ messages_telegram_map: TARGET varchar(40) NOT NULL DEFAULT ''
  messages_telegram_map: ADDED int(10) NOT NULL DEFAULT '0'
  messages_telegram_map: INDEX (TG_ID)
+ messages_telegram_map: INDEX (TARGET)
 EOD;
         parent::dbInstall($data);
         $this->migrateTables();
