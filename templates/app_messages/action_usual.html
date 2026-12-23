@@ -231,6 +231,7 @@
 	.tg-msg.tg-sticker .tg-reacts button:not(.tg-mine) { background: var(--tg-glass); }
 	.tg-fwd-from { font-size: 13px; color: var(--tg-accent); margin-bottom: 2px; white-space: normal; }
 	.tg-fwd-from b { font-weight: 600; }
+	.tg-gone { font-size: 13px; color: var(--tg-muted); font-style: italic; white-space: normal; }
 	.tg-fwd-link { cursor: pointer; }
 	.tg-fwd-link:hover, .tg-fwd-link:focus-visible { text-decoration: underline; }
 	.tg-fwd-list { overflow-y: auto; flex: 1; min-height: 120px; padding: 0 8px; }
@@ -713,7 +714,7 @@
 		noMessages: '<#LANG_MESSAGES_NO_MESSAGES#>', newGroup: '<#LANG_MESSAGES_NEW_GROUP#>', editGroup: '<#LANG_MESSAGES_EDIT_GROUP#>',
 		confirmDelete: '<#LANG_MESSAGES_DELETE_GROUP_CONFIRM#>', members: '<#LANG_MESSAGES_GROUP_MEMBERS#>',
 		chooseThis: '<#LANG_MESSAGES_CHOOSE_THIS#>', sending: '<#LANG_MESSAGES_SENDING#>', notSent: '<#LANG_MESSAGES_NOT_SENT#>',
-		sendError: '<#LANG_MESSAGES_SEND_ERROR#>', file: '<#LANG_MESSAGES_FILE#>', video: '<#LANG_MESSAGES_VIDEO#>', send: '<#LANG_MESSAGES_SEND#>',
+		sendError: '<#LANG_MESSAGES_SEND_ERROR#>', file: '<#LANG_MESSAGES_FILE#>', gone: '<#LANG_MESSAGES_FILE_GONE#>', video: '<#LANG_MESSAGES_VIDEO#>', send: '<#LANG_MESSAGES_SEND#>',
 		record: '<#LANG_MESSAGES_RECORD_VOICE#>', tooBig: '<#LANG_MESSAGES_FILE_TOO_BIG#>', badType: '<#LANG_MESSAGES_FILE_TYPE#>',
 		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', react: '<#LANG_MESSAGES_REACT#>', sticker: '<#LANG_MESSAGES_STICKER#>', recent: '<#LANG_MESSAGES_EMOJI_RECENT#>', reactMore: '<#LANG_MESSAGES_REACT_MORE#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
 		cameras: '<#LANG_MESSAGES_CAMERAS#>', camerasSub: '<#LANG_MESSAGES_CAMERAS_SUB#>', camShow: '<#LANG_MESSAGES_CAM_SHOW#>',
@@ -1004,8 +1005,11 @@
 	function tmMessages(key) {
 		return tmConversation.filter(function (m) { return m.chat == key; }).slice().reverse();
 	}
+	function tmGoneText(m, kind) {
+		return {image: '📷 ', video: '🎬 ', sound: '🎤 ', file: '📄 '}[kind] + (kind == 'file' && m.file_name ? m.file_name + ' — ' : '') + tmText.gone;
+	}
 	function tmPreview(m, chat) {
-		var text = m.sticker ? (m.text + ' ' + tmText.sticker).trim() : m.text || (m.image ? '📷 ' + tmText.photo : (m.video ? '🎬 ' + tmText.video : (m.sound ? '🎤 ' + tmText.voice : (m.file ? '📄 ' + (m.file_name || tmText.file) : ''))));
+		var text = m.sticker ? (m.text + ' ' + tmText.sticker).trim() : m.text || (m.image ? '📷 ' + tmText.photo : (m.video ? '🎬 ' + tmText.video : (m.sound ? '🎤 ' + tmText.voice : (m.file ? '📄 ' + (m.file_name || tmText.file) : ((m.gone || []).length ? tmGoneText(m, m.gone[0]) : '')))));
 		if (!m.incoming) return tmText.you + ': ' + text;
 		if (chat.type != 'term') return m.other_title + ': ' + text;
 		return text;
@@ -1555,6 +1559,15 @@
 		}
 	});
 
+	// a picture by a link (another site) that does not load: a note instead, no more requests until the page is reloaded
+	var tmBroken = {}, tmBrokenTimer = null;
+	function tmBrokenImage(src) {
+		if (navigator.onLine === false) return;
+		tmBroken[src] = true;
+		clearTimeout(tmBrokenTimer);
+		tmBrokenTimer = setTimeout(function () { tmRender(false); }, 100);
+	}
+
 	// переписка открытого чата; в групповых чатах у входящих — имя отправителя
 	function tmRender(toBottom) {
 		var box = document.getElementById('tm_list');
@@ -1562,7 +1575,9 @@
 		var chat = tmChat(tmCurrent);
 		if (!chat) return;
 		if (chat.type == 'cameras') { tmRenderCameras(chat); return; }
-		var items = tmMessages(tmCurrent);
+		var items = tmMessages(tmCurrent).map(function (m) {
+			return (m.image && tmBroken[m.image]) ? Object.assign({}, m, {image: '', sticker: 0, gone: (m.gone || []).concat(m.sticker ? [] : 'image')}) : m;
+		});
 		// включённые видео и звук переживают перерисовку: их элементы переносятся в новую переписку как есть
 		// (перенос в том же шаге не останавливает воспроизведение); остальное строится заново
 		var keep = {};
@@ -1666,6 +1681,7 @@
 					pic.src = a.image;
 					pic.alt = '';
 					pic.loading = 'lazy';
+					pic.addEventListener('error', function () { tmBrokenImage(a.image); });
 					cell.appendChild(pic);
 					if (i == n - 1 && total > n) cell.appendChild(tmEl('div', 'tg-album-more', '+' + (total - n)));
 					cell.addEventListener('click', function () { tmViewer('image', a.image, 0, false, a); });
@@ -1687,9 +1703,11 @@
 					img.style.width = Math.round(Math.min(m.sticker ? 170 : iw, maxH * iw / ih)) + 'px';
 					img.style.height = 'auto';
 				}
+				img.addEventListener('error', function () { tmBrokenImage(m.image); });
 				if (!m.sticker) img.addEventListener('click', function () { tmViewer('image', m.image, 0, false, m); });
 				div.appendChild(img);
 			}
+			(m.gone || []).forEach(function (kind) { div.appendChild(tmEl('div', 'tg-gone', tmGoneText(m, kind))); });
 			if (m.stream) {
 				// камера go2rtc, показанная сообщением: нажатие — открыть её (если она видна этому устройству)
 				var camBadge = tmEl('div', 'tg-cam-badge', '📹 ' + m.stream);

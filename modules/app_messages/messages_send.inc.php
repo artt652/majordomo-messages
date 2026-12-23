@@ -447,3 +447,15 @@ function messagesOnlyEmoji($text)
 {
     return preg_match('/[\x{2600}-\x{27BF}\x{1F000}-\x{1FAFF}]/u', (string)$text) && !preg_match('/[\p{L}\p{N}]/u', (string)$text);
 }
+
+// A local file of a message has been deleted. Addresses of scripts and unknown types are not files: they are left as they are
+function messagesFileGone($path)
+{
+    $path = (string)strtok((string)$path, '?');
+    if ($path == '' || preg_match('/^https?:/i', $path)
+        || !in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), messagesFileExt('file'), true)) {
+        return false;
+    }
+    $path = ltrim((strpos($path, ROOT) === 0) ? substr($path, strlen(ROOT)) : $path, '/');
+    return !is_file(ROOT . $path) && !is_file(ROOT . rawurldecode($path));
+}
