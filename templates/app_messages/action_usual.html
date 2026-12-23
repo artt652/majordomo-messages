@@ -2968,7 +2968,10 @@
 
 	// старт: открыть сохранённый чат (на узком экране — список чатов)
 	var tmSaved = tmStore('chat_' + tmWho());
-	if (tmSaved && tmChat(tmSaved)) {
+	var tmAsked = new URLSearchParams(location.search).get('chat'); // ?chat= - the chat of an embedded page
+	if (tmAsked && tmChat(tmAsked)) {
+		tmOpen(tmAsked);
+	} else if (tmSaved && tmChat(tmSaved)) {
 		// телефон: сначала список (чат выделен); широкий экран: чат открыт, «Назад» закроет его
 		tmOpen(tmSaved, tmNarrow());
 	} else {
