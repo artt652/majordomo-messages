@@ -1020,12 +1020,15 @@
 	function tmMarkRead(key) {
 		if (document.visibilityState && document.visibilityState != 'visible') return;
 		if (window.matchMedia && window.matchMedia('(max-width: 720px)').matches && !tmApp.classList.contains('tg-open')) return;
+		// scrolled up: new messages below have not been seen yet
+		var box = document.getElementById('tm_list');
+		if (box.scrollHeight - box.scrollTop - box.clientHeight >= 80) return;
 		if (tmShoutChat(key)) {
 			var max = 0;
 			tmConversation.forEach(function (m) { if (m.chat == key && m.id > max) max = m.id; });
-			if (max) tmStore('read_' + tmWho() + '_' + key, String(max));
-			// отметка хранится в браузере — список не перерисовывается, заголовок обновить здесь
-			tmUpdateTitle();
+			if (!max || !tmUnread(key)) return;
+			tmStore('read_' + tmWho() + '_' + key, String(max));
+			tmRenderChats();
 			return;
 		}
 		var unread = tmConversation.filter(function (m) { return m.chat == key && m.incoming && !m.read; });
@@ -1108,7 +1111,7 @@
 			sub.className = 'tg-sub';
 			sub.textContent = item.last ? tmPreview(item.last, c) : tmMembersText(c);
 			bottom.appendChild(sub);
-			var unread = (c.key == tmCurrent) ? 0 : tmUnread(c.key);
+			var unread = tmUnread(c.key);
 			if (unread) {
 				var badge = document.createElement('div');
 				badge.className = 'tg-badge';
@@ -1125,12 +1128,13 @@
 	document.getElementById('tm_search').addEventListener('input', tmRenderChats);
 
 	// заголовок страницы (вкладки браузера): «(3) Сообщения» — сколько всего непрочитанных.
-	// Открытый чат не считается, пока страница на экране; во вкладке в фоне — считается
+	// A chat counts until its messages have been seen (tmMarkRead)
 	var tmBaseTitle = null;
+	document.getElementById('tm_list').addEventListener('scroll', function () { if (tmCurrent) tmMarkRead(tmCurrent); }, {passive: true});
 	function tmUpdateTitle() {
 		if (tmBaseTitle === null) tmBaseTitle = document.title.replace(/^\(\d+\+?\) /, '');
-		var hidden = document.visibilityState && document.visibilityState != 'visible', n = 0;
-		tmChats.forEach(function (c) { if (hidden || c.key != tmCurrent) n += tmUnread(c.key); });
+		var n = 0;
+		tmChats.forEach(function (c) { n += tmUnread(c.key); });
 		var title = (n ? '(' + (n > 99 ? '99+' : n) + ') ' : '') + tmBaseTitle;
 		if (document.title != title) document.title = title;
 	}
