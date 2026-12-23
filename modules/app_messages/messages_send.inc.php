@@ -124,8 +124,7 @@ function messagesSend($to, $message, $options = array())
             $text = $sender . ($from_note != '' ? ' (' . $from_note . ')' : '') . ': ' . $text;
         }
         $shout = array(
-            // таблица shouts в utf8 (3 байта): эмодзи и другие 4-байтовые символы она не принимает
-            'MESSAGE' => preg_replace('/[\x{10000}-\x{10FFFF}]/u', '?', $text),
+            'MESSAGE' => messagesShoutText($text),
             'IMAGE' => $image,
             'ADDED' => date('Y-m-d H:i:s'),
             'ROOM_ID' => 0,
@@ -137,7 +136,11 @@ function messagesSend($to, $message, $options = array())
         }
         SQLInsert('shouts', $shout);
     }
-    $send_id = md5(uniqid('', true) . mt_rand());
+    $send_id = (isset($options['send_id']) && preg_match('/^[0-9a-f]{32}$/', (string)$options['send_id'])) ? $options['send_id'] : md5(uniqid('', true) . mt_rand());
+    // nothing to pronounce in a message of emoji only
+    if ($voice && messagesOnlyEmoji($message)) {
+        $voice = false;
+    }
     // заголовок окна на устройстве: отправитель с пометкой и чат
     $sender_title = ($sender != '' && $from_note != '') ? $sender . ' (' . $from_note . ')' : $sender;
     if ($sender != '' && !empty($options['chat_title'])) {
@@ -429,4 +432,18 @@ function messagesForwardedReady()
         $ready = (bool)SQLSelectOne("SHOW COLUMNS FROM messages_history LIKE 'FORWARDED_FROM'");
     }
     return $ready;
+}
+
+// The core table shouts is 3-byte utf8: emoji are stored as HTML entities, its messages are HTML anyway
+function messagesShoutText($text)
+{
+    return preg_replace_callback('/[\x{10000}-\x{10FFFF}]/u', function ($m) {
+        $c = unpack('N', mb_convert_encoding($m[0], 'UCS-4BE', 'UTF-8'));
+        return '&#' . $c[1] . ';';
+    }, (string)$text);
+}
+
+function messagesOnlyEmoji($text)
+{
+    return preg_match('/[\x{2600}-\x{27BF}\x{1F000}-\x{1FAFF}]/u', (string)$text) && !preg_match('/[\p{L}\p{N}]/u', (string)$text);
 }
