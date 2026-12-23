@@ -970,6 +970,13 @@ if ($this->mode == 'send_message' || gr('mode') == 'send_message') {
     $chat = ($chat_key != '') ? $find_chat($chat_key) : array();
     $to = !empty($chat['key']) ? array_values(array_diff($chat['members'], array($me_name, $me_user_key))) : array();
     $text = gr('message');
+    $sticker = gr('sticker', 'int') ? messagesStickerGet(gr('sticker', 'int')) : array();
+    if (gr('sticker', 'int')) {
+        if (!count($sticker)) {
+            $json_out(array('sent' => 0, 'error' => 'upload'));
+        }
+        $text = $sticker['emoji'];
+    }
     if (!empty($chat['key']) && ($chat['type'] == 'house' || $chat['type'] == 'shoutroom')) {
         // общий чат MajorDoMo и комнаты: текст и фото (что умеет ядро); голосовые, видео, файлы — нет
         foreach (array('audio', 'file', 'video', 'video_camera') as $field) {
@@ -980,13 +987,13 @@ if ($this->mode == 'send_message' || gr('mode') == 'send_message') {
         if (!$user_id) {
             $json_out(array('sent' => 0, 'error' => 'login'));
         }
-        $image = $save_upload('image', $image_ext, $max_media);
+        $image = count($sticker) ? $sticker['image'] : $save_upload('image', $image_ext, $max_media);
         if ($image == '' && $upload_error == '') {
             $image = $save_upload('image_camera', $image_ext, $max_media);
         }
         $json_out(array('sent' => ($upload_error == '') ? $send_to_shouts($chat, $text, $image) : 0, 'error' => $upload_error));
     }
-    $image = $save_upload('image', $image_ext, $max_media);
+    $image = count($sticker) ? $sticker['image'] : $save_upload('image', $image_ext, $max_media);
     if ($image == '') {
         // снимок с камеры (отдельный пункт меню)
         $image = $save_upload('image_camera', $image_ext, $max_media);
@@ -1098,6 +1105,9 @@ if (gr('mode') == 'forward' && $can_write) {
     $json_out(array('sent' => $sent, 'error' => $error, 'chat' => !empty($chat['key']) ? $chat['key'] : ''));
 }
 
+if (gr('ajax') && gr('mode') == 'stickers' && $can_write) {
+    $json_out(array('sets' => messagesStickerSets()));
+}
 // reaction to a message the page can see: emoji, empty - remove
 $me_reacts = $user_id ? 'user:' . (int)$user_id : (!empty($me['ID']) ? 'terminal:' . (int)$me['ID'] : '');
 if (gr('mode') == 'react' && $can_write) {
@@ -1262,6 +1272,7 @@ $build_messages = function ($rows, $limit) use ($author_key, $me_id, $user_id, $
             'other_title' => $other_title,
             'text' => is_string($text) ? $text : '',
             'image' => ($row['IMAGE'] != '' && !preg_match('/^https?:/i', $row['IMAGE'])) ? ROOTHTML . ltrim($row['IMAGE'], '/') : $row['IMAGE'],
+            'sticker' => messagesIsSticker($row['IMAGE']) ? 1 : 0,
             'image_size' => $image_size($row['IMAGE']),
             'sound' => ($row['SOUND'] != '' && !preg_match('/^https?:/i', $row['SOUND'])) ? ROOTHTML . ltrim($row['SOUND'], '/') : $row['SOUND'],
             'video' => (!empty($row['VIDEO']) && !preg_match('/^https?:/i', $row['VIDEO'])) ? ROOTHTML . ltrim($row['VIDEO'], '/') : (isset($row['VIDEO']) ? $row['VIDEO'] : ''),
@@ -1334,6 +1345,7 @@ $build_shouts = function ($rows, $chat_key) use ($me, $user_id, $all_terminals, 
             'color' => $color,
             'text' => $text,
             'image' => $image,
+            'sticker' => ($image != '' && messagesIsSticker(str_replace(ROOT, '', $row['IMAGE']))) ? 1 : 0,
             'image_size' => ($image != '') ? $image_size($row['IMAGE']) : array(),
             'sound' => '', 'video' => '', 'file' => '', 'file_name' => '', 'forwarded' => '', 'kind' => 'shout',
             'time' => date('d.m H:i', $ts),
@@ -1494,6 +1506,7 @@ $out['AVATARS_JSON'] = json_encode((object)$user_avatars, $flags);
 $out['TITLES_JSON'] = json_encode((object)$titles, $flags);
 $out['STATUS_JSON'] = json_encode((object)$statuses, $flags);
 $out['COLORS_JSON'] = json_encode((object)$colors, $flags);
+$out['HAS_STICKERS'] = ($can_write && messagesStickersExist()) ? 1 : 0;
 $out['REACTIONS_JSON'] = json_encode(($can_write && messagesReactionsReady()) ? messagesReactionList() : array(), $flags);
 $out['EMOJIS_JSON'] = json_encode((object)$emojis, $flags);
 // пользователь этой страницы — для карточки общего чата и заголовка без терминала

@@ -519,6 +519,13 @@ function messagesTelegramDeliver($user, $item)
     $text = is_string($text) ? $text : '';
     $button = array('inline_keyboard' => array(array(array('text' => '✓ ' . messagesLang('MESSAGES_TG_READ'), 'callback_data' => 'r:' . (int)$row['ID']))));
 
+    if (messagesIsSticker($row['IMAGE'])) {
+        $res = messagesTelegramSticker($user, (int)$row['ID'], $key, $row['IMAGE'], $header, $button);
+        if ($res['ok']) {
+            messagesDelivered((int)$row['ID']);
+        }
+        return $res;
+    }
     $media = array();
     foreach (array('IMAGE' => 'photo', 'SOUND' => 'audio', 'VIDEO' => 'video', 'FILE' => 'document') as $field => $type) {
         if ($row[$field] != '') {
@@ -595,12 +602,50 @@ function messagesTelegramDeliverShout($user, $id)
         return ($text != '') ? messagesTelegramText($user, 'shout:' . (int)$id, $key, $header, $text, null) : array('ok' => true);
     }
     $image = (strpos($row['IMAGE'], ROOT) === 0) ? substr($row['IMAGE'], strlen(ROOT)) : $row['IMAGE'];
+    if (messagesIsSticker($image)) {
+        return messagesTelegramSticker($user, 'shout:' . (int)$id, $key, $image, $header, null);
+    }
     $caption_ok = mb_strlen($header . $text, 'UTF-8') <= 900;
     $res = messagesTelegramMedia($user, 'shout:' . (int)$id, $key, 'photo', $image, '', '<b>' . messagesTelegramEscape($header) . '</b>'
         . (($caption_ok && $text != '') ? "\n" . messagesTelegramEscape($text) : ''), null);
     if ($res['ok'] && !$caption_ok) {
         messagesTelegramText($user, 'shout:' . (int)$id, $key, '', $text, null);
     }
+    return $res;
+}
+
+// A sticker has no caption: the sender goes before it
+function messagesTelegramSticker($user, $history_id, $key, $image, $header, $button)
+{
+    $title = messagesTelegramCall('sendMessage', array('chat_id' => $user['CHAT_ID'], 'text' => '<b>' . messagesTelegramEscape($header) . '</b>',
+        'parse_mode' => 'HTML', 'disable_notification' => true));
+    if (!$title['ok']) {
+        return $title;
+    }
+    $params = array('chat_id' => $user['CHAT_ID']);
+    if ($button) {
+        $params['reply_markup'] = $button;
+    }
+    $row = messagesStickersReady() ? SQLSelectOne("SELECT FILE_ID FROM messages_stickers WHERE FILE='" . DBSafe(ltrim($image, '/')) . "'") : array();
+    $res = !empty($row['FILE_ID']) ? messagesTelegramCall('sendSticker', $params + array('sticker' => $row['FILE_ID'])) : array('ok' => false, 'error_code' => 400);
+    if (!$res['ok'] && $res['error_code'] == 400) {
+        // removed from the sets or got by another bot
+        $file = ROOT . ltrim($image, '/');
+        if (!is_file($file)) {
+            return array('ok' => true);
+        }
+        $res = messagesTelegramCall('sendSticker', $params + array('sticker' => new CURLFile($file)), 60);
+        if (!$res['ok'] && $res['error_code'] == 400) {
+            $res = messagesTelegramCall('sendPhoto', $params + array('photo' => new CURLFile($file)), 60);
+        }
+    }
+    if (!$res['ok']) {
+        // it will be sent again together with the title
+        messagesTelegramCall('deleteMessage', array('chat_id' => $user['CHAT_ID'], 'message_id' => (int)$title['result']['message_id']));
+        return $res;
+    }
+    messagesTelegramMap($user, $res, $key, $history_id); // first: reactions are set on it
+    messagesTelegramMap($user, $title, $key, $history_id);
     return $res;
 }
 
@@ -792,6 +837,10 @@ function messagesTelegramUpdate($update)
         $text = trim($text . ' https://www.openstreetmap.org/?mlat=' . (float)$message['location']['latitude'] . '&mlon=' . (float)$message['location']['longitude']);
     } elseif (isset($message['sticker'])) {
         $text = isset($message['sticker']['emoji']) ? (string)$message['sticker']['emoji'] : '';
+        $sticker = messagesStickerReceived($message['sticker']);
+        if (count($sticker)) {
+            $media = array('image' => $sticker['image']);
+        }
     }
     if ($text == '' && !count($media)) {
         messagesTelegramFail($message, 'MESSAGES_TG_UNSUPPORTED');
@@ -996,36 +1045,12 @@ function messagesTelegramDownload($message, &$error)
         $error = 'MESSAGES_TG_FILE_BIG';
         return array();
     }
-    $info = messagesTelegramCall('getFile', array('file_id' => $item['file_id']));
-    if (!$info['ok'] || empty($info['result']['file_path'])) {
-        $error = 'MESSAGES_TG_FILE_FAILED';
-        return array();
-    }
-    $config = messagesTelegramConfig();
-    $dir = 'cms/cached/terminals';
-    if (!is_dir(ROOT . $dir)) {
-        @mkdir(ROOT . $dir, 0777, true);
-    }
-    $path = $dir . '/' . md5(uniqid('', true) . mt_rand()) . '.' . $ext;
-    $f = @fopen(ROOT . $path, 'wb');
-    if (!$f) {
-        $error = 'MESSAGES_TG_FILE_FAILED';
-        return array();
-    }
-    $size = 0;
-    $ch = curl_init($config['api'] . '/file/bot' . $config['token'] . '/' . str_replace('%2F', '/', rawurlencode($info['result']['file_path'])));
-    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 120);
-    curl_setopt($ch, CURLOPT_FAILONERROR, true);
-    curl_setopt($ch, CURLOPT_WRITEFUNCTION, function ($ch, $data) use ($f, &$size) {
-        $size += strlen($data);
-        return ($size > MESSAGES_TELEGRAM_MAX_IN) ? 0 : fwrite($f, $data);
-    });
-    messagesTelegramProxy($ch, $config);
-    $ok = curl_exec($ch);
-    fclose($f);
-    if (!$ok || !$size || ($kind == 'image' && !@getimagesize(ROOT . $path))) {
+    $path = messagesTelegramFetch($item['file_id'], 'cms/cached/terminals/' . md5(uniqid('', true) . mt_rand()), $ext, MESSAGES_TELEGRAM_MAX_IN, $error);
+    if ($path != '' && $kind == 'image' && !@getimagesize(ROOT . $path)) {
         @unlink(ROOT . $path);
+        $path = '';
+    }
+    if ($path == '') {
         $error = 'MESSAGES_TG_FILE_FAILED';
         return array();
     }
@@ -1037,6 +1062,52 @@ function messagesTelegramDownload($message, &$error)
         $media[$kind . '_duration'] = min(600, (float)$item['duration']);
     }
     return $media;
+}
+
+// Download a file of Telegram to $base.ext in the web root. $ext - the extension or the list of allowed ones. Returns the path or ''
+function messagesTelegramFetch($file_id, $base, $ext, $max, &$error)
+{
+    $info = messagesTelegramCall('getFile', array('file_id' => $file_id));
+    if (!$info['ok'] || empty($info['result']['file_path'])) {
+        $error = $info['ok'] ? 'getFile' : $info['description'];
+        return '';
+    }
+    if (is_array($ext)) {
+        $own = strtolower(pathinfo($info['result']['file_path'], PATHINFO_EXTENSION));
+        if (!in_array($own, $ext, true)) {
+            $error = 'file type';
+            return '';
+        }
+        $ext = $own;
+    }
+    $config = messagesTelegramConfig();
+    if (!is_dir(ROOT . dirname($base))) {
+        @mkdir(ROOT . dirname($base), 0777, true);
+    }
+    $path = $base . '.' . $ext;
+    $f = @fopen(ROOT . $path, 'wb');
+    if (!$f) {
+        $error = 'write';
+        return '';
+    }
+    $size = 0;
+    $ch = curl_init($config['api'] . '/file/bot' . $config['token'] . '/' . str_replace('%2F', '/', rawurlencode($info['result']['file_path'])));
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 120);
+    curl_setopt($ch, CURLOPT_FAILONERROR, true);
+    curl_setopt($ch, CURLOPT_WRITEFUNCTION, function ($ch, $data) use ($f, &$size, $max) {
+        $size += strlen($data);
+        return ($size > $max) ? 0 : fwrite($f, $data);
+    });
+    messagesTelegramProxy($ch, $config);
+    $ok = curl_exec($ch);
+    fclose($f);
+    if (!$ok || !$size) {
+        @unlink(ROOT . $path);
+        $error = 'download';
+        return '';
+    }
+    return $path;
 }
 
 // Daily cleanup
@@ -1070,6 +1141,7 @@ function messagesTelegramLoop($tick)
             curl_multi_add_handle($multi, $ch);
         }
         messagesTelegramProcess();
+        messagesStickersProcess(3, 2);
         $running = 0;
         curl_multi_exec($multi, $running);
         if ($ch && $running) {
