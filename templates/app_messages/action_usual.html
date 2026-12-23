@@ -2648,12 +2648,12 @@
 	// прямой снимок не загрузился — ещё раз через сервер; через сервер загрузился — прямой путь не работает
 	// прошлый снимок ещё грузится (камера просыпается) — новый не просим: запросы не копятся
 	function tmCamRefreshImg(img, name, w) {
-		if (img.tmLoading) return;
+		if (img.tmLoading || (img.tmNext && Date.now() < img.tmNext)) return;
 		img.tmLoading = true;
 		var next = new Image(), direct = tmCamDirectUrl(name, w);
 		next.onload = function () {
 			img.tmLoading = false;
-			img.tmFailSince = 0;
+			img.tmFailSince = img.tmNext = 0;
 			if (next.getAttribute('data-retry')) tmCamDirect = false;
 			next.removeAttribute('data-retry');
 			next.onload = next.onerror = null;
@@ -2674,7 +2674,10 @@
 			// «нет связи» — когда снимки не получаются 20 с подряд: короткая задержка (камера долго отдала кадр,
 			// просыпается) — не повод; до того на карточке остаётся прошлый снимок
 			if (!img.tmFailSince) img.tmFailSince = Date.now();
-			if (Date.now() - img.tmFailSince >= 20000 && img.parentNode) img.parentNode.classList.add('tg-cam-off');
+			if (Date.now() - img.tmFailSince >= 20000) {
+				if (img.parentNode) img.parentNode.classList.add('tg-cam-off');
+				img.tmNext = Date.now() + 30000; // the server skips such a camera for 30 s too
+			}
 		};
 		next.src = direct || tmCamFrameUrl(name, w);
 	}
