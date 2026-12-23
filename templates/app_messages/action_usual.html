@@ -1017,8 +1017,20 @@
 	}
 	// чат открыт и виден на экране — отметить прочитанным (на сервере — для галочек отправителя)
 	var tmReadPending = {};
+	// Someone is at the page: opened it, came back to it, touched it or moved the mouse within a minute.
+	// An open chat in a window left aside or on a wall tablet is not read by itself
+	var tmActiveAt = Date.now();
+	function tmActive() { return Date.now() - tmActiveAt < 60000; }
+	['pointerdown', 'pointermove', 'touchstart', 'wheel', 'keydown', 'focus'].forEach(function (type) {
+		window.addEventListener(type, function () {
+			var idle = !tmActive();
+			tmActiveAt = Date.now();
+			if (idle && tmCurrent) tmMarkRead(tmCurrent);
+		}, {passive: true, capture: true});
+	});
+	window.addEventListener('blur', function (e) { if (e.target === window) tmActiveAt = 0; });
 	function tmMarkRead(key) {
-		if (document.visibilityState && document.visibilityState != 'visible') return;
+		if (!tmActive() || (document.visibilityState && document.visibilityState != 'visible')) return;
 		if (window.matchMedia && window.matchMedia('(max-width: 720px)').matches && !tmApp.classList.contains('tg-open')) return;
 		// scrolled up: new messages below have not been seen yet
 		var box = document.getElementById('tm_list');
@@ -1042,7 +1054,9 @@
 		setTimeout(function () { tmReadPending[key] = false; }, 5000);
 	}
 	document.addEventListener('visibilitychange', function () {
-		if (document.visibilityState == 'visible' && tmCurrent) { tmMarkRead(tmCurrent); tmRefresh(); }
+		if (document.visibilityState != 'visible') return;
+		tmActiveAt = Date.now();
+		if (tmCurrent) { tmMarkRead(tmCurrent); tmRefresh(); }
 	});
 	// галочки отправленного: ✓ отправлено, ✓✓ доставлено, синие ✓✓ — прочитано
 	function tmTicks(status) {
@@ -3267,9 +3281,9 @@
 	}
 	setInterval(function () {
 		var now = Date.now();
-		// общий чат MajorDoMo в вебсокет не пишет: пока он открыт — опрос раз в 5 с
+		// the MajorDoMo chat and its rooms do not write to the websocket: they need polling, more often while open
 		var open = tmChat(tmCurrent), house = open && (open.type == 'house' || open.type == 'shoutroom');
-		if (now - tmLastPoll >= (house ? 5000 : (tmWsOpen ? 60000 : 15000))) { tmLastPoll = now; tmRefresh(); }
+		if (now - tmLastPoll >= (house ? 5000 : 15000)) { tmLastPoll = now; tmRefresh(); }
 	}, 5000);
 	tmWebSocket();
 	if (!tmWsPort) tmWsState('');
