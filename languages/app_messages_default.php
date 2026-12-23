@@ -107,6 +107,7 @@ $dictionary = array(
 	'MESSAGES_REACT_MORE'                => 'All reactions',
 	'MESSAGES_EMOJI_DEFAULT'             => 'No emoji — letter or icon',
 	'MESSAGES_FILE'                      => 'File',
+	'MESSAGES_FILE_GONE'                 => 'file deleted',
 	'MESSAGES_FILE_TOO_BIG'              => 'The file is larger than %s MB',
 	'MESSAGES_FILE_TYPE'                 => 'This file type is not accepted',
 	'MESSAGES_FORWARD'                   => 'Forward',

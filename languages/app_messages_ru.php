@@ -107,6 +107,7 @@ $dictionary = array(
 	'MESSAGES_REACT_MORE'                => 'Все реакции',
 	'MESSAGES_EMOJI_DEFAULT'             => 'Без эмодзи — буква или значок',
 	'MESSAGES_FILE'                      => 'Файл',
+	'MESSAGES_FILE_GONE'                 => 'файл удалён',
 	'MESSAGES_FILE_TOO_BIG'              => 'Файл больше %s МБ',
 	'MESSAGES_FILE_TYPE'                 => 'Такой тип файла не принимается',
 	'MESSAGES_FORWARD'                   => 'Переслать',

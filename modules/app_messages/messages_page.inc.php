@@ -1079,6 +1079,11 @@ if (gr('mode') == 'forward' && $can_write) {
                 $from_id = !empty($row['FROM_USER']) ? 'user:' . (int)$row['FROM_USER'] : (!empty($row['FROM_ID']) ? 'terminal:' . (int)$row['FROM_ID'] : 'system');
                 $from = ($from != '') ? $from : $computer_name;
             }
+            foreach (array('IMAGE', 'SOUND', 'VIDEO', 'FILE') as $field) {
+                if (isset($row[$field]) && messagesFileGone($row[$field])) {
+                    $row[$field] = '';
+                }
+            }
             $src = array('text' => is_string($text) ? $text : '', 'from' => $from, 'from_id' => $from_id, 'media' => array('image' => $row['IMAGE'], 'sound' => $row['SOUND'],
                 'file' => isset($row['FILE']) ? $row['FILE'] : '', 'file_name' => isset($row['FILE_NAME']) ? $row['FILE_NAME'] : '',
                 'video' => isset($row['VIDEO']) ? $row['VIDEO'] : ''));
@@ -1272,6 +1277,19 @@ $build_messages = function ($rows, $limit) use ($author_key, $me_id, $user_id, $
         }
         $seen[$uniq] = count($conversation);
         $text = json_decode($row['MESSAGE'], true);
+        // deleted files: the page shows a note instead of requesting them
+        $media = array();
+        $gone = array();
+        foreach (array('IMAGE', 'SOUND', 'VIDEO', 'FILE') as $field) {
+            $path = isset($row[$field]) ? (string)$row[$field] : '';
+            $media[$field] = ($path != '' && !preg_match('/^https?:/i', $path)) ? ROOTHTML . ltrim($path, '/') : $path;
+            if (messagesFileGone($path)) {
+                $media[$field] = '';
+                if ($field != 'IMAGE' || !messagesIsSticker($path)) {
+                    $gone[] = strtolower($field);
+                }
+            }
+        }
         $conversation[] = array(
             'id' => (int)$row['ID'],
             'target' => $send_id,
@@ -1281,15 +1299,16 @@ $build_messages = function ($rows, $limit) use ($author_key, $me_id, $user_id, $
             'other' => $other,
             'other_title' => $other_title,
             'text' => is_string($text) ? $text : '',
-            'image' => ($row['IMAGE'] != '' && !preg_match('/^https?:/i', $row['IMAGE'])) ? ROOTHTML . ltrim($row['IMAGE'], '/') : $row['IMAGE'],
-            'sticker' => messagesIsSticker($row['IMAGE']) ? 1 : 0,
-            'image_size' => $image_size($row['IMAGE']),
-            'sound' => ($row['SOUND'] != '' && !preg_match('/^https?:/i', $row['SOUND'])) ? ROOTHTML . ltrim($row['SOUND'], '/') : $row['SOUND'],
-            'video' => (!empty($row['VIDEO']) && !preg_match('/^https?:/i', $row['VIDEO'])) ? ROOTHTML . ltrim($row['VIDEO'], '/') : (isset($row['VIDEO']) ? $row['VIDEO'] : ''),
+            'image' => $media['IMAGE'],
+            'sticker' => ($media['IMAGE'] != '' && messagesIsSticker($row['IMAGE'])) ? 1 : 0,
+            'image_size' => ($media['IMAGE'] != '') ? $image_size($row['IMAGE']) : array(),
+            'sound' => $media['SOUND'],
+            'video' => $media['VIDEO'],
             // превью видео (кадр от браузера отправителя), если есть
-            'video_poster' => (!empty($row['VIDEO']) && !preg_match('/^https?:/i', $row['VIDEO']) && is_file(ROOT . ltrim($row['VIDEO'], '/') . '.jpg'))
+            'video_poster' => ($media['VIDEO'] != '' && !preg_match('/^https?:/i', $row['VIDEO']) && is_file(ROOT . ltrim($row['VIDEO'], '/') . '.jpg'))
                 ? ROOTHTML . ltrim($row['VIDEO'], '/') . '.jpg' : '',
-            'file' => (!empty($row['FILE']) && !preg_match('/^https?:/i', $row['FILE'])) ? ROOTHTML . ltrim($row['FILE'], '/') : (isset($row['FILE']) ? $row['FILE'] : ''),
+            'file' => $media['FILE'],
+            'gone' => $gone,
             'file_name' => isset($row['FILE_NAME']) ? $row['FILE_NAME'] : '',
             'time' => date('d.m H:i', (int)$row['ADDED']),
             'ts' => (int)$row['ADDED'],
@@ -1332,6 +1351,7 @@ $build_shouts = function ($rows, $chat_key) use ($me, $user_id, $all_terminals, 
         $mine = !empty($me['ID']) ? ($source == 'terminal' . $me['ID'] || $source == 'terminal: ' . $me['TITLE'])
             : ($user_id && (int)$row['MEMBER_ID'] == $user_id && strpos($source, 'terminal: ') !== 0);
         $image = '';
+        $gone = array();
         if ($row['IMAGE'] != '') {
             $path = (string)$row['IMAGE'];
             if (strpos($path, ROOT) === 0) {
@@ -1341,6 +1361,8 @@ $build_shouts = function ($rows, $chat_key) use ($me, $user_id, $all_terminals, 
                 $image = $path;
             } elseif (file_exists(ROOT . ltrim($path, '/'))) {
                 $image = ROOTHTML . ltrim($path, '/');
+            } elseif (!messagesIsSticker($path)) {
+                $gone[] = 'image';
             }
         }
         $ts = strtotime($row['ADDED']);
@@ -1357,7 +1379,7 @@ $build_shouts = function ($rows, $chat_key) use ($me, $user_id, $all_terminals, 
             'image' => $image,
             'sticker' => ($image != '' && messagesIsSticker(str_replace(ROOT, '', $row['IMAGE']))) ? 1 : 0,
             'image_size' => ($image != '') ? $image_size($row['IMAGE']) : array(),
-            'sound' => '', 'video' => '', 'file' => '', 'file_name' => '', 'forwarded' => '', 'kind' => 'shout',
+            'sound' => '', 'video' => '', 'file' => '', 'file_name' => '', 'gone' => $gone, 'forwarded' => '', 'kind' => 'shout',
             'time' => date('d.m H:i', $ts),
             'ts' => $ts,
         );
