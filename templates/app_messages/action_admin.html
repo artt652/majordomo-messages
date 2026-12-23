@@ -235,6 +235,36 @@
 </div>
 </div>
 [#end TG_USERS#]
+<h4 id="tg_stickers"><#LANG_MESSAGES_STICKERS#></h4>
+<p class="help-block"><#LANG_MESSAGES_STICKERS_HELP#></p>
+[#if TG_STICKER_ERROR!=""#]<div class="alert alert-danger">[#TG_STICKER_ERROR#]</div>[#endif TG_STICKER_ERROR#]
+<form action="?" method="post" class="form-inline" style="margin-bottom:12px">
+	<input type="text" name="tg_sticker_set" class="form-control" style="width:320px;max-width:100%" placeholder="https://t.me/addstickers/...">
+	<button type="submit" name="tg_action" value="sticker_add" class="btn btn-primary"><#LANG_MESSAGES_STICKERS_ADD#></button>
+	<input type="hidden" name="tab" value="telegram">
+</form>
+[#begin TG_STICKER_SETS#]
+<form action="?" method="post" class="form-inline" style="margin-bottom:8px">
+	<span style="display:inline-block;width:44px;height:44px;vertical-align:middle">[#if PICTURE!=""#]<img src="[#PICTURE#]" alt="" style="max-width:44px;max-height:44px">[#endif PICTURE#]</span>
+	<b>[#TITLE#]</b> <a href="https://t.me/addstickers/[#NAME#]" target="_blank" class="text-muted">[#NAME#]</a>
+	<span class="badge">[#COUNT#]</span>[#if LOADING="1"#] <span class="text-muted"><#LANG_MESSAGES_STICKERS_LOADING#></span>[#endif LOADING#]
+	<button type="submit" name="tg_action" value="sticker_add" class="btn btn-default btn-sm"><#LANG_MESSAGES_STICKERS_REFRESH#></button>
+	<button type="submit" name="tg_action" value="sticker_remove" class="btn btn-default btn-sm" onclick="return confirm('<#LANG_MESSAGES_STICKERS_REMOVE_CONFIRM#>');"><#LANG_MESSAGES_STICKERS_REMOVE#></button>
+	<input type="hidden" name="tg_sticker_set" value="[#NAME#]">
+	<input type="hidden" name="tg_set" value="[#ID#]">
+	<input type="hidden" name="tab" value="telegram">
+</form>
+[#end TG_STICKER_SETS#]
+[#if TG_HAS_SEEN="1"#]
+<p class="help-block"><#LANG_MESSAGES_STICKERS_SEEN#></p>
+[#begin TG_STICKER_SEEN#]
+<form action="?" method="post" style="display:inline-block;margin:0 8px 8px 0">
+	<button type="submit" name="tg_action" value="sticker_add" class="btn btn-default btn-sm"><img src="[#PICTURE#]" alt="" style="max-width:32px;max-height:32px"> + [#NAME#]</button>
+	<input type="hidden" name="tg_sticker_set" value="[#NAME#]">
+	<input type="hidden" name="tab" value="telegram">
+</form>
+[#end TG_STICKER_SEEN#]
+[#endif TG_HAS_SEEN#]
 [#endif TG_ENABLED#]
 </div>
 

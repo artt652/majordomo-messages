@@ -17,6 +17,7 @@ include_once(DIR_MODULES . 'app_messages/messages_cameras.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_telegram.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reactions.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_stickers.inc.php');
 
 // Прежнее имя функции отправки для сценариев (была в модуле «Терминалы»)
 if (!function_exists('terminalsSend')) {
@@ -98,7 +99,7 @@ class app_messages extends module
     function admin(&$out)
     {
         $this->getConfig();
-        if (!messagesForwardedReady() || !messagesReactionsReady()) {
+        if (!messagesForwardedReady() || !messagesReactionsReady() || !messagesStickersReady()) {
             $this->dbInstall(''); // files were updated without reinstalling the module
             if (messagesTelegramEnabled()) {
                 setGlobal('cycle_app_messagesControl', 'restart');
@@ -272,6 +273,11 @@ class app_messages extends module
                 $out['TG_CHECK'][] = array_map($h, $row);
             }
             $out['TG_CHECKED'] = 1;
+        } elseif ($mode == 'sticker_add' && messagesTelegramEnabled()) {
+            @set_time_limit(90);
+            $out['TG_STICKER_ERROR'] = $h(messagesStickerSetAdd(messagesStickerSetName(gr('tg_sticker_set'))));
+        } elseif ($mode == 'sticker_remove') {
+            messagesStickerSetRemove(gr('tg_set', 'int'));
         } elseif ($mode == 'unlink' && $user_id) {
             messagesTelegramUnlink($user_id);
         } elseif ($mode == 'user' && ($row = messagesTelegramUser($user_id))) {
@@ -301,6 +307,29 @@ class app_messages extends module
         $out['TG_PROXY_AUTH_SET'] = ($config['proxy_auth'] != '') ? 1 : 0;
         $out['TG_CYCLE'] = messagesTelegramCycleRunning() ? 1 : 0;
         $out['TG_STATE'] = $h(messagesTelegramState());
+        $out['TG_STICKER_SETS'] = array();
+        $names = array();
+        foreach (SQLSelect("SELECT * FROM messages_sticker_sets ORDER BY ID DESC") as $set) {
+            $count = SQLSelectOne("SELECT COUNT(*) AS TOTAL, SUM(FILE!='') AS DONE, SUM(FILE='' AND TRIES>=5) AS FAILED FROM messages_stickers WHERE SET_ID=" . (int)$set['ID']);
+            $first = SQLSelectOne("SELECT FILE FROM messages_stickers WHERE FILE!='' AND SET_ID=" . (int)$set['ID'] . " ORDER BY POS LIMIT 1");
+            $names[$set['NAME']] = true;
+            $out['TG_STICKER_SETS'][] = array(
+                'ID' => (int)$set['ID'],
+                'NAME' => $h($set['NAME']),
+                'TITLE' => $h(json_decode($set['TITLE'], true)),
+                'PICTURE' => !empty($first['FILE']) ? $h(ROOTHTML . $first['FILE']) : '',
+                'COUNT' => (int)$count['DONE'] . (((int)$count['DONE'] < (int)$count['TOTAL']) ? ' / ' . (int)$count['TOTAL'] : ''),
+                'LOADING' => ((int)$count['DONE'] + (int)$count['FAILED'] < (int)$count['TOTAL']) ? 1 : 0,
+            );
+        }
+        // sets of the stickers that came from Telegram
+        $out['TG_STICKER_SEEN'] = array();
+        foreach (SQLSelect("SELECT SET_NAME, MAX(ID) AS LAST, MAX(FILE) AS FILE FROM messages_stickers WHERE SET_ID=0 AND SET_NAME!='' AND FILE!='' GROUP BY SET_NAME ORDER BY LAST DESC LIMIT 12") as $row) {
+            if (!isset($names[$row['SET_NAME']])) {
+                $out['TG_STICKER_SEEN'][] = array('NAME' => $h($row['SET_NAME']), 'PICTURE' => $h(ROOTHTML . $row['FILE']));
+                $out['TG_HAS_SEEN'] = 1;
+            }
+        }
         $out['TG_USERS'] = array();
         $has_rooms = count(messagesShoutRooms()) ? 1 : 0;
         foreach (SQLSelect("SELECT ID, NAME, USERNAME FROM users ORDER BY NAME") as $user) {
@@ -408,6 +437,7 @@ class app_messages extends module
                 $this->saveConfig();
                 messagesCleanup(messagesHistoryDays($this->config));
                 messagesReactionsCleanup();
+                messagesStickersCleanup();
                 if (messagesTelegramEnabled()) {
                     messagesTelegramCleanup(messagesHistoryDays($this->config));
                 }
@@ -416,6 +446,7 @@ class app_messages extends module
             if (messagesTelegramEnabled() && !messagesTelegramCycleRunning()) {
                 // no cycle: messages go out once a minute, answers are not received
                 messagesTelegramProcess();
+                messagesStickersProcess(30, 15);
             }
         } elseif ($event == 'SAYREPLY') {
             if (messagesTelegramEnabled()) {
@@ -445,6 +476,8 @@ class app_messages extends module
         SQLDropTable('messages_colors');
         SQLDropTable('messages_tokens');
         SQLDropTable('messages_reactions');
+        SQLDropTable('messages_stickers');
+        SQLDropTable('messages_sticker_sets');
         SQLDropTable('messages_telegram');
         SQLDropTable('messages_telegram_queue');
         SQLDropTable('messages_telegram_map');
@@ -512,6 +545,26 @@ class app_messages extends module
  messages_reactions: EMOJI varchar(100) NOT NULL DEFAULT ''
  messages_reactions: ADDED int(10) NOT NULL DEFAULT '0'
  messages_reactions: INDEX (TARGET)
+
+ messages_sticker_sets: ID int(10) unsigned NOT NULL auto_increment
+ messages_sticker_sets: NAME varchar(64) NOT NULL DEFAULT ''
+ messages_sticker_sets: TITLE text
+ messages_sticker_sets: ADDED int(10) NOT NULL DEFAULT '0'
+
+ messages_stickers: ID int(10) unsigned NOT NULL auto_increment
+ messages_stickers: SET_ID int(10) NOT NULL DEFAULT '0'
+ messages_stickers: POS int(10) NOT NULL DEFAULT '0'
+ messages_stickers: UNIQUE_ID varchar(64) NOT NULL DEFAULT ''
+ messages_stickers: FILE_ID varchar(255) NOT NULL DEFAULT ''
+ messages_stickers: PICTURE_ID varchar(255) NOT NULL DEFAULT ''
+ messages_stickers: SET_NAME varchar(64) NOT NULL DEFAULT ''
+ messages_stickers: FILE varchar(100) NOT NULL DEFAULT ''
+ messages_stickers: EMOJI varchar(255) NOT NULL DEFAULT ''
+ messages_stickers: TRIES int(3) NOT NULL DEFAULT '0'
+ messages_stickers: ADDED int(10) NOT NULL DEFAULT '0'
+ messages_stickers: INDEX (SET_ID)
+ messages_stickers: INDEX (UNIQUE_ID)
+ messages_stickers: INDEX (FILE)
 
  messages_telegram: ID int(10) unsigned NOT NULL auto_increment
  messages_telegram: USER_ID int(10) NOT NULL DEFAULT '0'
