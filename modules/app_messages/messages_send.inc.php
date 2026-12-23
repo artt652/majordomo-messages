@@ -20,6 +20,7 @@
  *       'chat'  => 'room:3',                    // чат на странице «Сообщения»: everyone, all, room:ID, group:ID (пусто — личный)
  *       'chat_title' => 'Кухня',                // название чата — добавляется к отправителю в заголовке окна
  *       'forwarded' => 'Кухня',                 // пересланное сообщение: от кого оно было (на странице — «Переслано от …»)
+ *       'forwarded_from' => 'user:2',           // его автор: user:ID, terminal:ID, house (общий чат), system — имя станет ссылкой на чат
  *       'shout' => true,                        // записать копию в общий чат MajorDoMo (shouts)
  *       'stream' => 'door',                     // камера: имя потока go2rtc (модуль go2rtc) — устройства
  *                                               // показывают поток, в переписку — снимок; без видео — снимок с текстом
@@ -147,6 +148,10 @@ function messagesSend($to, $message, $options = array())
     // сначала все записи переписки (страницы сразу видят сообщение), потом доставка устройствам
     $deliveries = array();
     $from_name = (isset($from['NAME']) && !empty($from['ID'])) ? $from['NAME'] : $sender;
+    $forwarded_from = array();
+    if (!empty($options['forwarded_from']) && preg_match('/^((user|terminal):\d+|house|system)$/', (string)$options['forwarded_from']) && messagesForwardedReady()) {
+        $forwarded_from['FORWARDED_FROM'] = (string)$options['forwarded_from'];
+    }
     foreach ((array)$to as $destination) {
         // пользователь MajorDoMo (user:ID): только в переписку — на страницы «Сообщения», где он вошёл
         if (is_string($destination) && preg_match('/^user:(\d+)$/', $destination, $m)) {
@@ -163,6 +168,7 @@ function messagesSend($to, $message, $options = array())
                 'FORWARDED' => isset($options['forwarded']) ? mb_substr(trim((string)$options['forwarded']), 0, 255, 'UTF-8') : '',
                 'ADDED' => time(), 'CHAT' => $chat, 'SEND_ID' => $send_id, 'STREAM' => $stream, 'LINK' => $link, 'FROM_NOTE' => $from_note,
             );
+            $rec += $forwarded_from;
             $rec['ID'] = SQLInsert('messages_history', $rec);
             messagesTelegramQueue($user['ID'], $rec['ID']);
             $recipients[] = 'user:' . (int)$user['ID'];
@@ -196,6 +202,7 @@ function messagesSend($to, $message, $options = array())
             'LINK' => $link,
             'FROM_NOTE' => $from_note,
         );
+        $rec += $forwarded_from;
         $rec['ID'] = $history ? SQLInsert('messages_history', $rec) : 0;
         $message_id = (int)$rec['ID'];
         $recipients[] = $terminal_rec['NAME'];
@@ -412,4 +419,14 @@ function messagesDelivered($ids)
         $senders[] = ($row['FROM_NOW'] != '') ? $row['FROM_NOW'] : $row['FROM_NAME'];
     }
     messagesNotify(($rows[0]['TO_NOW'] != '') ? $rows[0]['TO_NOW'] : $rows[0]['TO_NAME'], $senders);
+}
+
+// The author of a forwarded message (messages_history.FORWARDED_FROM): the column appears after dbInstall()
+function messagesForwardedReady()
+{
+    static $ready = false;
+    if (!$ready) {
+        $ready = (bool)SQLSelectOne("SHOW COLUMNS FROM messages_history LIKE 'FORWARDED_FROM'");
+    }
+    return $ready;
 }
