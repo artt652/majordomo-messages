@@ -32,6 +32,7 @@
 		font-size: 15px; position: relative; overflow: hidden; }
 	/* страница приложения (popup, apps, module) — на всё окно, поверх обёртки MajorDoMo */
 	.tg-app.tg-full { position: fixed; left: 0; top: 0; right: 0; bottom: 0; height: auto; z-index: 1000; }
+	.tg-no-toasts .jq-toast-wrap { display: none !important; }
 	/* масштаб (меню «Тема и фон»): zoom окна, размеры делятся на масштаб, чтобы окно занимало то же место */
 	/* проценты zoom не умножает (ширина остаётся 100%), vw/vh — умножает, поэтому они делятся на масштаб */
 	.tg-app.tg-zoomed { zoom: var(--tg-zoom); width: 100%; height: calc(100vh / var(--tg-zoom)); height: calc(100dvh / var(--tg-zoom)); }
@@ -699,6 +700,10 @@
 	// страница приложения — на всё окно (на странице меню остаётся встроенной)
 	if (/\/(popup|apps|module)\//.test(location.pathname)) {
 		tmApp.classList.add('tg-full');
+		// no toasts of the core here (templates/application.html): the same texts are in the MajorDoMo chat.
+		// The core starts its polling on document ready, i.e. after this script
+		if (typeof window.checkLatestMessageApp == 'function') window.checkLatestMessageApp = function () {};
+		document.documentElement.classList.add('tg-no-toasts');
 		document.documentElement.style.overflow = 'hidden';
 	}
 	var tmForm = document.getElementById('tm_form');
