@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title><#LANG_MESSAGES_TITLE#></title>
+<style>
+	body { margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center; font: 16px/1.45 sans-serif; background: #e6ebee; color: #222; text-align: center; }
+	p { max-width: 340px; padding: 0 20px; }
+	@media (prefers-color-scheme: dark) { body { background: #0e1621; color: #f5f5f5; } }
+</style>
+</head>
+<body>
+<p id="note"><#LANG_MESSAGES_LOADING#></p>
+<script>
+(function () {
+	// start screen of the Telegram Mini App: Telegram passes the signed data of the user after #
+	var texts = {no_data: '<#LANG_MESSAGES_APP_NO_DATA#>', sign: '<#LANG_MESSAGES_APP_SIGN#>', expired: '<#LANG_MESSAGES_APP_EXPIRED#>', not_linked: '<#LANG_MESSAGES_APP_NOT_LINKED#>',
+		network: '<#LANG_MESSAGES_APP_NETWORK#>'};
+	function note(code) { document.getElementById('note').textContent = texts[code] || texts.network; }
+	var init = new URLSearchParams(location.hash.slice(1)).get('tgWebAppData') || '';
+	if (!init) { note('no_data'); return; }
+	var data = new FormData();
+	data.append('ajax', 1);
+	data.append('mode', 'tg_login');
+	data.append('init', init);
+	data.append('framed', window.parent !== window ? 1 : 0);
+	fetch(location.pathname, {method: 'POST', body: data, credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (res) {
+		if (!res.ok) { note(res.error); return; }
+		var chat = new URLSearchParams(location.search).get('chat');
+		location.replace(location.pathname + '?tgapp=2' + (chat ? '&chat=' + encodeURIComponent(chat) : ''));
+	}).catch(function () { note('network'); });
+})();
+</script>
+</body>
+</html>
