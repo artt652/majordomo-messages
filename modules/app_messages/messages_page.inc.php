@@ -1150,6 +1150,9 @@ if (gr('mode') == 'mark_read' && $can_write) {
             }
             $now = time();
             SQLExec("UPDATE messages_history SET READ_AT=$now, DELIVERED=IF(DELIVERED=0, $now, DELIVERED) WHERE ID IN (" . implode(',', $ids) . ")");
+            // which device has read it
+            $agent = isset($_SERVER['HTTP_USER_AGENT']) ? mb_substr(preg_replace('/[^\x20-\x7e]/', '', $_SERVER['HTTP_USER_AGENT']), 0, 120) : '';
+            DebMes('read by ' . implode(' + ', $me_keys) . ' on the page (IP ' . $_SERVER['REMOTE_ADDR'] . ", $agent), chat $key: #" . implode(', #', $ids), 'app_messages');
             messagesNotify($user_id ? $me_user_key : $me_name, $senders);
             $count = count($ids);
             messagesUnreadUpdate();

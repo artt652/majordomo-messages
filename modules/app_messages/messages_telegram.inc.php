@@ -329,8 +329,9 @@ function messagesTelegramChatKey($row)
     return (int)$row['FROM_USER'] ? 'user:' . (int)$row['FROM_USER'] : ((int)$row['FROM_ID'] ? 'tid:' . (int)$row['FROM_ID'] : 'system');
 }
 
-// Incoming messages of the user in the chat up to $max_id are read (and delivered)
-function messagesTelegramRead($user_id, $key, $max_id)
+// Incoming messages of the user in the chat up to $max_id are read (and delivered): only those the bot has sent -
+// the others (sending is delayed, notice only) have not been seen in Telegram. $how is for the log
+function messagesTelegramRead($user_id, $key, $max_id, $how)
 {
     if (preg_match('/^user:(\d+)$/', $key, $m)) {
         $cond = "CHAT='' AND FROM_USER=" . (int)$m[1];
@@ -342,7 +343,8 @@ function messagesTelegramRead($user_id, $key, $max_id)
         $cond = "CHAT='" . DBSafe($key) . "'";
     }
     $rows = SQLSelect("SELECT m.ID, m.FROM_USER, m.FROM_NAME, t.NAME AS FROM_NOW FROM messages_history m LEFT JOIN terminals t ON t.ID=m.FROM_ID"
-        . " WHERE m.TO_USER=" . (int)$user_id . " AND m.READ_AT=0 AND m.ID<=" . (int)$max_id . " AND "
+        . " WHERE m.TO_USER=" . (int)$user_id . " AND m.READ_AT=0 AND m.ID<=" . (int)$max_id
+        . " AND m.ID IN (SELECT HISTORY_ID FROM messages_telegram_map WHERE HISTORY_ID>0 AND USER_ID=" . (int)$user_id . ") AND "
         . preg_replace('/\b(CHAT|FROM_USER|FROM_ID)=/', 'm.$1=', $cond));
     if (!count($rows)) {
         return 0;
@@ -359,6 +361,7 @@ function messagesTelegramRead($user_id, $key, $max_id)
     }
     $now = time();
     SQLExec("UPDATE messages_history SET READ_AT=$now, DELIVERED=IF(DELIVERED=0, $now, DELIVERED) WHERE ID IN (" . implode(',', $ids) . ")");
+    DebMes('read by user:' . (int)$user_id . " in Telegram ($how), chat $key: #" . implode(', #', $ids), 'app_messages');
     messagesNotify('user:' . (int)$user_id, $senders);
     messagesUnreadUpdate();
     return count($ids);
@@ -824,7 +827,7 @@ function messagesTelegramUpdate($update)
         }
         $key = $map['CHAT'];
         if ((int)$map['HISTORY_ID']) {
-            messagesTelegramRead($user['USER_ID'], $key, $map['HISTORY_ID']);
+            messagesTelegramRead($user['USER_ID'], $key, $map['HISTORY_ID'], 'reply');
         }
     }
     if (!isset($chats[$key])) {
@@ -923,7 +926,7 @@ function messagesTelegramReaction($reaction)
     }
     messagesReactionSet($target, 'user:' . (int)$user['USER_ID'], $emoji);
     if ($emoji != '' && (int)$map['HISTORY_ID']) {
-        messagesTelegramRead($user['USER_ID'], $map['CHAT'], $map['HISTORY_ID']);
+        messagesTelegramRead($user['USER_ID'], $map['CHAT'], $map['HISTORY_ID'], 'reaction');
     }
 }
 
@@ -992,7 +995,7 @@ function messagesTelegramCallback($query)
     if (!empty($user['ID']) && preg_match('/^r:(\d+)$/', $data, $m)) {
         $row = SQLSelectOne("SELECT * FROM messages_history WHERE ID=" . (int)$m[1] . " AND TO_USER=" . (int)$user['USER_ID']);
         if (!empty($row['ID'])) {
-            messagesTelegramRead($user['USER_ID'], messagesTelegramChatKey($row), $row['ID']);
+            messagesTelegramRead($user['USER_ID'], messagesTelegramChatKey($row), $row['ID'], 'button');
         }
         if ($message_id) {
             messagesTelegramCall('editMessageReplyMarkup', array('chat_id' => $chat_id, 'message_id' => $message_id, 'reply_markup' => array('inline_keyboard' => array())));
