@@ -756,7 +756,7 @@ $send_to_shouts = function ($chat, $text, $image = '') use ($user_id, $me, $me_n
 };
 
 // терминалам чата (или списку $to): текст и вложения ($media — image, sound, file, file_name, video),
-// $forwarded — от кого пересланное сообщение. Возвращает число получателей
+// $forwarded — от кого пересланное сообщение: имя или array('name' => имя, 'from' => user:ID | terminal:ID | house | system). Возвращает число получателей
 $send_to_terminals = function ($chat, $to, $text, $media, $voice, $forwarded = '', $after_record = null) use ($me_name, $user_id, $from_note) {
     $media = array_merge(array('image' => '', 'sound' => '', 'file' => '', 'file_name' => '', 'video' => '',
         'sound_duration' => 0, 'video_duration' => 0), (array)$media);
@@ -773,7 +773,8 @@ $send_to_terminals = function ($chat, $to, $text, $media, $voice, $forwarded = '
         'sound_duration' => $media['sound_duration'],
         'video_duration' => $media['video_duration'],
         'voice' => $voice ? true : false,
-        'forwarded' => $forwarded,
+        'forwarded' => is_array($forwarded) ? $forwarded['name'] : $forwarded,
+        'forwarded_from' => is_array($forwarded) ? $forwarded['from'] : '',
         'link' => isset($media['link']) ? (string)$media['link'] : '',
     );
     // вошедший на сайт пишет от своего имени (на устройстве — его имя в заголовке)
@@ -1039,8 +1040,10 @@ if (gr('mode') == 'forward' && $can_write) {
         if ($public) {
             $text = html_entity_decode((string)$row['MESSAGE'], ENT_QUOTES, 'UTF-8');
             $author = ((int)$row['MEMBER_ID'] && $row['USER_NAME'] != '') ? $row['USER_NAME'] : $computer_name;
+            $author_id = ((int)$row['MEMBER_ID'] && $row['USER_NAME'] != '') ? 'user:' . (int)$row['MEMBER_ID'] : 'house';
             if (preg_match('/^terminal: (.+)$/u', (string)$row['SOURCE'], $m)) {
                 $author = $m[1];
+                $author_id = ''; // found by the name on the page
                 if (strpos($text, $author . ': ') === 0) {
                     $text = substr($text, strlen($author . ': '));
                 }
@@ -1049,7 +1052,7 @@ if (gr('mode') == 'forward' && $can_write) {
             if ($image != '' && strpos($image, ROOT) === 0) {
                 $image = substr($image, strlen(ROOT));
             }
-            $src = array('text' => $text, 'media' => array('image' => ($image != '' && file_exists(ROOT . ltrim($image, '/'))) ? $image : ''), 'from' => $author);
+            $src = array('text' => $text, 'media' => array('image' => ($image != '' && file_exists(ROOT . ltrim($image, '/'))) ? $image : ''), 'from' => $author, 'from_id' => $author_id);
         }
     } else {
         $row = SQLSelectOne("SELECT * FROM messages_history WHERE ID=$id AND $mine_sql");
@@ -1058,7 +1061,13 @@ if (gr('mode') == 'forward' && $can_write) {
             $from_name = isset($id_names[(int)$row['FROM_ID']]) ? $id_names[(int)$row['FROM_ID']] : $row['FROM_NAME'];
             $from = (isset($row['FORWARDED']) && $row['FORWARDED'] != '') ? $row['FORWARDED']
                 : (isset($all_terminals[$from_name]) ? $all_terminals[$from_name]['TITLE'] : $from_name);
-            $src = array('text' => is_string($text) ? $text : '', 'from' => $from, 'media' => array('image' => $row['IMAGE'], 'sound' => $row['SOUND'],
+            if (isset($row['FORWARDED']) && $row['FORWARDED'] != '') {
+                $from_id = isset($row['FORWARDED_FROM']) ? (string)$row['FORWARDED_FROM'] : '';
+            } else {
+                $from_id = !empty($row['FROM_USER']) ? 'user:' . (int)$row['FROM_USER'] : (!empty($row['FROM_ID']) ? 'terminal:' . (int)$row['FROM_ID'] : 'system');
+                $from = ($from != '') ? $from : $computer_name;
+            }
+            $src = array('text' => is_string($text) ? $text : '', 'from' => $from, 'from_id' => $from_id, 'media' => array('image' => $row['IMAGE'], 'sound' => $row['SOUND'],
                 'file' => isset($row['FILE']) ? $row['FILE'] : '', 'file_name' => isset($row['FILE_NAME']) ? $row['FILE_NAME'] : '',
                 'video' => isset($row['VIDEO']) ? $row['VIDEO'] : ''));
         }
@@ -1082,7 +1091,7 @@ if (gr('mode') == 'forward' && $can_write) {
         }
     } else {
         $sent = $send_to_terminals($chat, array_values(array_diff($chat['members'], array($me_name, $me_user_key))), $src['text'], $src['media'],
-            gr('voice', 'int'), $src['from'], $answer_after_record(array('chat' => $chat['key'])));
+            gr('voice', 'int'), array('name' => $src['from'], 'from' => $src['from_id']), $answer_after_record(array('chat' => $chat['key'])));
     }
     if ($responded) {
         exit;
@@ -1172,7 +1181,15 @@ $link_card = function ($id) use ($cam_links, $me_keys, $cam_admin) {
     return array('id' => $id, 'active' => 1, 'kind' => $link['kind'], 'cam' => $link['cam'], 'expires' => (int)$link['expires'],
         'close' => ($cam_admin || in_array($link['by'], $me_keys, true)) ? 1 : 0);
 };
-$build_messages = function ($rows, $limit) use ($me_id, $user_id, $id_names, $all_terminals, $all_users, $computer_name, $image_size, $link_card) {
+// messages_history.FORWARDED_FROM -> key of the personal chat with the author
+$author_key = function ($from) use ($id_names) {
+    if (strpos($from, 'terminal:') === 0) {
+        $id = (int)substr($from, 9);
+        return isset($id_names[$id]) ? 'term:' . $id_names[$id] : $from;
+    }
+    return $from;
+};
+$build_messages = function ($rows, $limit) use ($author_key, $me_id, $user_id, $id_names, $all_terminals, $all_users, $computer_name, $image_size, $link_card) {
     $conversation = array();
     $seen = array();
     foreach ($rows as $row) {
@@ -1240,6 +1257,7 @@ $build_messages = function ($rows, $limit) use ($me_id, $user_id, $id_names, $al
             'ts' => (int)$row['ADDED'],
             'status' => $incoming ? 0 : $state,
             'forwarded' => isset($row['FORWARDED']) ? (string)$row['FORWARDED'] : '',
+            'forwarded_key' => $author_key(isset($row['FORWARDED_FROM']) ? (string)$row['FORWARDED_FROM'] : ''),
             // камера go2rtc, показанная этим сообщением (снимок — в image)
             'stream' => isset($row['STREAM']) ? (string)$row['STREAM'] : '',
             'link' => $link_card(isset($row['LINK']) ? (string)$row['LINK'] : ''),

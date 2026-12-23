@@ -97,6 +97,12 @@ class app_messages extends module
     function admin(&$out)
     {
         $this->getConfig();
+        if (!messagesForwardedReady()) {
+            $this->dbInstall(''); // files were updated without reinstalling the module
+            if (messagesTelegramEnabled()) {
+                setGlobal('cycle_app_messagesControl', 'restart');
+            }
+        }
         $h = function ($text) {
             return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
         };
@@ -456,6 +462,7 @@ class app_messages extends module
  messages_history: FILE varchar(255) NOT NULL DEFAULT ''
  messages_history: FILE_NAME varchar(255) NOT NULL DEFAULT ''
  messages_history: FORWARDED varchar(255) NOT NULL DEFAULT ''
+ messages_history: FORWARDED_FROM varchar(50) NOT NULL DEFAULT ''
  messages_history: CHAT varchar(50) NOT NULL DEFAULT ''
  messages_history: SEND_ID varchar(32) NOT NULL DEFAULT ''
  messages_history: STREAM varchar(100) NOT NULL DEFAULT ''

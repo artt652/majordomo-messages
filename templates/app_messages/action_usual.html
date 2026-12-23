@@ -185,6 +185,8 @@
 	.tg-out.tg-has-fwd::after { left: -44px; }
 	.tg-fwd-from { font-size: 13px; color: var(--tg-accent); margin-bottom: 2px; white-space: normal; }
 	.tg-fwd-from b { font-weight: 600; }
+	.tg-fwd-link { cursor: pointer; }
+	.tg-fwd-link:hover, .tg-fwd-link:focus-visible { text-decoration: underline; }
 	.tg-fwd-list { overflow-y: auto; flex: 1; min-height: 120px; padding: 0 8px; }
 	.tg-fwd-list .tg-chat.tg-disabled { opacity: .45; cursor: default; }
 	.tg-fwd-list .tg-chat.tg-disabled:hover { background: none; }
@@ -886,6 +888,13 @@
 		if (st.reachable) return tmText.reachable + (st.last ? ' · ' + tmText.activity + ' ' + st.last : '');
 		return st.last ? tmText.lastSeen + ' ' + st.last : tmText.offline;
 	}
+	// Chat with the author of a forwarded message; older messages have only a name - it must match one chat
+	function tmForwardedChat(m) {
+		if (m.forwarded_key) return tmChat(m.forwarded_key);
+		var found = tmChats.filter(function (c) { return (c.type == 'term' || c.type == 'user' || c.type == 'house') && c.title == m.forwarded; });
+		return found.length == 1 ? found[0] : null;
+	}
+
 	function tmChat(key) {
 		for (var i = 0; i < tmChats.length; i++) if (tmChats[i].key == key) return tmChats[i];
 		return null;
@@ -1424,6 +1433,15 @@
 				fw.appendChild(document.createTextNode(tmText.forwardedFrom + ' '));
 				var fwName = document.createElement('b');
 				fwName.textContent = m.forwarded;
+				// the name opens the chat with the author
+				var fwChat = tmForwardedChat(m);
+				if (fwChat) {
+					fwName.className = 'tg-fwd-link';
+					fwName.setAttribute('role', 'link');
+					fwName.tabIndex = 0;
+					fwName.addEventListener('click', function () { tmOpen(fwChat.key); });
+					fwName.addEventListener('keydown', function (e) { if (e.key == 'Enter') tmOpen(fwChat.key); });
+				}
 				fw.appendChild(fwName);
 				div.appendChild(fw);
 			}
@@ -1578,7 +1596,7 @@
 			div.classList.add('tg-has-fwd');
 			// касание сообщения (не плеера, не картинки, не ссылки) показывает кнопку «Переслать»
 			div.addEventListener('click', function (e) {
-				if (e.target.closest('a, img, video, audio, button, .tg-audio, .tg-from')) return;
+				if (e.target.closest('a, img, video, audio, button, .tg-audio, .tg-from, .tg-fwd-link')) return;
 				var on = !div.classList.contains('tg-actions');
 				Array.prototype.forEach.call(box.querySelectorAll('.tg-msg.tg-actions'), function (x) { x.classList.remove('tg-actions'); });
 				div.classList.toggle('tg-actions', on);
