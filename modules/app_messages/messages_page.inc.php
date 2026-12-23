@@ -502,7 +502,7 @@ if (count($view_cameras)) {
     $chats[] = array('key' => 'cameras', 'type' => 'cameras', 'title' => messagesLang('MESSAGES_CAMERAS'), 'members' => array(),
         'readonly' => 1, 'cameras' => $cameras, 'webtorrent' => $go2rtc_cfg['webtorrent'] ? 1 : 0, 'frame_base' => $frame_base);
 }
-// комнаты, к которым привязаны терминалы: участники — терминалы комнаты
+// rooms: the terminals of the room and all users
 $rooms = SQLSelect("SELECT ID, TITLE FROM locations ORDER BY PRIORITY DESC, TITLE");
 foreach ($rooms as $room) {
     $members = array();
@@ -511,10 +511,14 @@ foreach ($rooms as $room) {
             $members[] = $name;
         }
     }
-    // все комнаты MajorDoMo; в комнате без других терминалов писать некому — чат только для чтения
-    $empty = count(array_diff($members, array($me_name))) ? 0 : 1;
+    $terminals = count($members);
+    foreach ($all_users as $uid => $u) {
+        $members[] = 'user:' . $uid;
+    }
+    // nobody to write to - read only
+    $empty = count(array_diff($members, $me_keys)) ? 0 : 1;
     $chats[] = array('key' => 'room:' . $room['ID'], 'type' => 'room', 'title' => $room['TITLE'], 'members' => $members,
-        'readonly' => $empty, 'empty' => $empty);
+        'readonly' => $empty, 'empty' => $empty, 'terminals' => $terminals);
 }
 // свои группы: видны участникам (терминалу или пользователю; если никто не узнан — все)
 foreach (SQLSelect("SELECT * FROM messages_groups ORDER BY TITLE") as $group) {
@@ -1153,6 +1157,7 @@ if (gr('mode') == 'mark_read' && $can_write) {
             // which device has read it
             $agent = isset($_SERVER['HTTP_USER_AGENT']) ? mb_substr(preg_replace('/[^\x20-\x7e]/', '', $_SERVER['HTTP_USER_AGENT']), 0, 120) : '';
             DebMes('read by ' . implode(' + ', $me_keys) . ' on the page (IP ' . $_SERVER['REMOTE_ADDR'] . ", $agent), chat $key: #" . implode(', #', $ids), 'app_messages');
+            messagesTelegramSeen($ids);
             messagesNotify($user_id ? $me_user_key : $me_name, $senders);
             $count = count($ids);
             messagesUnreadUpdate();

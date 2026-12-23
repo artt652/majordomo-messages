@@ -1096,7 +1096,7 @@
 			var c = item.chat;
 			if (q && (c.title || '').toLowerCase().indexOf(q) < 0) return;
 			// комнаты без терминалов — по галочке в меню «Тема и фон» (открытую не прячем)
-			if (tmHideEmpty() && c.type == 'room' && !c.members.length && c.key != tmCurrent) return;
+			if (tmHideEmpty() && c.type == 'room' && !c.terminals && !item.last && c.key != tmCurrent) return;
 			var row = document.createElement('div');
 			row.className = 'tg-chat' + (c.key == tmCurrent ? ' tg-active' : '');
 			var av = document.createElement('div');

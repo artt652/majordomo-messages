@@ -16,6 +16,7 @@ define('MESSAGES_TELEGRAM_CODE_TTL', 900);
 define('MESSAGES_TELEGRAM_MAX_OUT', 50 * 1024 * 1024);
 define('MESSAGES_TELEGRAM_MAX_IN', 20 * 1024 * 1024);
 define('MESSAGES_TELEGRAM_EXPIRE', 86400);
+define('MESSAGES_TELEGRAM_SEEN', '👀');
 
 function messagesTelegramConfig($reload = false)
 {
@@ -288,10 +289,8 @@ function messagesUserChats($user_id)
         }
     }
     foreach (SQLSelect("SELECT ID, TITLE FROM locations ORDER BY PRIORITY DESC, TITLE") as $l) {
-        $members = array_keys($names, (int)$l['ID'], true);
-        if (count($members)) {
-            $chats['room:' . (int)$l['ID']] = array('type' => 'room', 'title' => $l['TITLE'], 'members' => $members);
-        }
+        $chats['room:' . (int)$l['ID']] = array('type' => 'room', 'title' => $l['TITLE'],
+            'members' => array_merge(array_keys($names, (int)$l['ID'], true), array_keys($users)));
     }
     foreach ($users as $key => $title) {
         if ($key != $me) {
@@ -362,6 +361,7 @@ function messagesTelegramRead($user_id, $key, $max_id, $how)
     $now = time();
     SQLExec("UPDATE messages_history SET READ_AT=$now, DELIVERED=IF(DELIVERED=0, $now, DELIVERED) WHERE ID IN (" . implode(',', $ids) . ")");
     DebMes('read by user:' . (int)$user_id . " in Telegram ($how), chat $key: #" . implode(', #', $ids), 'app_messages');
+    messagesTelegramSeen($ids);
     messagesNotify('user:' . (int)$user_id, $senders);
     messagesUnreadUpdate();
     return count($ids);
@@ -574,13 +574,34 @@ function messagesTelegramReactionQueue($target, $who)
         if ($who === 'user:' . (int)$row['USER_ID']) {
             continue;
         }
-        SQLExec("DELETE FROM messages_telegram_queue WHERE USER_ID=" . (int)$row['USER_ID'] . " AND REACTION='" . DBSafe($target) . "'");
-        $rec = array('USER_ID' => (int)$row['USER_ID'], 'HISTORY_ID' => 0, 'REACTION' => $target, 'MESSAGE' => '', 'RUN_AT' => time(), 'ADDED' => time());
-        SQLInsert('messages_telegram_queue', $rec);
+        messagesTelegramReactionAdd($row['USER_ID'], $target);
     }
 }
 
-// The bot has one reaction per message: the latest of the other people
+// Messages $ids have just been read: the author who wrote from Telegram gets a reaction there
+function messagesTelegramSeen($ids)
+{
+    if (!messagesTelegramEnabled() || !messagesReactionsReady() || !count($ids)) {
+        return;
+    }
+    $ids = implode(',', array_map('intval', $ids));
+    foreach (SQLSelect("SELECT DISTINCT m.SEND_ID, m.FROM_USER FROM messages_history m JOIN messages_telegram_map p ON p.TARGET=m.SEND_ID AND p.USER_ID=m.FROM_USER"
+        . " JOIN messages_telegram t ON t.USER_ID=m.FROM_USER WHERE m.ID IN ($ids) AND m.SEND_ID!='' AND m.FROM_USER>0 AND t.CHAT_ID!='' AND NOT (t.MODE=0 AND t.ERROR!='')") as $row) {
+        // in a group the first reader is enough
+        if (!SQLSelectOne("SELECT ID FROM messages_history WHERE SEND_ID='" . DBSafe($row['SEND_ID']) . "' AND READ_AT>0 AND ID NOT IN ($ids) LIMIT 1")) {
+            messagesTelegramReactionAdd($row['FROM_USER'], $row['SEND_ID']);
+        }
+    }
+}
+
+function messagesTelegramReactionAdd($user_id, $target)
+{
+    SQLExec("DELETE FROM messages_telegram_queue WHERE USER_ID=" . (int)$user_id . " AND REACTION='" . DBSafe($target) . "'");
+    $rec = array('USER_ID' => (int)$user_id, 'HISTORY_ID' => 0, 'REACTION' => $target, 'MESSAGE' => '', 'RUN_AT' => time(), 'ADDED' => time());
+    SQLInsert('messages_telegram_queue', $rec);
+}
+
+// The bot has one reaction per message: the latest of the other people, without them - a mark that the own message has been read
 function messagesTelegramDeliverReaction($user, $target)
 {
     $map = SQLSelectOne("SELECT TG_ID FROM messages_telegram_map WHERE USER_ID=" . (int)$user['USER_ID'] . " AND TARGET='" . DBSafe($target) . "' ORDER BY ID LIMIT 1");
@@ -589,6 +610,9 @@ function messagesTelegramDeliverReaction($user, $target)
     }
     $row = SQLSelectOne("SELECT EMOJI FROM messages_reactions WHERE TARGET='" . DBSafe($target) . "' AND WHO!='user:" . (int)$user['USER_ID'] . "' ORDER BY ADDED DESC, ID DESC LIMIT 1");
     $emoji = !empty($row['EMOJI']) ? json_decode($row['EMOJI'], true) : '';
+    if (!$emoji && SQLSelectOne("SELECT ID FROM messages_history WHERE SEND_ID='" . DBSafe($target) . "' AND FROM_USER=" . (int)$user['USER_ID'] . " AND READ_AT>0 LIMIT 1")) {
+        $emoji = MESSAGES_TELEGRAM_SEEN;
+    }
     $res = messagesTelegramCall('setMessageReaction', array('chat_id' => $user['CHAT_ID'], 'message_id' => (int)$map['TG_ID'],
         'reaction' => $emoji ? array(array('type' => 'emoji', 'emoji' => $emoji)) : array()));
     // the message was deleted in Telegram or is too old
