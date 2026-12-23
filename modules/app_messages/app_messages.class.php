@@ -18,6 +18,7 @@ include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_telegram.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reactions.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_stickers.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_miniapp.inc.php');
 
 // Прежнее имя функции отправки для сценариев (была в модуле «Терминалы»)
 if (!function_exists('terminalsSend')) {
@@ -75,6 +76,19 @@ class app_messages extends module
             $this->embed($out);
             return;
         }
+        if (gr('ajax') && gr('mode') == 'tg_login') {
+            $result = messagesMiniAppLogin(isset($_POST['init']) ? (string)$_POST['init'] : '', gr('framed', 'int'));
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store');
+            echo json_encode($result);
+            exit;
+        }
+        if (gr('tgapp') == '1') {
+            $p = new parser(DIR_TEMPLATES . $this->name . '/miniapp.html', $out, $this);
+            header('Cache-Control: no-store');
+            echo $p->result;
+            exit;
+        }
         include DIR_MODULES . 'app_messages/messages_page.inc.php';
     }
 
@@ -99,7 +113,7 @@ class app_messages extends module
     function admin(&$out)
     {
         $this->getConfig();
-        if (!messagesForwardedReady() || !messagesReactionsReady() || !messagesStickersReady()) {
+        if (!messagesForwardedReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady()) {
             $this->dbInstall(''); // files were updated without reinstalling the module
             if (messagesTelegramEnabled()) {
                 setGlobal('cycle_app_messagesControl', 'restart');
@@ -217,6 +231,11 @@ class app_messages extends module
                 $new['proxy_auth'] = gr('tg_proxy_auth');
             }
             $new['ip'] = in_array(gr('tg_ip'), array('4', '6'), true) ? gr('tg_ip') : '';
+            $new['app'] = messagesMiniAppUrl(gr('tg_app'));
+            $app_error = (trim(gr('tg_app')) != '' && $new['app'] == '') ? messagesLang('MESSAGES_APP_URL_BAD') : '';
+            if ($app_error != '') {
+                $new['app'] = $old['app'];
+            }
             $error = '';
             if ($new['token'] != '') {
                 $me = preg_match('/^\d+:[\w-]+$/', $new['token']) ? messagesTelegramCheck($new)
@@ -229,11 +248,11 @@ class app_messages extends module
             } else {
                 $new['bot'] = '';
             }
-            $out['TG_ERROR'] = $h($error);
+            $out['TG_ERROR'] = $h(trim($error . ' ' . $app_error));
             // a wrong token is not saved; without a connection it is - the proxy may start later
             if ($error == '' || empty($me['error_code'])) {
                 $keys = array('token' => 'TELEGRAM_TOKEN', 'bot' => 'TELEGRAM_BOT', 'api' => 'TELEGRAM_API', 'proxy_type' => 'TELEGRAM_PROXY_TYPE',
-                    'proxy' => 'TELEGRAM_PROXY', 'proxy_auth' => 'TELEGRAM_PROXY_AUTH', 'ip' => 'TELEGRAM_IP');
+                    'proxy' => 'TELEGRAM_PROXY', 'proxy_auth' => 'TELEGRAM_PROXY_AUTH', 'ip' => 'TELEGRAM_IP', 'app' => 'TELEGRAM_APP');
                 foreach ($keys as $k => $name) {
                     $this->config[$name] = $new[$k];
                 }
@@ -281,7 +300,7 @@ class app_messages extends module
         } elseif ($mode == 'unlink' && $user_id) {
             messagesTelegramUnlink($user_id);
         } elseif ($mode == 'user' && ($row = messagesTelegramUser($user_id))) {
-            $row['MODE'] = max(0, min(2, gr('tg_mode', 'int')));
+            $row['MODE'] = max(0, min(3, gr('tg_mode', 'int')));
             $row['DELAY'] = max(1, min(1440, gr('tg_delay', 'int')));
             $row['VOICE'] = gr('tg_voice', 'int') ? 1 : 0;
             $row['ERROR'] = '';
@@ -292,6 +311,20 @@ class app_messages extends module
                 unset($row['SHOUT_ID']); // moved by the cycle
             }
             $row['ROOMS'] = $rooms;
+            $clean = gr('tg_clean', 'int') ? 1 : 0;
+            if ($clean && empty($row['CLEAN'])) {
+                // what has been read before stays
+                SQLExec("UPDATE messages_telegram_map p JOIN messages_history m ON m.ID=p.HISTORY_ID SET p.DONE=1 WHERE p.USER_ID=" . (int)$user_id . " AND m.READ_AT>0");
+            }
+            $row['CLEAN'] = $clean;
+            unset($row['MENU'], $row['SUMMARY_ID'], $row['SUMMARY'], $row['SUMMARY_LAST'], $row['SUMMARY_AT']); // belong to the cycle
+            if ($row['MODE'] == 3) {
+                $before = messagesTelegramUser($user_id);
+                if ((int)$before['MODE'] != 3) {
+                    $last = SQLSelectOne("SELECT MAX(ID) AS ID FROM messages_history");
+                    $row['SUMMARY_LAST'] = (int)$last['ID'];
+                }
+            }
             SQLUpdate('messages_telegram', $row);
             $out['TG_SAVED'] = 1;
         }
@@ -303,6 +336,7 @@ class app_messages extends module
         $out['TG_API'] = ($config['api'] != MESSAGES_TELEGRAM_API) ? $h($config['api']) : '';
         $out['TG_PROXY_TYPE'] = $config['proxy_type'];
         $out['TG_IP'] = $config['ip'];
+        $out['TG_APP'] = $h($config['app']);
         $out['TG_PROXY'] = $h($config['proxy']);
         $out['TG_PROXY_AUTH_SET'] = ($config['proxy_auth'] != '') ? 1 : 0;
         $out['TG_CYCLE'] = messagesTelegramCycleRunning() ? 1 : 0;
@@ -345,6 +379,7 @@ class app_messages extends module
                 'VOICE' => !empty($row['VOICE']) ? 1 : 0,
                 'ROOMS' => !empty($row['ROOMS']) ? 1 : 0,
                 'HAS_ROOMS' => $has_rooms,
+                'CLEAN' => !empty($row['CLEAN']) ? 1 : 0,
                 'ERROR' => $h(!empty($row['ERROR']) ? $row['ERROR'] : ''),
                 'SHOW_CODE' => (isset($out['TG_CODE_USER']) && $out['TG_CODE_USER'] == (int)$user['ID']) ? 1 : 0,
             );
@@ -446,6 +481,7 @@ class app_messages extends module
             if (messagesTelegramEnabled() && !messagesTelegramCycleRunning()) {
                 // no cycle: messages go out once a minute, answers are not received
                 messagesTelegramProcess();
+                messagesMiniAppProcess();
                 messagesStickersProcess(30, 15);
             }
         } elseif ($event == 'SAYREPLY') {
@@ -575,6 +611,12 @@ class app_messages extends module
  messages_telegram: VOICE int(3) NOT NULL DEFAULT '1'
  messages_telegram: ROOMS int(3) NOT NULL DEFAULT '0'
  messages_telegram: SHOUT_ID int(10) NOT NULL DEFAULT '0'
+ messages_telegram: CLEAN int(3) NOT NULL DEFAULT '0'
+ messages_telegram: MENU varchar(20) NOT NULL DEFAULT ''
+ messages_telegram: SUMMARY_ID bigint(20) NOT NULL DEFAULT '0'
+ messages_telegram: SUMMARY varchar(32) NOT NULL DEFAULT ''
+ messages_telegram: SUMMARY_LAST int(10) NOT NULL DEFAULT '0'
+ messages_telegram: SUMMARY_AT int(10) NOT NULL DEFAULT '0'
  messages_telegram: CURRENT_CHAT varchar(50) NOT NULL DEFAULT ''
  messages_telegram: CODE varchar(32) NOT NULL DEFAULT ''
  messages_telegram: CODE_EXPIRES int(10) NOT NULL DEFAULT '0'
@@ -602,6 +644,7 @@ class app_messages extends module
  messages_telegram_map: CHAT varchar(50) NOT NULL DEFAULT ''
  messages_telegram_map: HISTORY_ID int(10) NOT NULL DEFAULT '0'
  messages_telegram_map: TARGET varchar(40) NOT NULL DEFAULT ''
+ messages_telegram_map: DONE int(3) NOT NULL DEFAULT '0'
  messages_telegram_map: ADDED int(10) NOT NULL DEFAULT '0'
  messages_telegram_map: INDEX (TG_ID)
  messages_telegram_map: INDEX (TARGET)

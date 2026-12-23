@@ -34,6 +34,7 @@ function messagesTelegramConfig($reload = false)
             'proxy' => $get('TELEGRAM_PROXY'),
             'proxy_auth' => $get('TELEGRAM_PROXY_AUTH'),
             'ip' => $get('TELEGRAM_IP'),
+            'app' => $get('TELEGRAM_APP'),
         );
     }
     return $config;
@@ -251,6 +252,7 @@ function messagesTelegramCode($user_id)
 
 function messagesTelegramUnlink($user_id)
 {
+    messagesMiniAppForget(messagesTelegramUser($user_id));
     SQLExec("DELETE FROM messages_telegram_queue WHERE USER_ID=" . (int)$user_id);
     SQLExec("DELETE FROM messages_telegram WHERE USER_ID=" . (int)$user_id . " AND USER_ID>0");
 }
@@ -351,6 +353,10 @@ function messagesTelegramRead($user_id, $key, $max_id)
         $ids[] = (int)$row['ID'];
         $senders[] = (int)$row['FROM_USER'] ? 'user:' . (int)$row['FROM_USER'] : ($row['FROM_NOW'] != '' ? $row['FROM_NOW'] : $row['FROM_NAME']);
     }
+    if (messagesMiniAppReady()) {
+        // read in Telegram: the copies stay there
+        SQLExec("UPDATE messages_telegram_map SET DONE=1 WHERE USER_ID=" . (int)$user_id . " AND HISTORY_ID IN (" . implode(',', $ids) . ")");
+    }
     $now = time();
     SQLExec("UPDATE messages_history SET READ_AT=$now, DELIVERED=IF(DELIVERED=0, $now, DELIVERED) WHERE ID IN (" . implode(',', $ids) . ")");
     messagesNotify('user:' . (int)$user_id, $senders);
@@ -367,7 +373,7 @@ function messagesTelegramQueue($user_id, $history_id, $text = '')
         return;
     }
     $row = messagesTelegramUser($user_id);
-    if (empty($row['CHAT_ID']) || (!(int)$row['MODE'] && $history_id)) {
+    if (empty($row['CHAT_ID']) || (((int)$row['MODE'] == 0 || (int)$row['MODE'] == 3) && $history_id)) {
         return;
     }
     $delay = ($history_id && (int)$row['MODE'] == 2) ? max(1, (int)$row['DELAY']) * 60 : 0;
@@ -498,7 +504,7 @@ function messagesTelegramDeliver($user, $item)
         return messagesTelegramText($user, 0, 'house', '', is_string($text) ? $text : '', null);
     }
     $row = SQLSelectOne("SELECT * FROM messages_history WHERE ID=" . (int)$item['HISTORY_ID'] . " AND TO_USER=$uid");
-    if (empty($row['ID']) || (int)$row['READ_AT'] || (int)$row['HIDE_TO']) {
+    if (empty($row['ID']) || (int)$row['READ_AT'] || (int)$row['HIDE_TO'] || (int)$user['MODE'] == 3) {
         return array('ok' => true);
     }
     $chats = messagesUserChats($uid);
@@ -951,6 +957,9 @@ function messagesTelegramStart($chat_id, $code, $message)
     $name = json_encode(mb_substr($name, 0, 60, 'UTF-8'));
     SQLExec("UPDATE messages_telegram SET CHAT_ID='" . DBSafe($chat_id) . "', NAME='" . DBSafe($name) . "', CODE='', CODE_EXPIRES=0, ERROR='', CURRENT_CHAT='',"
         . " MODE=IF(MODE=0, 1, MODE), LINKED=" . time() . " WHERE ID=" . (int)$row['ID']);
+    if (messagesMiniAppReady()) {
+        SQLExec("UPDATE messages_telegram SET MENU='', SUMMARY_ID=0, SUMMARY='', SUMMARY_LAST=(SELECT IFNULL(MAX(ID), 0) FROM messages_history) WHERE ID=" . (int)$row['ID']);
+    }
     $title = ($row['USER_NAME'] != '') ? $row['USER_NAME'] : $row['USERNAME'];
     DebMes('Telegram: linked to user:' . (int)$row['USER_ID'], 'app_messages');
     messagesTelegramCall('sendMessage', array('chat_id' => $chat_id,
@@ -1141,6 +1150,7 @@ function messagesTelegramLoop($tick)
             curl_multi_add_handle($multi, $ch);
         }
         messagesTelegramProcess();
+        messagesMiniAppProcess();
         messagesStickersProcess(3, 2);
         $running = 0;
         curl_multi_exec($multi, $running);

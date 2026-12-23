@@ -3269,4 +3269,47 @@
 	}, 5000);
 	tmWebSocket();
 	if (!tmWsPort) tmWsState('');
+
+	// Telegram Mini App (?tgapp=2): https://core.telegram.org/api/web-events, without the external script of Telegram
+	if (/[?&]tgapp=/.test(location.search)) (function () {
+		var proxy = window.TelegramWebviewProxy, ext = window.external && ('notify' in window.external), framed = window.parent !== window;
+		function post(type, data) {
+			try {
+				if (proxy) proxy.postEvent(type, JSON.stringify(data || {}));
+				else if (ext) window.external.notify(JSON.stringify({eventType: type, eventData: data || {}}));
+				else if (framed) window.parent.postMessage(JSON.stringify({eventType: type, eventData: data || {}}), '*');
+			} catch (e) {}
+		}
+		function receive(type) {
+			if (type != 'back_button_pressed') return;
+			if (tmViewerEl.classList.contains('tg-show')) { if (tmViewHistory) history.back(); else tmViewerClose(); return; }
+			document.getElementById('tm_back').click();
+		}
+		window.Telegram = window.Telegram || {};
+		window.Telegram.WebView = {receiveEvent: receive};
+		window.TelegramGameProxy = {receiveEvent: receive};
+		window.TelegramGameProxy_receiveEvent = receive;
+		window.addEventListener('message', function (e) {
+			if (e.source !== window.parent || typeof e.data != 'string') return;
+			try { receive(JSON.parse(e.data).eventType); } catch (x) {}
+		});
+		var shown = null;
+		function back() {
+			var on = tmViewerEl.classList.contains('tg-show') || (tmNarrow() && tmApp.classList.contains('tg-open'));
+			if (on !== shown) { shown = on; post('web_app_setup_back_button', {is_visible: on}); }
+		}
+		var watch = new MutationObserver(back);
+		watch.observe(tmApp, {attributes: true, attributeFilter: ['class']});
+		watch.observe(tmViewerEl, {attributes: true, attributeFilter: ['class']});
+		window.addEventListener('resize', back);
+		// links and files open in the browser: the built-in window cannot download
+		if (proxy || ext) document.addEventListener('click', function (e) {
+			var a = e.target.closest && e.target.closest('a[target=_blank]');
+			if (a && /^https?:/.test(a.href)) { e.preventDefault(); post('web_app_open_link', {url: a.href}); }
+		});
+		post('web_app_ready');
+		post('web_app_expand');
+		post('web_app_setup_swipe_behavior', {allow_vertical_swipe: false});
+		back();
+	})();
 </script>
