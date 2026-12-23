@@ -804,7 +804,9 @@ if (gr('mode') == 'cam_frame') {
     $jpeg = in_array($name, $view_cameras, true) ? messagesGo2rtcFrame($name, min(1280, max(0, gr('w', 'int')))) : '';
     $finish_session();
     if ($jpeg == '') {
-        header('HTTP/1.1 404 Not Found');
+        // no frame from the camera is not an error of the page: an empty answer, the card shows "no connection"
+        http_response_code(in_array($name, $view_cameras, true) ? 204 : 403);
+        header('Cache-Control: no-store');
         exit;
     }
     header('Content-Type: image/jpeg');

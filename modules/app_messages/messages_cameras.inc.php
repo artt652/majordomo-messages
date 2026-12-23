@@ -122,7 +122,17 @@ function messagesCameraAllowed($name, $terminal_name, $user_id, $is_admin)
 
 function messagesCamerasFor($terminal_name, $user_id, $is_admin)
 {
-    return messagesGo2rtcEnabled() ? go2rtcCamerasFor($terminal_name, $user_id, $is_admin) : array();
+    if (!messagesGo2rtcEnabled()) {
+        return array();
+    }
+    // cameras hidden in the go2rtc module are not shown here either
+    $hidden = array();
+    if (SQLSelectOne("SHOW COLUMNS FROM go2rtc_cameras LIKE 'HIDDEN'")) {
+        foreach (SQLSelect("SELECT NAME FROM go2rtc_cameras WHERE HIDDEN=1") as $row) {
+            $hidden[] = $row['NAME'];
+        }
+    }
+    return array_values(array_diff(go2rtcCamerasFor($terminal_name, $user_id, $is_admin), $hidden));
 }
 
 // Временный доступ участникам чата и гостевые ссылки (хранит модуль go2rtc; «Сообщения» передают участников чата)
