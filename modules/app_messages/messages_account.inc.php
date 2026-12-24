@@ -1,19 +1,20 @@
 <?php
 /*
- * A Telegram account as the second channel of "Messages": MTProto through the telegram_mtproto module.
+ * A Telegram account as the second channel of "Messages" (MTProto, the MadelineProto library).
  *
- * The cycle of that module hands over a transport object and calls the functions below; everything else is the code of the
- * bot (messages_telegram.inc.php), its Bot API calls go to the transport. messages_telegram.CHANNEL: '' - bot, 'account'.
+ * This file is the common part: state, settings, users of the channel. The account itself lives in the cycle
+ * cycle_app_messages_account, see the directory account. Everything else is the code of the bot (messages_telegram.inc.php): in
+ * that cycle its Bot API calls go to the "transport" (messagesAccountClient). messages_telegram.CHANNEL: '' - bot, 'account'.
  * Differences from the bot: no buttons (/chat is a numbered list), read marks of Telegram work in both directions.
  *
- * The transport: messagesCall($method, $params) - answer of messagesTelegramAnswer(), messagesDownload($file_id, $path) - bool.
+ * messages_account (one row): STATE - off, starting, need_files, installing, wait, need_phone, need_code, need_password, connected,
+ * error; LOGGED - there is a session; ACTION and VALUE - a request of the settings page, the cycle takes and clears them.
  */
 
-define('MESSAGES_ACCOUNT_API', 1);
 define('MESSAGES_ACCOUNT_MAX_OUT', 2000 * 1024 * 1024);
 define('MESSAGES_ACCOUNT_MAX_IN', 500 * 1024 * 1024);
 
-// Set by the cycle of telegram_mtproto; null - the bot
+// Set by the cycle of the account; null - the bot
 function messagesTelegramTransport($new = null)
 {
     static $transport = null;
@@ -28,12 +29,12 @@ function messagesTelegramChannel()
     return messagesTelegramTransport() ? 'account' : '';
 }
 
-// The column appears after dbInstall()
+// The table and the column appear after dbInstall()
 function messagesAccountReady()
 {
     static $ready = false;
     if (!$ready) {
-        $ready = (bool)SQLSelectOne("SHOW COLUMNS FROM messages_telegram LIKE 'CHANNEL'");
+        $ready = SQLSelectOne("SHOW TABLES LIKE 'messages_account'") && SQLSelectOne("SHOW COLUMNS FROM messages_telegram LIKE 'CHANNEL'");
     }
     return $ready;
 }
@@ -47,25 +48,138 @@ function messagesTelegramOnChannel($alias = '')
     return ($alias != '' ? $alias . '.' : '') . "CHANNEL='" . messagesTelegramChannel() . "'";
 }
 
-// State of the account: array('installed', 'ready' - logged in as a user, 'running', 'name', 'username', 'phone')
+function messagesAccountConfig($reload = false)
+{
+    $rec = SQLSelectOne("SELECT DATA FROM project_modules WHERE NAME='app_messages'");
+    $data = !empty($rec['DATA']) ? @unserialize($rec['DATA']) : array();
+    $config = messagesTelegramConfig($reload); // the proxy is common with the bot
+    foreach (array('api_id', 'api_hash', 'mtproxy', 'php', 'key') as $k) {
+        $name = 'ACCOUNT_' . strtoupper($k);
+        $config[$k] = (is_array($data) && isset($data[$name])) ? trim((string)$data[$name]) : '';
+    }
+    return $config;
+}
+
+// Link tg://proxy?server=…&port=…&secret=… (or https://t.me/proxy?…) as settings of the library; array() - not a link
+function messagesAccountMtproxy($link)
+{
+    if (!preg_match('#^(tg://proxy|https?://(www\.)?t\.me/proxy)\?(.+)$#i', trim($link), $m)) {
+        return array();
+    }
+    parse_str($m[3], $q);
+    if (empty($q['server']) || empty($q['port']) || empty($q['secret']) || !is_string($q['server']) || !is_string($q['secret']) || !preg_match('/^[\w+\/=-]{16,}$/', str_replace(' ', '+', $q['secret']))) {
+        return array();
+    }
+    return array('address' => $q['server'], 'port' => (int)$q['port'], 'secret' => str_replace(' ', '+', $q['secret']));
+}
+
+// Directory of the session, PHP and the library: the random name keeps it closed where .htaccess does not work. '' - no access
+function messagesAccountDir()
+{
+    $config = messagesAccountConfig();
+    if (!preg_match('/^[0-9a-f]{32}$/', $config['key'])) {
+        return '';
+    }
+    $dir = ROOT . 'cms/telegram_account_' . $config['key'];
+    if (!is_dir($dir) && !@mkdir($dir, 0770, true)) {
+        return '';
+    }
+    if (!is_file($dir . '/.htaccess')) {
+        @file_put_contents($dir . '/.htaccess', "Require all denied\n");
+    }
+    return is_writable($dir) ? (string)realpath($dir) : '';
+}
+
+function messagesAccountRow()
+{
+    $row = messagesAccountReady() ? SQLSelectOne("SELECT * FROM messages_account ORDER BY ID LIMIT 1") : array();
+    return (is_array($row) ? $row : array()) + array('ID' => 0, 'STATE' => 'off', 'LOGGED' => 0, 'ACTION' => '', 'VALUE' => '', 'MESSAGE' => '', 'HINT' => '', 'NAME' => '', 'USERNAME' => '', 'PHONE' => '');
+}
+
+function messagesAccountSave($values)
+{
+    $row = messagesAccountRow();
+    $new = array_merge($row, $values);
+    if ($row['ID'] && array_map('strval', $new) === array_map('strval', $row)) {
+        return;
+    }
+    if (!$row['ID']) {
+        unset($new['ID']);
+        SQLInsert('messages_account', $new);
+        return;
+    }
+    // only what is given: the page and the cycle write different columns at the same time
+    $set = array();
+    foreach ($values as $k => $v) {
+        $set[] = "`$k`='" . DBSafe1((string)$v) . "'";
+    }
+    SQLExec("UPDATE messages_account SET " . implode(', ', $set) . " WHERE ID=" . (int)$row['ID']);
+}
+
+function messagesAccountState($state, $message = '')
+{
+    messagesAccountSave(array('STATE' => $state, 'MESSAGE' => $message));
+}
+
+// Request for the cycle
+function messagesAccountAsk($action, $value = '')
+{
+    messagesAccountSave(array('ACTION' => $action, 'VALUE' => $value));
+}
+
+// Take the request; the ones that make no sense now are dropped
+function messagesAccountTake($allowed)
+{
+    $row = messagesAccountRow();
+    if ($row['ACTION'] == '') {
+        return array('ACTION' => '', 'VALUE' => '');
+    }
+    messagesAccountAsk('', '');
+    return in_array($row['ACTION'], $allowed, true) ? array('ACTION' => $row['ACTION'], 'VALUE' => $row['VALUE']) : array('ACTION' => '', 'VALUE' => '');
+}
+
+function messagesAccountRemove($path)
+{
+    if (is_dir($path) && !is_link($path)) {
+        foreach (array_diff(scandir($path), array('.', '..')) as $name) {
+            messagesAccountRemove($path . '/' . $name);
+        }
+        @rmdir($path);
+    } else {
+        @unlink($path);
+    }
+}
+
+// Delete the session; $all - together with the downloaded files
+function messagesAccountWipe($all)
+{
+    $dir = messagesAccountDir();
+    if ($dir == '') {
+        return;
+    }
+    if ($all) {
+        messagesAccountRemove($dir);
+        return;
+    }
+    foreach (glob($dir . '/session.madeline*') ?: array() as $path) {
+        messagesAccountRemove($path);
+    }
+}
+
+// The account is switched off: the session is deleted, the settings and the downloaded files stay
+function messagesAccountForget()
+{
+    messagesAccountWipe(false);
+    messagesAccountSave(array('STATE' => 'off', 'LOGGED' => 0, 'ACTION' => '', 'VALUE' => '', 'MESSAGE' => '', 'HINT' => '', 'NAME' => '', 'USERNAME' => '', 'PHONE' => ''));
+}
+
+// 'ready' - logged in, 'running' - the cycle works
 function messagesAccountInfo()
 {
-    static $info = null;
-    if ($info !== null) {
-        return $info;
-    }
-    $info = array('installed' => 0, 'ready' => 0, 'running' => 0, 'name' => '', 'username' => '', 'phone' => '');
-    if (!is_file(DIR_MODULES . 'telegram_mtproto/tgm_messages.inc.php') || !messagesAccountReady() || !SQLSelectOne("SHOW TABLES LIKE 'tgm_auth'")) {
-        return $info;
-    }
-    $info['installed'] = 1;
-    $row = SQLSelectOne("SELECT * FROM tgm_auth WHERE ID=1");
-    if (!empty($row['ID']) && $row['STATE'] == 'logged_in' && !(int)$row['ME_IS_BOT']) {
-        $run = (int)getGlobal('cycle_telegram_mtprotoRun');
-        $info = array('installed' => 1, 'ready' => 1, 'running' => ($run && time() - $run < 90) ? 1 : 0, 'name' => (string)$row['ME_NAME'],
-            'username' => (string)$row['ME_USERNAME'], 'phone' => preg_replace('/\D/', '', (string)$row['ME_PHONE']));
-    }
-    return $info;
+    $row = messagesAccountRow();
+    $run = ($row['STATE'] != 'off') ? (int)getGlobal('cycle_app_messages_accountRun') : 0;
+    return array('ready' => (int)$row['LOGGED'], 'running' => ($run && time() - $run < 90) ? 1 : 0, 'state' => $row['STATE'], 'message' => (string)$row['MESSAGE'],
+        'hint' => (string)$row['HINT'], 'name' => (string)$row['NAME'], 'username' => (string)$row['USERNAME'], 'phone' => preg_replace('/\D/', '', (string)$row['PHONE']));
 }
 
 function messagesAccountEnabled()
@@ -86,17 +200,7 @@ function messagesTelegramServes($row = null)
     return (isset($row['CHANNEL']) && $row['CHANNEL'] == 'account') ? messagesAccountEnabled() : messagesTelegramEnabled();
 }
 
-// --- Called by the cycle of telegram_mtproto ---
-
-// Before the first call. The module may have been updated without reinstalling
-function messagesAccountStart($transport)
-{
-    if (!messagesAccountReady()) {
-        $module = new app_messages();
-        $module->dbInstall('');
-    }
-    messagesTelegramTransport($transport);
-}
+// --- Called by the cycle of the account ---
 
 // Does an incoming private message belong here: a linked user or a one-time code
 function messagesAccountOwns($chat_id, $text = '')
