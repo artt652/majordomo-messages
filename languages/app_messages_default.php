@@ -254,6 +254,7 @@ $dictionary = array(
 	'MESSAGES_THEME'                     => 'Theme and background',
 	'MESSAGES_THEME_DARK'                => 'Dark',
 	'MESSAGES_THEME_LIGHT'               => 'Light',
+	'MESSAGES_THEME_MD'                 => 'As in MajorDoMo',
 	'MESSAGES_THEME_SYSTEM'              => 'System',
 	'MESSAGES_THEME_TITLE'               => 'Theme',
 	'MESSAGES_THIS_TERMINAL'             => 'This terminal',

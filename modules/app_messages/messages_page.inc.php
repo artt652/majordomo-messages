@@ -70,6 +70,11 @@ $by_key = false;
 $user_by_key = false;
 $as_admin = false;
 $lock = '';
+// theme of MajorDoMo now ("auto" goes by the clock of the server); '' - the core does not tell
+$md_theme = defined('MJ_THEME') ? MJ_THEME : (defined('SETTINGS_THEME') ? SETTINGS_THEME : '');
+if ($md_theme != 'dark' && $md_theme != 'light') {
+    $md_theme = '';
+}
 // one-time code (opened from the Telegram Mini App): the key goes to the cookie, the code - out of the address.
 // A code that does not work any more changes nothing: this browser may have its own key
 if (gr('enter') != '' && !gr('ajax') && gr('mode') == '' && !headers_sent()) {
@@ -1614,7 +1619,7 @@ foreach ($shout_chats as $room_id => $chat_key) {
 $conversation = $add_reactions($conversation);
 
 if (gr('ajax') && gr('list')) {
-    $json_out(array('messages' => $conversation, 'more' => (object)$more, 'chats' => $chats, 'status' => $statuses, 'colors' => $colors, 'emojis' => $emojis));
+    $json_out(array('theme' => $md_theme, 'messages' => $conversation, 'more' => (object)$more, 'chats' => $chats, 'status' => $statuses, 'colors' => $colors, 'emojis' => $emojis));
 }
 
 $out['ME_NAME'] = $me_name;
@@ -1635,6 +1640,7 @@ if (!$as_admin && $me_name == '') {
 $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 $out['CONVERSATION_JSON'] = json_encode($conversation, $flags);
 $out['MORE_JSON'] = json_encode((object)$more, $flags);
+$out['MD_THEME'] = $md_theme;
 $out['CHATS_JSON'] = json_encode($chats, $flags);
 $titles = array();
 foreach ($all_terminals as $name => $t) {
