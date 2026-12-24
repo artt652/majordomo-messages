@@ -139,7 +139,7 @@ function messagesMiniAppProcess()
         return;
     }
     $next = time() + 3;
-    foreach (SQLSelect("SELECT * FROM messages_telegram WHERE USER_ID>0 AND CHAT_ID!='' AND NOT (MODE=0 AND ERROR!='')") as $user) {
+    foreach (SQLSelect("SELECT * FROM messages_telegram WHERE USER_ID>0 AND CHAT_ID!='' AND NOT (MODE=0 AND ERROR!='') AND " . messagesTelegramOnChannel()) as $user) {
         $res = messagesMiniAppUser($user);
         if ($res['ok']) {
             continue;
@@ -240,29 +240,37 @@ function messagesMiniAppUser($user)
         }
     }
 
-    // copies of messages read on the page; Telegram lets a bot delete them for 48 hours
-    if ((int)$user['CLEAN']) {
-        $rows = SQLSelect("SELECT p.ID, p.TG_ID FROM messages_telegram_map p JOIN messages_history m ON m.ID=p.HISTORY_ID"
-            . " WHERE p.USER_ID=" . (int)$user['USER_ID'] . " AND p.HISTORY_ID>0 AND p.DONE=0 AND m.READ_AT>0 AND p.ADDED>" . (time() - 47 * 3600) . " ORDER BY p.ID LIMIT 100");
-        if (count($rows)) {
-            $res = $call('deleteMessages', array('message_ids' => array_map(function ($row) {
-                return (int)$row['TG_ID'];
-            }, $rows)));
-            if (!$res['ok']) {
-                return $res;
-            }
-            SQLExec("DELETE FROM messages_telegram_map WHERE ID IN (" . implode(',', array_map(function ($row) {
-                return (int)$row['ID'];
-            }, $rows)) . ")");
-        }
+    $res = messagesTelegramClean($user);
+    return $res['ok'] ? $done : $res;
+}
+
+// Delete the copies of messages read on the page; Telegram lets a bot do it for 48 hours
+function messagesTelegramClean($user)
+{
+    if (!messagesMiniAppReady() || !(int)$user['CLEAN']) {
+        return array('ok' => true);
     }
-    return $done;
+    $rows = SQLSelect("SELECT p.ID, p.TG_ID FROM messages_telegram_map p JOIN messages_history m ON m.ID=p.HISTORY_ID"
+        . " WHERE p.USER_ID=" . (int)$user['USER_ID'] . " AND p.HISTORY_ID>0 AND p.DONE=0 AND m.READ_AT>0 AND p.ADDED>" . (time() - 47 * 3600) . " ORDER BY p.ID LIMIT 100");
+    if (!count($rows)) {
+        return array('ok' => true);
+    }
+    $res = messagesTelegramCall('deleteMessages', array('chat_id' => $user['CHAT_ID'], 'message_ids' => array_map(function ($row) {
+        return (int)$row['TG_ID'];
+    }, $rows)), 10);
+    if ($res['ok'] || $res['error_code'] == 400) {
+        SQLExec("DELETE FROM messages_telegram_map WHERE ID IN (" . implode(',', array_map(function ($row) {
+            return (int)$row['ID'];
+        }, $rows)) . ")");
+        return array('ok' => true);
+    }
+    return $res;
 }
 
 // The user is disconnected: take the button and the summary away
 function messagesMiniAppForget($user)
 {
-    if (!messagesMiniAppReady() || !messagesTelegramEnabled() || empty($user['CHAT_ID'])) {
+    if (!messagesMiniAppReady() || !messagesTelegramEnabled() || empty($user['CHAT_ID']) || (isset($user['CHANNEL']) && $user['CHANNEL'] != '')) {
         return;
     }
     if ($user['MENU'] != '') {

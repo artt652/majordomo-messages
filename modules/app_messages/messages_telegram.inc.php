@@ -8,6 +8,7 @@
  *      with /chat, by default the MajorDoMo chat, i.e. it is a command to the house.
  * A Telegram account is bound to a user with a one-time code from the settings; strangers are ignored.
  *
+ * The same code serves a Telegram account, see messages_account.inc.php.
  * messages_telegram: one row per user; USER_ID=0 - state of the bot (last error).
  */
 
@@ -112,6 +113,9 @@ function messagesTelegramAnswer($body, $curl_error, $token)
 
 function messagesTelegramCall($method, $params = array(), $timeout = 20, $config = null)
 {
+    if (!$config && messagesTelegramTransport()) {
+        return messagesTelegramTransport()->messagesCall($method, $params);
+    }
     $config = $config ? $config : messagesTelegramConfig();
     $ch = messagesTelegramCurl($method, $params, $timeout, $config);
     $body = curl_exec($ch);
@@ -255,6 +259,7 @@ function messagesTelegramUnlink($user_id)
 {
     messagesMiniAppForget(messagesTelegramUser($user_id));
     SQLExec("DELETE FROM messages_telegram_queue WHERE USER_ID=" . (int)$user_id);
+    SQLExec("DELETE FROM messages_telegram_map WHERE USER_ID=" . (int)$user_id); // the next connection may be through the other channel
     SQLExec("DELETE FROM messages_telegram WHERE USER_ID=" . (int)$user_id . " AND USER_ID>0");
 }
 
@@ -372,11 +377,8 @@ function messagesTelegramRead($user_id, $key, $max_id, $how)
 // Called by messagesSend() for every user recipient
 function messagesTelegramQueue($user_id, $history_id, $text = '')
 {
-    if (!messagesTelegramEnabled()) {
-        return;
-    }
     $row = messagesTelegramUser($user_id);
-    if (empty($row['CHAT_ID']) || (((int)$row['MODE'] == 0 || (int)$row['MODE'] == 3) && $history_id)) {
+    if (empty($row['CHAT_ID']) || !messagesTelegramServes($row) || (((int)$row['MODE'] == 0 || (int)$row['MODE'] == 3) && $history_id)) {
         return;
     }
     $delay = ($history_id && (int)$row['MODE'] == 2) ? max(1, (int)$row['DELAY']) * 60 : 0;
@@ -410,7 +412,7 @@ function messagesTelegramRoomsQueue()
         return;
     }
     $checked = time();
-    $users = SQLSelect("SELECT ID, USER_ID, CHAT_ID, MODE, SHOUT_ID FROM messages_telegram WHERE ROOMS=1");
+    $users = SQLSelect("SELECT ID, USER_ID, CHAT_ID, MODE, SHOUT_ID FROM messages_telegram WHERE ROOMS=1 AND " . messagesTelegramOnChannel());
     if (!count($users)) {
         return;
     }
@@ -435,14 +437,16 @@ function messagesTelegramRoomsQueue()
 // Send what is due. One worker at a time (cycle or MINUTELY)
 function messagesTelegramProcess($limit = 20)
 {
-    $lock = SQLSelectOne("SELECT GET_LOCK('app_messages_telegram', 0) AS OK");
+    $name = 'app_messages_telegram' . messagesTelegramChannel();
+    $lock = SQLSelectOne("SELECT GET_LOCK('$name', 0) AS OK");
     if (empty($lock['OK'])) {
         return;
     }
     static $pause = 0;
     messagesTelegramRoomsQueue();
     $stopped = array();
-    $rows = ($pause > time()) ? array() : SQLSelect("SELECT * FROM messages_telegram_queue WHERE RUN_AT<=" . time() . " ORDER BY ID LIMIT " . (int)$limit);
+    $rows = ($pause > time()) ? array() : SQLSelect("SELECT q.* FROM messages_telegram_queue q JOIN messages_telegram t ON t.USER_ID=q.USER_ID"
+        . " WHERE q.RUN_AT<=" . time() . " AND " . messagesTelegramOnChannel('t') . " ORDER BY q.ID LIMIT " . (int)$limit);
     foreach ($rows as $row) {
         $uid = (int)$row['USER_ID'];
         // keep the order: a failed message holds the next ones of the same user
@@ -480,11 +484,13 @@ function messagesTelegramProcess($limit = 20)
         SQLExec("UPDATE messages_telegram_queue SET TRIES=TRIES+1, RUN_AT=" . (time() + $wait) . " WHERE ID=" . (int)$row['ID']);
         $stopped[$uid] = true;
         if ($res['error_code'] == 0) {
-            messagesTelegramState($res['description']);
+            if (messagesTelegramChannel() == '') {
+                messagesTelegramState($res['description']);
+            }
             break; // no connection: the rest would wait for the timeout too
         }
     }
-    SQLSelectOne("SELECT RELEASE_LOCK('app_messages_telegram') AS OK");
+    SQLSelectOne("SELECT RELEASE_LOCK('$name') AS OK");
 }
 
 function messagesTelegramEscape($text)
@@ -566,7 +572,7 @@ function messagesTelegramDeliver($user, $item)
 // Someone reacted: show it on the copies of the message that other users have in Telegram
 function messagesTelegramReactionQueue($target, $who)
 {
-    if (!messagesTelegramEnabled()) {
+    if (!messagesTelegramServes()) {
         return;
     }
     foreach (SQLSelect("SELECT DISTINCT p.USER_ID FROM messages_telegram_map p JOIN messages_telegram t ON t.USER_ID=p.USER_ID"
@@ -578,7 +584,7 @@ function messagesTelegramReactionQueue($target, $who)
     }
 }
 
-// Messages $ids have just been read: the author who wrote from Telegram gets a reaction there
+// Messages $ids have just been read: the author who wrote to the bot gets a reaction there (an account has real read marks)
 function messagesTelegramSeen($ids)
 {
     if (!messagesTelegramEnabled() || !messagesReactionsReady() || !count($ids)) {
@@ -586,7 +592,8 @@ function messagesTelegramSeen($ids)
     }
     $ids = implode(',', array_map('intval', $ids));
     foreach (SQLSelect("SELECT DISTINCT m.SEND_ID, m.FROM_USER FROM messages_history m JOIN messages_telegram_map p ON p.TARGET=m.SEND_ID AND p.USER_ID=m.FROM_USER"
-        . " JOIN messages_telegram t ON t.USER_ID=m.FROM_USER WHERE m.ID IN ($ids) AND m.SEND_ID!='' AND m.FROM_USER>0 AND t.CHAT_ID!='' AND NOT (t.MODE=0 AND t.ERROR!='')") as $row) {
+        . " JOIN messages_telegram t ON t.USER_ID=m.FROM_USER WHERE m.ID IN ($ids) AND m.SEND_ID!='' AND m.FROM_USER>0 AND t.CHAT_ID!='' AND NOT (t.MODE=0 AND t.ERROR!='')"
+        . (messagesAccountReady() ? " AND t.CHANNEL=''" : '')) as $row) {
         // in a group the first reader is enough
         if (!SQLSelectOne("SELECT ID FROM messages_history WHERE SEND_ID='" . DBSafe($row['SEND_ID']) . "' AND READ_AT>0 AND ID NOT IN ($ids) LIMIT 1")) {
             messagesTelegramReactionAdd($row['FROM_USER'], $row['SEND_ID']);
@@ -610,7 +617,7 @@ function messagesTelegramDeliverReaction($user, $target)
     }
     $row = SQLSelectOne("SELECT EMOJI FROM messages_reactions WHERE TARGET='" . DBSafe($target) . "' AND WHO!='user:" . (int)$user['USER_ID'] . "' ORDER BY ADDED DESC, ID DESC LIMIT 1");
     $emoji = !empty($row['EMOJI']) ? json_decode($row['EMOJI'], true) : '';
-    if (!$emoji && SQLSelectOne("SELECT ID FROM messages_history WHERE SEND_ID='" . DBSafe($target) . "' AND FROM_USER=" . (int)$user['USER_ID'] . " AND READ_AT>0 LIMIT 1")) {
+    if (!$emoji && messagesTelegramChannel() == '' && SQLSelectOne("SELECT ID FROM messages_history WHERE SEND_ID='" . DBSafe($target) . "' AND FROM_USER=" . (int)$user['USER_ID'] . " AND READ_AT>0 LIMIT 1")) {
         $emoji = MESSAGES_TELEGRAM_SEEN;
     }
     $res = messagesTelegramCall('setMessageReaction', array('chat_id' => $user['CHAT_ID'], 'message_id' => (int)$map['TG_ID'],
@@ -746,7 +753,7 @@ function messagesTelegramMedia($user, $history_id, $key, $type, $path, $file_nam
             messagesTelegramMap($user, $res, $key, $history_id);
             return $res;
         }
-        if (filesize($local) > MESSAGES_TELEGRAM_MAX_OUT) {
+        if (filesize($local) > (messagesTelegramTransport() ? MESSAGES_ACCOUNT_MAX_OUT : MESSAGES_TELEGRAM_MAX_OUT)) {
             unset($params['caption']);
             $params['text'] = $caption . "\n" . messagesTelegramEscape(messagesLang('MESSAGES_TG_TOO_BIG'));
             $res = messagesTelegramCall('sendMessage', $params);
@@ -825,7 +832,7 @@ function messagesTelegramUpdate($update)
         messagesTelegramStart($chat_id, isset($m[1]) ? $m[1] : '', $message);
         return;
     }
-    $user = SQLSelectOne("SELECT m.* FROM messages_telegram m JOIN users u ON u.ID=m.USER_ID WHERE m.CHAT_ID='" . DBSafe($chat_id) . "'");
+    $user = SQLSelectOne("SELECT m.* FROM messages_telegram m JOIN users u ON u.ID=m.USER_ID WHERE m.CHAT_ID='" . DBSafe($chat_id) . "' AND " . messagesTelegramOnChannel('m'));
     if (empty($user['ID'])) {
         return;
     }
@@ -835,6 +842,24 @@ function messagesTelegramUpdate($update)
         return;
     }
     $chats = messagesUserChats($user['USER_ID']);
+    if (preg_match('#^/chat\s+(.+)$#us', $text, $m)) {
+        // number in the list or the title
+        $keys = array_keys($chats);
+        $found = (ctype_digit($m[1]) && isset($keys[(int)$m[1] - 1])) ? $keys[(int)$m[1] - 1] : '';
+        foreach ($chats as $k => $chat) {
+            if ($found == '' && mb_strtolower($chat['title'], 'UTF-8') == mb_strtolower(trim($m[1]), 'UTF-8')) {
+                $found = $k;
+            }
+        }
+        if ($found == '') {
+            messagesTelegramFail($message, 'MESSAGES_TG_CHAT_UNKNOWN');
+            return;
+        }
+        SQLExec("UPDATE messages_telegram SET CURRENT_CHAT='" . DBSafe($found) . "' WHERE ID=" . (int)$user['ID']);
+        messagesTelegramCall('sendMessage', array('chat_id' => $chat_id, 'text' => str_replace('%s', $chats[$found]['title'],
+            messagesLang(($found == 'house') ? 'MESSAGES_TG_NOW_HOUSE' : 'MESSAGES_TG_NOW'))));
+        return;
+    }
     if ($text == '/chat' || $text == '/help') {
         messagesTelegramMenu($user, $chats, $text == '/help');
         return;
@@ -924,7 +949,7 @@ function messagesTelegramReaction($reaction)
     if (empty($reaction['chat']['id']) || !isset($reaction['chat']['type']) || $reaction['chat']['type'] != 'private' || empty($reaction['message_id'])) {
         return;
     }
-    $user = SQLSelectOne("SELECT m.* FROM messages_telegram m JOIN users u ON u.ID=m.USER_ID WHERE m.CHAT_ID='" . DBSafe((string)$reaction['chat']['id']) . "'");
+    $user = SQLSelectOne("SELECT m.* FROM messages_telegram m JOIN users u ON u.ID=m.USER_ID WHERE m.CHAT_ID='" . DBSafe((string)$reaction['chat']['id']) . "' AND " . messagesTelegramOnChannel('m'));
     if (empty($user['ID']) || !messagesReactionsReady()) {
         return;
     }
@@ -963,8 +988,8 @@ function messagesTelegramFail($message, $lang)
 function messagesTelegramStart($chat_id, $code, $message)
 {
     if ($code == '') {
-        $row = SQLSelectOne("SELECT ID FROM messages_telegram WHERE CHAT_ID='" . DBSafe($chat_id) . "'");
-        messagesTelegramCall('sendMessage', array('chat_id' => $chat_id, 'text' => messagesLang(!empty($row['ID']) ? 'MESSAGES_TG_HELP' : 'MESSAGES_TG_NOT_LINKED')));
+        $row = SQLSelectOne("SELECT ID FROM messages_telegram WHERE CHAT_ID='" . DBSafe($chat_id) . "' AND " . messagesTelegramOnChannel());
+        messagesTelegramCall('sendMessage', array('chat_id' => $chat_id, 'text' => messagesLang(!empty($row['ID']) ? messagesTelegramHelp() : 'MESSAGES_TG_NOT_LINKED')));
         return;
     }
     $row = SQLSelectOne("SELECT m.*, u.NAME AS USER_NAME, u.USERNAME FROM messages_telegram m JOIN users u ON u.ID=m.USER_ID"
@@ -972,6 +997,16 @@ function messagesTelegramStart($chat_id, $code, $message)
     if (empty($row['ID'])) {
         messagesTelegramCall('sendMessage', array('chat_id' => $chat_id, 'text' => messagesLang('MESSAGES_TG_BAD_CODE')));
         return;
+    }
+    if (messagesAccountReady() && $row['CHAT_ID'] != '' && ($row['CHANNEL'] != messagesTelegramChannel() || $row['CHAT_ID'] != $chat_id)) {
+        // message numbers are different there
+        SQLExec("DELETE FROM messages_telegram_map WHERE USER_ID=" . (int)$row['USER_ID']);
+        if ($row['CHANNEL'] == '' && messagesTelegramTransport() && messagesTelegramEnabled()) {
+            $transport = messagesTelegramTransport();
+            messagesTelegramTransport(false);
+            messagesMiniAppForget($row);
+            messagesTelegramTransport($transport);
+        }
     }
     // one Telegram account - one user
     SQLExec("DELETE FROM messages_telegram WHERE CHAT_ID='" . DBSafe($chat_id) . "' AND ID!=" . (int)$row['ID']);
@@ -983,20 +1018,38 @@ function messagesTelegramStart($chat_id, $code, $message)
     }
     $name = json_encode(mb_substr($name, 0, 60, 'UTF-8'));
     SQLExec("UPDATE messages_telegram SET CHAT_ID='" . DBSafe($chat_id) . "', NAME='" . DBSafe($name) . "', CODE='', CODE_EXPIRES=0, ERROR='', CURRENT_CHAT='',"
-        . " MODE=IF(MODE=0, 1, MODE), LINKED=" . time() . " WHERE ID=" . (int)$row['ID']);
+        . " MODE=IF(MODE=0, 1, MODE), LINKED=" . time() . (messagesAccountReady() ? ", CHANNEL='" . messagesTelegramChannel() . "'" : '') . " WHERE ID=" . (int)$row['ID']);
+    if (messagesTelegramChannel() != '') {
+        SQLExec("UPDATE messages_telegram SET MODE=1 WHERE MODE=3 AND ID=" . (int)$row['ID']); // the notice has a button
+    }
     if (messagesMiniAppReady()) {
         SQLExec("UPDATE messages_telegram SET MENU='', SUMMARY_ID=0, SUMMARY='', SUMMARY_LAST=(SELECT IFNULL(MAX(ID), 0) FROM messages_history) WHERE ID=" . (int)$row['ID']);
     }
     $title = ($row['USER_NAME'] != '') ? $row['USER_NAME'] : $row['USERNAME'];
     DebMes('Telegram: linked to user:' . (int)$row['USER_ID'], 'app_messages');
     messagesTelegramCall('sendMessage', array('chat_id' => $chat_id,
-        'text' => str_replace('%s', $title, messagesLang('MESSAGES_TG_LINKED')) . "\n\n" . messagesLang('MESSAGES_TG_HELP')));
+        'text' => str_replace('%s', $title, messagesLang('MESSAGES_TG_LINKED')) . "\n\n" . messagesLang(messagesTelegramHelp())));
+}
+
+function messagesTelegramHelp()
+{
+    return messagesTelegramTransport() ? 'MESSAGES_TG_HELP_ACCOUNT' : 'MESSAGES_TG_HELP';
 }
 
 // Choice of the chat for messages without a reply
 function messagesTelegramMenu($user, $chats, $help = false, $edit_id = 0)
 {
     $current = isset($chats[$user['CURRENT_CHAT']]) ? $user['CURRENT_CHAT'] : 'house';
+    if (messagesTelegramTransport()) {
+        // an account has no buttons
+        $lines = array(messagesLang('MESSAGES_TG_CHOOSE'));
+        $n = 0;
+        foreach (array_slice($chats, 0, 90, true) as $key => $chat) {
+            $lines[] = (++$n) . '. ' . mb_substr($chat['title'], 0, 40, 'UTF-8') . ($key == $current ? ' ✓' : '');
+        }
+        messagesTelegramCall('sendMessage', array('chat_id' => $user['CHAT_ID'], 'text' => ($help ? messagesLang(messagesTelegramHelp()) . "\n\n" : '') . implode("\n", $lines)));
+        return;
+    }
     $buttons = array();
     foreach (array_slice($chats, 0, 90, true) as $key => $chat) {
         $buttons[] = array('text' => ($key == $current ? '✓ ' : '') . mb_substr($chat['title'], 0, 40, 'UTF-8'), 'callback_data' => 'c:' . $key);
@@ -1013,7 +1066,7 @@ function messagesTelegramMenu($user, $chats, $help = false, $edit_id = 0)
 function messagesTelegramCallback($query)
 {
     $chat_id = isset($query['from']['id']) ? (string)$query['from']['id'] : '';
-    $user = ($chat_id != '') ? SQLSelectOne("SELECT m.* FROM messages_telegram m JOIN users u ON u.ID=m.USER_ID WHERE m.CHAT_ID='" . DBSafe($chat_id) . "'") : array();
+    $user = ($chat_id != '') ? SQLSelectOne("SELECT m.* FROM messages_telegram m JOIN users u ON u.ID=m.USER_ID WHERE m.CHAT_ID='" . DBSafe($chat_id) . "' AND " . messagesTelegramOnChannel('m')) : array();
     $data = isset($query['data']) ? (string)$query['data'] : '';
     $message_id = isset($query['message']['message_id']) ? (int)$query['message']['message_id'] : 0;
     if (!empty($user['ID']) && preg_match('/^r:(\d+)$/', $data, $m)) {
@@ -1077,11 +1130,12 @@ function messagesTelegramDownload($message, &$error)
         $error = 'MESSAGES_TG_FILE_TYPE';
         return array();
     }
-    if (isset($item['file_size']) && $item['file_size'] > MESSAGES_TELEGRAM_MAX_IN) {
-        $error = 'MESSAGES_TG_FILE_BIG';
+    $max = messagesTelegramTransport() ? MESSAGES_ACCOUNT_MAX_IN : MESSAGES_TELEGRAM_MAX_IN;
+    if (isset($item['file_size']) && $item['file_size'] > $max) {
+        $error = messagesTelegramTransport() ? 'MESSAGES_TG_FILE_BIG_ACCOUNT' : 'MESSAGES_TG_FILE_BIG';
         return array();
     }
-    $path = messagesTelegramFetch($item['file_id'], 'cms/cached/terminals/' . md5(uniqid('', true) . mt_rand()), $ext, MESSAGES_TELEGRAM_MAX_IN, $error);
+    $path = messagesTelegramFetch($item['file_id'], 'cms/cached/terminals/' . md5(uniqid('', true) . mt_rand()), $ext, $max, $error);
     if ($path != '' && $kind == 'image' && !@getimagesize(ROOT . $path)) {
         @unlink(ROOT . $path);
         $path = '';
@@ -1121,6 +1175,14 @@ function messagesTelegramFetch($file_id, $base, $ext, $max, &$error)
         @mkdir(ROOT . dirname($base), 0777, true);
     }
     $path = $base . '.' . $ext;
+    if (messagesTelegramTransport()) {
+        if (messagesTelegramTransport()->messagesDownload($file_id, ROOT . $path) && @filesize(ROOT . $path)) {
+            return $path;
+        }
+        @unlink(ROOT . $path);
+        $error = 'download';
+        return '';
+    }
     $f = @fopen(ROOT . $path, 'wb');
     if (!$f) {
         $error = 'write';

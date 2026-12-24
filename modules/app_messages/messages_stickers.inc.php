@@ -86,9 +86,11 @@ function messagesStickerSave($sticker, $set_id, $pos = 0)
     $row['SET_ID'] = (int)$set_id;
     $row['POS'] = (int)$pos;
     $row['UNIQUE_ID'] = $sticker['file_unique_id'];
-    $row['FILE_ID'] = $sticker['file_id'];
-    $row['PICTURE_ID'] = $still ? $thumb : $sticker['file_id'];
-    $row['SET_NAME'] = isset($sticker['set_name']) ? (string)$sticker['set_name'] : '';
+    if (!messagesTelegramTransport()) {
+        $row['FILE_ID'] = $sticker['file_id'];
+        $row['PICTURE_ID'] = $still ? $thumb : $sticker['file_id'];
+        $row['SET_NAME'] = isset($sticker['set_name']) ? (string)$sticker['set_name'] : '';
+    }
     $row['EMOJI'] = json_encode(isset($sticker['emoji']) ? (string)$sticker['emoji'] : '');
     if (!empty($row['FILE']) && !is_file(ROOT . $row['FILE'])) {
         $row['FILE'] = '';
@@ -157,6 +159,10 @@ function messagesStickerReceived($sticker)
 {
     $id = messagesStickersReady() ? messagesStickerSave($sticker, 0) : 0;
     $row = $id ? SQLSelectOne("SELECT * FROM messages_stickers WHERE ID=$id") : array();
+    if (!empty($row['ID']) && messagesTelegramTransport()) {
+        // identifiers of an account are of no use to the bot: they are not stored
+        $row['PICTURE_ID'] = isset($sticker['thumbnail']['file_id']) ? $sticker['thumbnail']['file_id'] : $sticker['file_id'];
+    }
     if (empty($row['ID']) || !messagesStickerDownload($row)) {
         return array();
     }
