@@ -600,6 +600,10 @@ function messagesTelegramDeliver($user, $item)
     }
     $text = json_decode((string)$row['MESSAGE'], true);
     $text = is_string($text) ? $text : '';
+    $music = messagesMusicDecode(isset($row['MUSIC']) ? $row['MUSIC'] : '');
+    if (!empty($music)) {
+        $text = trim('🎵 ' . messagesMusicTitle($music) . "\n" . messagesMusicPage($music) . "\n" . $text);
+    }
     $button = array('inline_keyboard' => array(array(array('text' => '✓ ' . messagesLang('MESSAGES_TG_READ'), 'callback_data' => 'r:' . (int)$row['ID']))));
 
     if (messagesIsSticker($row['IMAGE'])) {

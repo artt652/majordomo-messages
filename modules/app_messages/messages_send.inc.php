@@ -25,6 +25,8 @@
  *       'stream' => 'door',                     // камера: имя потока go2rtc (модуль go2rtc) — устройства
  *                                               // показывают поток, в переписку — снимок; без видео — снимок с текстом
  *       'stream_duration' => 60,                // сколько секунд показывать поток (по умолчанию 60)
+ *       'music' => '12345',                     // трек Яндекс Музыки (модуль yamusic): ID или array('owner', 'playlist', 'song'),
+ *                                               // без song — плейлист; на странице — карточка с плеером, на устройство — название
  *       'snapshot' => false,                    // без снимка потока (по умолчанию — снимок в сообщение)
  *       'history' => false,                     // только на устройства, без записи в переписку
  *       'link' => 'id',                         // временный доступ к камере (messagesCamLinkCreate): на странице —
@@ -160,6 +162,14 @@ function messagesSend($to, $message, $options = array())
         DebMes('messagesSend: go2rtc stream not found: ' . $stream, 'app_messages');
         $stream = '';
     }
+    // music: an item of another message (forwarding) or what to look for in yamusic
+    $music = array();
+    if (!empty($options['music']) && messagesMusicReady()) {
+        $music = (is_array($options['music']) && !empty($options['music']['type'])) ? $options['music'] : messagesMusicFind($options['music']);
+        if (empty($music)) {
+            DebMes('messagesSend: music not found: ' . json_encode($options['music']), 'app_messages');
+        }
+    }
     $stream_duration = !empty($options['stream_duration']) ? (int)$options['stream_duration'] : 60;
     $link = (isset($options['link']) && preg_match('/^[0-9a-f]{32}$/', (string)$options['link'])) ? (string)$options['link'] : '';
     if ($stream != '' && $image == '' && (!isset($options['snapshot']) || $options['snapshot'])) {
@@ -167,7 +177,7 @@ function messagesSend($to, $message, $options = array())
     }
     // history => false — только на устройства, в переписку не пишется
     $history = !isset($options['history']) || $options['history'];
-    if ($message == '' && $image == '' && $sound == '' && $file == '' && $video == '' && $stream == '') {
+    if ($message == '' && $image == '' && $sound == '' && $file == '' && $video == '' && $stream == '' && empty($music)) {
         return 0;
     }
     // отправитель: название терминала, если это терминал, иначе как есть
@@ -257,6 +267,9 @@ function messagesSend($to, $message, $options = array())
                 'ADDED' => time(), 'CHAT' => $chat, 'SEND_ID' => $send_id, 'STREAM' => $stream, 'LINK' => $link, 'FROM_NOTE' => $from_note,
             );
             $rec += $forwarded_from;
+            if (!empty($music)) {
+                $rec['MUSIC'] = json_encode($music);
+            }
             $rec['ID'] = SQLInsert('messages_history', $rec);
             messagesTelegramQueue($user['ID'], $rec['ID']);
             $recipients[] = 'user:' . (int)$user['ID'];
@@ -291,6 +304,9 @@ function messagesSend($to, $message, $options = array())
             'FROM_NOTE' => $from_note,
         );
         $rec += $forwarded_from;
+        if (!empty($music)) {
+            $rec['MUSIC'] = json_encode($music);
+        }
         $rec['ID'] = $history ? SQLInsert('messages_history', $rec) : 0;
         $message_id = (int)$rec['ID'];
         $recipients[] = $terminal_rec['NAME'];
@@ -310,7 +326,8 @@ function messagesSend($to, $message, $options = array())
         $where = (PHP_SAPI != 'cli' && !empty($_SERVER['REMOTE_ADDR'])) ? 'IP ' . $_SERVER['REMOTE_ADDR'] : 'script';
         DebMes('messagesSend ' . substr($send_id, 0, 8) . " from $who ($where) to " . implode(', ', $recipients) . ': '
             . messagesLogSafe($message) . ($image != '' ? " (image: $image)" : '') . ($sound != '' ? " (sound: $sound)" : '')
-            . ($video != '' ? " (video: $video)" : '') . ($file != '' ? " (file: $file)" : '') . ($stream != '' ? " (camera: $stream)" : ''), 'app_messages');
+            . ($video != '' ? " (video: $video)" : '') . ($file != '' ? " (file: $file)" : '') . ($stream != '' ? " (camera: $stream)" : '')
+            . (!empty($music) ? ' (music: ' . messagesLogSafe(messagesMusicTitle($music)) . ')' : ''), 'app_messages');
         messagesNotify(!empty($from_user['ID']) ? 'user:' . (int)$from_user['ID'] : $from_name, $recipients);
     }
     // after_record — страница «Сообщения» отвечает браузеру здесь, до доставки (messages_page.inc.php)
@@ -375,8 +392,8 @@ function messagesSend($to, $message, $options = array())
         }
         // только файл или видео, которое устройство не покажет: на устройство — текст без озвучки
         // («Файл: имя», «Видео»), сам файл — на странице «Сообщения»
-        if ($speaks && $message == '' && $image == '' && $sound == '' && ($file != '' || ($video != '' && !$video_shown))) {
-            $label = ($file != '') ? messagesLang('MESSAGES_FILE') . ': ' . $file_name : messagesLang('MESSAGES_VIDEO');
+        if ($speaks && $message == '' && $image == '' && $sound == '' && ($file != '' || !empty($music) || ($video != '' && !$video_shown))) {
+            $label = !empty($music) ? '♪ ' . messagesMusicTitle($music) : (($file != '') ? messagesLang('MESSAGES_FILE') . ': ' . $file_name : messagesLang('MESSAGES_VIDEO'));
             messagesTerminalSay($terminal_rec, $label, $level, '', $sender_title, $message_id, true);
         }
         if ($speaks && ($message != '' || $device_image != '')) {

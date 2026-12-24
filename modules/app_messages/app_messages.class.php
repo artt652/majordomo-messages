@@ -14,6 +14,7 @@ include_once(DIR_MODULES . 'app_messages/messages_terminals.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_send.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_auth.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_cameras.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_music.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_telegram.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reactions.inc.php');
@@ -114,7 +115,7 @@ class app_messages extends module
     function admin(&$out)
     {
         $this->getConfig();
-        if (!messagesForwardedReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
+        if (!messagesForwardedReady() || !messagesMusicReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
             $this->dbInstall(''); // files were updated without reinstalling the module
             if (messagesTelegramEnabled()) {
                 setGlobal('cycle_app_messagesControl', 'restart');
@@ -131,6 +132,9 @@ class app_messages extends module
             $this->config['MESSAGES_HISTORY_DAYS'] = (string)max(0, min(3650, (int)gr('history_days')));
             if (gr('cam_link_minutes') !== '') {
                 $this->config['MESSAGES_CAM_LINK_MINUTES'] = (string)max(1, min(1440, (int)gr('cam_link_minutes')));
+            }
+            if (isset($_REQUEST['music_access'])) {
+                $this->config['MESSAGES_MUSIC_ACCESS'] = messagesMusicAccess(array('MESSAGES_MUSIC_ACCESS' => gr('music_access')));
             }
             $this->saveConfig();
             $out['SAVED'] = 1;
@@ -153,6 +157,8 @@ class app_messages extends module
         $out['WS_EXTERNAL'] = $h(isset($this->config['MESSAGES_WS_EXTERNAL']) ? $this->config['MESSAGES_WS_EXTERNAL'] : '');
         $out['HISTORY_DAYS'] = messagesHistoryDays($this->config);
         $out['CAM_LINK_MINUTES'] = messagesCamLinkMinutes($this->config);
+        $out['MUSIC_ENABLED'] = messagesMusicEnabled() ? 1 : 0;
+        $out['MUSIC_ACCESS'] = messagesMusicAccess($this->config);
         // unread counters: object names for scenes and scripts
         messagesUnreadUpdate();
         $out['UNREAD'] = array();
@@ -644,6 +650,7 @@ class app_messages extends module
  messages_history: SEND_ID varchar(32) NOT NULL DEFAULT ''
  messages_history: STREAM varchar(100) NOT NULL DEFAULT ''
  messages_history: LINK varchar(32) NOT NULL DEFAULT ''
+ messages_history: MUSIC text
  messages_history: DELIVERED int(10) NOT NULL DEFAULT '0'
  messages_history: READ_AT int(10) NOT NULL DEFAULT '0'
  messages_history: FROM_ID int(10) NOT NULL DEFAULT '0'
