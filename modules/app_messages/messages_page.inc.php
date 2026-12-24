@@ -502,6 +502,16 @@ if (count($view_cameras)) {
     $chats[] = array('key' => 'cameras', 'type' => 'cameras', 'title' => messagesLang('MESSAGES_CAMERAS'), 'members' => array(),
         'readonly' => 1, 'cameras' => $cameras, 'webtorrent' => $go2rtc_cfg['webtorrent'] ? 1 : 0, 'frame_base' => $frame_base);
 }
+// "Music" (the yamusic module): playlists, listening on the page, playing on terminals, sending to a chat
+$this->getConfig();
+$music_on = $can_write && messagesMusicAllowed($this->config, $user_id, $cam_admin);
+if ($music_on) {
+    $chats[] = array('key' => 'music', 'type' => 'music', 'title' => messagesLang('MESSAGES_MUSIC'), 'members' => array(),
+        'readonly' => 1,
+        'terminals' => array_values(array_filter(messagesMusicTerminals(), function ($t) use ($all_terminals) {
+            return isset($all_terminals[$t['name']]);
+        })));
+}
 // rooms: the terminals of the room and all users
 $rooms = SQLSelect("SELECT ID, TITLE FROM locations ORDER BY PRIORITY DESC, TITLE");
 foreach ($rooms as $room) {
@@ -763,7 +773,7 @@ $send_to_shouts = function ($chat, $text, $image = '') use ($user_id, $me, $me_n
 $send_to_terminals = function ($chat, $to, $text, $media, $voice, $forwarded = '', $after_record = null) use ($me_name, $user_id, $from_note) {
     $media = array_merge(array('image' => '', 'sound' => '', 'file' => '', 'file_name' => '', 'video' => '',
         'sound_duration' => 0, 'video_duration' => 0), (array)$media);
-    if (($me_name == '' && !$user_id) || !count($to) || ($text == '' && $media['image'] == '' && $media['sound'] == '' && $media['file'] == '' && $media['video'] == '')) {
+    if (($me_name == '' && !$user_id) || !count($to) || ($text == '' && $media['image'] == '' && $media['sound'] == '' && $media['file'] == '' && $media['video'] == '' && empty($media['music']))) {
         return 0;
     }
     $options = array(
@@ -779,6 +789,7 @@ $send_to_terminals = function ($chat, $to, $text, $media, $voice, $forwarded = '
         'forwarded' => is_array($forwarded) ? $forwarded['name'] : $forwarded,
         'forwarded_from' => is_array($forwarded) ? $forwarded['from'] : '',
         'link' => isset($media['link']) ? (string)$media['link'] : '',
+        'music' => isset($media['music']) ? $media['music'] : array(),
     );
     // вошедший на сайт пишет от своего имени (на устройстве — его имя в заголовке)
     if ($user_id) {
@@ -797,6 +808,89 @@ $send_to_terminals = function ($chat, $to, $text, $media, $voice, $forwarded = '
     }
     return messagesSend($to, $text, $options);
 };
+
+// Music. The "Music" chat is for those who have access; music of a message - for everyone who sees the message (msg=ID)
+if (in_array(gr('mode'), array('music', 'music_tracks', 'music_stream', 'music_play', 'music_stop', 'music_send'), true)) {
+    $item = array('type' => 'track', 'owner' => messagesMusicId((string)gr('owner')), 'playlist' => messagesMusicId((string)gr('playlist')),
+        'song' => messagesMusicId((string)gr('song')), 'title' => '', 'artists' => '');
+    if ($item['song'] == '') {
+        $item['type'] = 'playlist';
+    }
+    $shared = array();
+    if (gr('msg', 'int') && $can_write && messagesMusicReady()) {
+        $row = SQLSelectOne("SELECT MUSIC FROM messages_history WHERE ID=" . gr('msg', 'int') . " AND $mine_sql");
+        $shared = !empty($row['MUSIC']) ? messagesMusicDecode($row['MUSIC']) : array();
+        // the track itself or a track of the playlist that was sent
+        $same = !empty($shared) && $shared['owner'] === $item['owner'] && $shared['playlist'] === $item['playlist']
+            && ($shared['type'] == 'playlist' || $shared['song'] === $item['song']);
+        if ($same && $shared['type'] == 'playlist' && $item['song'] != '') {
+            $same = (bool)SQLSelectOne("SELECT ID FROM yamusic_music WHERE OWNER='" . DBSafe($item['owner']) . "' AND PLAYLISTID='" . DBSafe($item['playlist'])
+                . "' AND SONGID='" . DBSafe($item['song']) . "' LIMIT 1");
+        } elseif ($same) {
+            $item = $shared;
+        }
+        if (!$same) {
+            $shared = array();
+        }
+    }
+    if (!$music_on && !(messagesMusicEnabled() && !empty($shared) && in_array(gr('mode'), array('music_tracks', 'music_stream'), true))) {
+        if (gr('mode') == 'music_stream') {
+            $finish_session();
+            http_response_code(403);
+            exit;
+        }
+        $json_out(array('error' => 'no_access'));
+    }
+    if (gr('mode') == 'music') {
+        $json_out(array('playlists' => messagesMusicPlaylists()));
+    }
+    if (gr('mode') == 'music_tracks') {
+        $search = !empty($shared) ? '' : mb_substr((string)gr('q'), 0, 100, 'UTF-8');
+        if ($item['playlist'] == '' && trim($search) == '') {
+            $json_out(array('total' => 0, 'tracks' => array()));
+        }
+        $json_out(messagesMusicTracks($item['owner'], $item['playlist'], $search, max(0, gr('offset', 'int'))));
+    }
+    if (gr('mode') == 'music_stream') {
+        $link = messagesMusicLink($item);
+        $finish_session();
+        header('Cache-Control: no-store');
+        if ($link == '') {
+            http_response_code(404);
+        } else {
+            header('Referrer-Policy: no-referrer');
+            header('Location: ' . $link, true, 302);
+        }
+        exit;
+    }
+    if (gr('mode') == 'music_send') {
+        $chat = $find_chat((string)gr('chat'));
+        $item = messagesMusicFind($item);
+        if (empty($item) || empty($chat['key']) || !empty($chat['readonly']) || !empty($chat['text_only'])) {
+            $json_out(array('sent' => 0, 'error' => 'not_found'));
+        }
+        $sent = $send_to_terminals($chat, array_values(array_diff($chat['members'], array($me_name, $me_user_key))), '', array('music' => $item), false, '',
+            $answer_after_record(array('chat' => $chat['key'])));
+        if ($responded) {
+            exit;
+        }
+        $json_out(array('sent' => $sent, 'error' => $sent ? '' : 'not_sent', 'chat' => $chat['key']));
+    }
+    $terminal = (string)gr('terminal');
+    if (!isset($all_terminals[$terminal])) {
+        $json_out(array('ok' => 0, 'error' => 'terminal'));
+    }
+    if (gr('mode') == 'music_stop') {
+        $rec = messagesTerminal($terminal);
+        if (empty($rec['ID']) || !(int)$rec['CANPLAY']) {
+            $json_out(array('ok' => 0, 'error' => 'terminal'));
+        }
+        stopMedia($rec['NAME']);
+        $json_out(array('ok' => 1));
+    }
+    $error = messagesMusicPlay($terminal, !empty($shared) ? $item : messagesMusicFind($item));
+    $json_out(array('ok' => $error == '' ? 1 : 0, 'error' => $error));
+}
 
 // Камеры. Снимок для страницы (через сервер: браузеру не нужен доступ к go2rtc и его пароль)
 if (gr('mode') == 'cam_frame') {
@@ -1086,7 +1180,7 @@ if (gr('mode') == 'forward' && $can_write) {
             }
             $src = array('text' => is_string($text) ? $text : '', 'from' => $from, 'from_id' => $from_id, 'media' => array('image' => $row['IMAGE'], 'sound' => $row['SOUND'],
                 'file' => isset($row['FILE']) ? $row['FILE'] : '', 'file_name' => isset($row['FILE_NAME']) ? $row['FILE_NAME'] : '',
-                'video' => isset($row['VIDEO']) ? $row['VIDEO'] : ''));
+                'video' => isset($row['VIDEO']) ? $row['VIDEO'] : '', 'music' => messagesMusicDecode(isset($row['MUSIC']) ? $row['MUSIC'] : '')));
         }
     }
     $sent = 0;
@@ -1318,6 +1412,7 @@ $build_messages = function ($rows, $limit) use ($author_key, $me_id, $user_id, $
             // камера go2rtc, показанная этим сообщением (снимок — в image)
             'stream' => isset($row['STREAM']) ? (string)$row['STREAM'] : '',
             'link' => $link_card(isset($row['LINK']) ? (string)$row['LINK'] : ''),
+            'music' => messagesMusicDecode(isset($row['MUSIC']) ? $row['MUSIC'] : ''),
             'kind' => 'msg',
             'read' => ($incoming && !empty($row['READ_AT'])) ? 1 : 0,
         );

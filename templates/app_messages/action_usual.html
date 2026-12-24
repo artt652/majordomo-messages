@@ -256,6 +256,37 @@
 	/* длинная серия свёрнута: на последней показанной клетке — сколько ещё фото */
 	.tg-album-more { position: absolute; inset: 0; background: rgba(0,0,0,.5); color: #fff; font-size: 24px; font-weight: 600;
 		display: flex; align-items: center; justify-content: center; pointer-events: none; }
+	/* "Music": playlists, tracks, the player bar, a track in a message */
+	.tg-list.tg-music-open { padding: 0; gap: 0; background: var(--tg-panel); }
+	.tg-mus { display: flex; flex-direction: column; }
+	.tg-mus-top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--tg-panel); border-bottom: 1px solid var(--tg-border); }
+	.tg-mus-top input { flex: 1; min-width: 0; border: 0; outline: none; border-radius: 20px; padding: 8px 14px; background: var(--tg-input); color: var(--tg-text); font-size: 14px; }
+	.tg-mus-top .tg-title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.tg-mus-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; cursor: pointer; }
+	.tg-mus-row:hover { background: var(--tg-hover); }
+	.tg-mus-text { flex: 1; min-width: 0; }
+	.tg-mus-text div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.tg-mus-row.tg-mus-now .tg-mus-text div:first-child { color: var(--tg-accent); font-weight: 600; }
+	.tg-mus-time { flex: none; font-size: 12px; color: var(--tg-muted); font-variant-numeric: tabular-nums; }
+	.tg-mus-cover { position: relative; flex: none; width: 46px; height: 46px; border-radius: 8px; background: var(--tg-accent) center / cover no-repeat; color: #fff;
+		border: 0; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+	button.tg-mus-cover { cursor: pointer; }
+	.tg-mus-cover svg { position: relative; filter: drop-shadow(0 0 3px rgba(0,0,0,.75)); }
+	button.tg-mus-cover::before { content: ""; position: absolute; inset: 0; border-radius: 8px; background: rgba(0,0,0,.28); }
+	.tg-mus-row .tg-icon { color: var(--tg-muted); }
+	.tg-mus-card { display: flex; align-items: center; gap: 10px; width: 280px; max-width: 100%; margin: 2px 0 4px; white-space: normal; }
+	.tg-mus-card .tg-mus-cover { width: 52px; height: 52px; }
+	.tg-mus-card .tg-mus-text div:first-child { font-weight: 600; }
+	.tg-mus-sub { font-size: 13px; color: var(--tg-muted); }
+	.tg-mus-card button.tg-mus-dev { flex: none; border: 0; background: none; color: var(--tg-accent); padding: 6px; cursor: pointer; }
+	.tg-player { flex: none; position: relative; z-index: 4; display: flex; align-items: center; gap: 6px; padding: 5px 8px 7px; background: var(--tg-panel); border-bottom: 1px solid var(--tg-border); }
+	.tg-player .tg-mus-cover { width: 36px; height: 36px; border-radius: 6px; }
+	.tg-player .tg-mus-text { font-size: 14px; line-height: 1.25; }
+	.tg-player .tg-icon { padding: 6px; }
+	.tg-player.tg-wait .tg-mus-text { opacity: .55; }
+	.tg-player-line { position: absolute; left: 0; right: 0; bottom: -5px; height: 12px; cursor: pointer; touch-action: none; }
+	.tg-player-line::before, .tg-player-line span { content: ""; position: absolute; left: 0; top: 4px; height: 3px; background: rgba(127,127,127,.3); width: 100%; }
+	.tg-player-line span { width: 0; background: var(--tg-accent); }
 	/* «Камеры»: сетка снимков потоков go2rtc (обновляются раз в несколько секунд), нажатие — просмотр */
 	.tg-cams { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; padding: 4px 2px; }
 	@media (max-width: 520px) { .tg-cams { grid-template-columns: 1fr 1fr; gap: 6px; } }
@@ -604,6 +635,19 @@
 		</div>
 	</div>
 
+	<!-- music: play on a terminal -->
+	<div class="tg-modal" id="tm_music_modal">
+		<div class="tg-dialog">
+			<h3><#LANG_MESSAGES_MUSIC_ON#></h3>
+			<div class="tg-fwd-status" id="tm_music_status"></div>
+			<div class="tg-fwd-list" id="tm_music_terminals"></div>
+			<div class="tg-buttons">
+				<div class="tg-grow"></div>
+				<button type="button" class="tg-btn" id="tm_music_close"><#LANG_MESSAGES_MUSIC_DONE#></button>
+			</div>
+		</div>
+	</div>
+
 	<!-- переслать сообщение: выбор чата -->
 	<div class="tg-modal" id="tm_fwd_modal">
 		<div class="tg-dialog">
@@ -719,6 +763,7 @@
 		sendError: '<#LANG_MESSAGES_SEND_ERROR#>', file: '<#LANG_MESSAGES_FILE#>', gone: '<#LANG_MESSAGES_FILE_GONE#>', video: '<#LANG_MESSAGES_VIDEO#>', send: '<#LANG_MESSAGES_SEND#>',
 		record: '<#LANG_MESSAGES_RECORD_VOICE#>', tooBig: '<#LANG_MESSAGES_FILE_TOO_BIG#>', badType: '<#LANG_MESSAGES_FILE_TYPE#>',
 		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', react: '<#LANG_MESSAGES_REACT#>', sticker: '<#LANG_MESSAGES_STICKER#>', recent: '<#LANG_MESSAGES_EMOJI_RECENT#>', reactMore: '<#LANG_MESSAGES_REACT_MORE#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
+		musOn: '<#LANG_MESSAGES_MUSIC_ON#>', musSend: '<#LANG_MESSAGES_MUSIC_SEND#>', musPrev: '<#LANG_MESSAGES_MUSIC_PREV#>', musNext: '<#LANG_MESSAGES_MUSIC_NEXT#>', musClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>', musFailed: '<#LANG_MESSAGES_MUSIC_FAILED#>', musSearch: '<#LANG_MESSAGES_MUSIC_SEARCH#>', musEmpty: '<#LANG_MESSAGES_MUSIC_EMPTY#>', musNothing: '<#LANG_MESSAGES_MUSIC_NOTHING#>', musMore: '<#LANG_MESSAGES_MUSIC_MORE#>', musBack: '<#LANG_MESSAGES_MUSIC_BACK#>', musPlaylist: '<#LANG_MESSAGES_MUSIC_PLAYLIST#>', musTracks: '<#LANG_MESSAGES_MUSIC_TRACKS#>', musStop: '<#LANG_MESSAGES_MUSIC_STOP#>', musStopped: '<#LANG_MESSAGES_MUSIC_STOPPED#>', musStarted: '<#LANG_MESSAGES_MUSIC_STARTED#>', musGone: '<#LANG_MESSAGES_MUSIC_GONE#>', musSub: '<#LANG_MESSAGES_MUSIC_SUB#>',
 		cameras: '<#LANG_MESSAGES_CAMERAS#>', camerasSub: '<#LANG_MESSAGES_CAMERAS_SUB#>', camShow: '<#LANG_MESSAGES_CAM_SHOW#>',
 		camPhoto: '<#LANG_MESSAGES_CAM_PHOTO#>', camShare: '<#LANG_MESSAGES_CAM_SHARE#>', camShared: '<#LANG_MESSAGES_CAM_SHARED#>',
 		camUnshare: '<#LANG_MESSAGES_CAM_UNSHARE#>', camCopied: '<#LANG_MESSAGES_CAM_COPIED#>', camCopyLink: '<#LANG_MESSAGES_CAM_COPY_LINK#>',
@@ -936,7 +981,7 @@
 		document.body.removeChild(area);
 	}
 	function tmAvatar(el, chat) {
-		var icons = {everyone: '🌐', all: '📢', room: '🏠', group: '👥', house: '💬', shoutroom: '🗨️', system: '⚙️', cameras: '📹'};
+		var icons = {everyone: '🌐', all: '📢', room: '🏠', group: '👥', house: '💬', shoutroom: '🗨️', system: '⚙️', cameras: '📹', music: '🎵'};
 		var emoji = tmEmojiMap[chat.key] || '';
 		var photo = !emoji && tmUserAvatars[chat.key];
 		el.textContent = photo ? '' : (emoji || icons[chat.type] || (chat.title || '?').trim().charAt(0).toUpperCase());
@@ -1010,8 +1055,10 @@
 	function tmGoneText(m, kind) {
 		return {image: '📷 ', video: '🎬 ', sound: '🎤 ', file: '📄 '}[kind] + (kind == 'file' && m.file_name ? m.file_name + ' — ' : '') + tmText.gone;
 	}
+	// PHP gives an empty array for a message without music
+	function tmHasMusic(m) { return !!(m.music && m.music.type); }
 	function tmPreview(m, chat) {
-		var text = m.sticker ? (m.text + ' ' + tmText.sticker).trim() : m.text || (m.image ? '📷 ' + tmText.photo : (m.video ? '🎬 ' + tmText.video : (m.sound ? '🎤 ' + tmText.voice : (m.file ? '📄 ' + (m.file_name || tmText.file) : ((m.gone || []).length ? tmGoneText(m, m.gone[0]) : '')))));
+		var text = m.sticker ? (m.text + ' ' + tmText.sticker).trim() : m.text || (tmHasMusic(m) ? '🎵 ' + tmMusName(m.music) : '') || (m.image ? '📷 ' + tmText.photo : (m.video ? '🎬 ' + tmText.video : (m.sound ? '🎤 ' + tmText.voice : (m.file ? '📄 ' + (m.file_name || tmText.file) : ((m.gone || []).length ? tmGoneText(m, m.gone[0]) : '')))));
 		if (!m.incoming) return tmText.you + ': ' + text;
 		if (chat.type != 'term') return m.other_title + ': ' + text;
 		return text;
@@ -1171,6 +1218,7 @@
 		if (chat.type == 'house') return tmText.houseSub;
 		if (chat.type == 'shoutroom') return tmText.shoutroomSub;
 		if (chat.type == 'system') return tmText.systemSub;
+		if (chat.type == 'music') return tmText.musSub;
 		if (chat.type == 'cameras') return tmText.camerasSub + ': ' + (chat.cameras || []).length;
 		// участники — со своим терминалом (первым)
 		var me = tmMe();
@@ -1185,14 +1233,14 @@
 		tmCurrent = chat ? key : '';
 		tmApp.classList.toggle('tg-no-chat', !chat);
 		if (!chat || !keep) tmApp.classList.toggle('tg-open', !!chat);
-		if (!chat) { tmRenderChats(); return; }
+		if (!chat) { tmMusPlace(); tmRenderChats(); return; }
 		if (!keep) tmPushChat();
 		tmStore('chat_' + tmWho(), key);
 		document.getElementById('tm_chat_value').value = key;
 		tmAvatar(document.getElementById('tm_chat_avatar'), chat);
 		document.getElementById('tm_chat_title').textContent = chat.title;
 		var sub = tmMembersText(chat);
-		var plain = (chat.type == 'term' || chat.type == 'user' || chat.type == 'house' || chat.type == 'shoutroom' || chat.type == 'system' || chat.type == 'cameras' || chat.empty || !sub);
+		var plain = (chat.type == 'term' || chat.type == 'user' || chat.type == 'house' || chat.type == 'shoutroom' || chat.type == 'system' || chat.type == 'cameras' || chat.type == 'music' || chat.empty || !sub);
 		var subEl = document.getElementById('tm_chat_sub');
 		subEl.textContent = plain ? sub : tmText.members + ': ' + sub;
 		subEl.classList.remove('tg-online-text');
@@ -1204,14 +1252,14 @@
 		// общий чат MajorDoMo: только текст; без входа на сайт — только чтение
 		document.getElementById('tm_compose').classList.toggle('tg-text-only', !!chat.text_only);
 		document.getElementById('tm_compose').style.display = chat.readonly ? 'none' : '';
-		document.getElementById('tm_readonly').style.display = (chat.readonly && chat.type != 'cameras') ? 'block' : 'none';
+		document.getElementById('tm_readonly').style.display = (chat.readonly && chat.type != 'cameras' && chat.type != 'music') ? 'block' : 'none';
 		// почему нельзя писать: «Система» — только входящие; комната без других терминалов; не выполнен вход на сайт (общий чат)
 		document.getElementById('tm_readonly').textContent = chat.type == 'system' ? tmText.systemReadonly : (chat.empty ? tmText.roomEmpty : tmText.login);
 		if (chat.text_only && tmRec) tmRecStop(null);
 		tmSendIcon();
 		document.getElementById('tm_edit_group').style.display = (chat.type == 'group' && tmWho()) ? '' : 'none';
 		// меню ⋮ — у чатов терминалов (общий чат MajorDoMo и его комнаты ведёт ядро)
-		document.getElementById('tm_chat_menu_btn').style.display = (!tmShoutChat(key) && chat.type != 'cameras' && tmWho()) ? '' : 'none';
+		document.getElementById('tm_chat_menu_btn').style.display = (!tmShoutChat(key) && chat.type != 'cameras' && chat.type != 'music' && tmWho()) ? '' : 'none';
 		document.getElementById('tm_chat_menu').classList.remove('tg-show');
 		document.getElementById('tm_status').textContent = '';
 		tmRender(!keep);
@@ -1229,6 +1277,7 @@
 		if (tmNarrow()) {
 			// телефон: экран списка, чат остаётся выделенным
 			tmApp.classList.remove('tg-open');
+			tmMusPlace();
 			tmRenderChats();
 		} else {
 			// широкий экран: чат закрывается, справа — «Выберите чат»
@@ -1576,7 +1625,10 @@
 		var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80, prevTop = box.scrollTop;
 		var chat = tmChat(tmCurrent);
 		if (!chat) return;
+		box.classList.toggle('tg-music-open', chat.type == 'music');
+		tmMusPlace();
 		if (chat.type == 'cameras') { tmRenderCameras(chat); return; }
+		if (chat.type == 'music') { tmRenderMusic(); return; }
 		var items = tmMessages(tmCurrent).map(function (m) {
 			return (m.image && tmBroken[m.image]) ? Object.assign({}, m, {image: '', sticker: 0, gone: (m.gone || []).concat(m.sticker ? [] : 'image')}) : m;
 		});
@@ -1815,6 +1867,7 @@
 				}
 			}
 			if (m.link) div.appendChild(tmLinkCard(m.link));
+			if (tmHasMusic(m)) div.insertBefore(tmMusCard(m), t);
 			tmReactChips(div, album || [m]);
 			tmReactButton(div, m);
 			// переслать
@@ -1836,6 +1889,7 @@
 			box.appendChild(div);
 		});
 		box.scrollTop = (toBottom || nearBottom) ? box.scrollHeight : prevTop;
+		tmMusMark();
 		tmMarkRead(tmCurrent);
 	}
 
@@ -2164,7 +2218,7 @@
 		// «Поделиться камерой»: участникам чата — только чаты со списком участников; гостевая ссылка и WebTorrent —
 		// текст, в любой чат, первой строкой — «Скопировать ссылку»
 		var link = tmFwdCam && tmFwdCam.action == 'cam_link';
-		var media = (tmFwdCam && !link) ? true : !!(m.image || m.sound || m.video || m.file);
+		var media = (tmFwdCam && !link) ? true : !!(m.image || m.sound || m.video || m.file || m.music);
 		box.innerHTML = '';
 		if (link && tmFwdCam.kind != 'chat' && !q) {
 			var copy = tmEl('div', 'tg-chat');
@@ -2178,12 +2232,12 @@
 			box.appendChild(copy);
 		}
 		tmChats.forEach(function (c) {
-			if (c.readonly || c.type == 'cameras') return;
+			if (c.readonly || c.type == 'cameras' || c.type == 'music') return;
 			if (q && (c.title || '').toLowerCase().indexOf(q) < 0) return;
 			// общий чат MajorDoMo и комнаты: текст и фото, «Снимок в чат»; не голосовые, видео, файлы и не «Показать на…»
 			var noMembers = link && tmFwdCam.kind == 'chat' && !!c.text_only;
 			var shoutOk = tmFwdCam ? (link || tmFwdCam.action == 'cam_photo')
-				: tmFwdList.every(function (x) { return !x.sound && !x.video && !x.file && (x.text || x.image); });
+				: tmFwdList.every(function (x) { return !x.sound && !x.video && !x.file && !tmHasMusic(x) && (x.text || x.image); });
 			var blocked = noMembers || !!(c.text_only && !shoutOk);
 			var row = tmEl('div', 'tg-chat' + (blocked ? ' tg-disabled' : ''));
 			var av = tmEl('div', 'tg-avatar');
@@ -2240,13 +2294,13 @@
 				return;
 			}
 			status.textContent = tmText.sending;
-			tmGroupPost({mode: cam.action, name: cam.name, chat: key, duration: duration}, function (res) {
+			tmGroupPost(Object.assign({}, cam, {mode: cam.action, chat: key, duration: duration}), function (res) {
 				if (!res.sent) {
 					status.textContent = res.error == 'no_access' ? tmText.camNoAccess : (res.error == 'camera' ? tmText.camFailed : tmText.notSent);
 					return;
 				}
 				tmForwardClose();
-				tmViewerDone();
+				if (cam.action != 'music_send') tmViewerDone();
 				tmRefresh(function () { tmOpen(res.chat || key); });
 			});
 			return;
@@ -2534,6 +2588,406 @@
 		});
 		return box;
 	}
+
+	// --- Music (the yamusic module): the "Music" chat, the player, music of messages ---
+	// One Audio for the page: it goes on playing while chats are switched. The link to the sound is asked for at every start (mode=music_stream)
+	var tmMus = {audio: new Audio(), queue: null, at: -1, root: null, view: null, scroll: 0, retry: 0, seek: 0, bar: null, timer: null, failed: 0};
+	tmMus.audio.preload = 'none';
+	var tmMusIcons = {
+		prev: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z" fill="currentColor"/></svg>',
+		next: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z" fill="currentColor"/></svg>',
+		close: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+		dev: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="14.5" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7.2" r="1.2" fill="currentColor"/></svg>',
+		send: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l7 7-7 7M21 12H9a6 6 0 0 0-6 6v1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+		back: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+	};
+	function tmMusParams(t, msg) {
+		return '&owner=' + encodeURIComponent(t.owner) + '&playlist=' + encodeURIComponent(t.playlist) + (t.song ? '&song=' + encodeURIComponent(t.song) : '') + (msg ? '&msg=' + msg : '');
+	}
+	function tmMusGet(params) {
+		return fetch(tmUrl('ajax=1&' + params), {credentials: 'same-origin', cache: 'no-store'}).then(function (r) { return r.json(); });
+	}
+	function tmMusButton(icon, title, click) {
+		var b = tmEl('button', 'tg-icon');
+		b.type = 'button';
+		b.title = title;
+		b.innerHTML = tmMusIcons[icon];
+		b.addEventListener('click', function (e) { e.stopPropagation(); click(); });
+		return b;
+	}
+	function tmMusCover(t, tag) {
+		var el = tmEl(tag || 'span', 'tg-mus-cover');
+		if (tag == 'button') el.type = 'button';
+		if (t.cover) el.style.backgroundImage = 'url("' + t.cover.replace(/["\\\n]/g, '') + '")';
+		else if (tag != 'button') el.textContent = '🎵';
+		return el;
+	}
+	function tmMusName(t) { return (t.artists ? t.artists + ' — ' : '') + t.title; }
+	function tmMusTrack() { return tmMus.queue ? tmMus.queue.tracks[tmMus.at] : null; }
+	// a list of tracks: an open playlist, found tracks or music of a message (msg); the next page is loaded when it is needed
+	function tmMusList(source) { return {source: source, tracks: [], total: 0, loading: null}; }
+	function tmMusMore(list) {
+		if (list.loading) return list.loading;
+		var s = list.source;
+		list.loading = tmMusGet('mode=music_tracks' + (s.q ? '&q=' + encodeURIComponent(s.q) : tmMusParams({owner: s.owner, playlist: s.playlist}, s.msg)) + '&offset=' + list.tracks.length)
+			.then(function (res) {
+				list.loading = null;
+				list.total = res.tracks && res.tracks.length ? res.total : list.tracks.length;
+				list.tracks = list.tracks.concat(res.tracks || []);
+				return list;
+			}, function (e) { list.loading = null; throw e; });
+		return list.loading;
+	}
+	function tmMusPlay(list, at) {
+		var t = list.tracks[at];
+		if (!t) return;
+		tmMus.queue = list;
+		tmMus.at = at;
+		tmMus.retry = 0;
+		tmMus.seek = 0;
+		if (tmAudioPlaying && tmAudioPlaying != tmMus.audio) tmAudioPlaying.pause();
+		tmAudioPlaying = tmMus.audio;
+		tmMusStart();
+		tmMusShow();
+	}
+	function tmMusStart() {
+		var t = tmMusTrack();
+		tmMus.audio.src = tmUrl('mode=music_stream' + tmMusParams(t, tmMus.queue.source.msg));
+		tmMusWait(true);
+		var p = tmMus.audio.play();
+		if (p && p.catch) p.catch(function (e) { if (e && e.name == 'NotAllowedError') tmMusWait(false); });
+		if (navigator.mediaSession && window.MediaMetadata) {
+			navigator.mediaSession.metadata = new MediaMetadata({title: t.title, artist: t.artists || '', artwork: /^https:/.test(t.cover || '') ? [{src: t.cover, sizes: '200x200'}] : []});
+		}
+	}
+	function tmMusToggle() {
+		var a = tmMus.audio;
+		if (!tmMusTrack()) return;
+		if (!a.paused) { a.pause(); return; }
+		if (tmAudioPlaying && tmAudioPlaying != a) tmAudioPlaying.pause();
+		tmAudioPlaying = a;
+		if (a.error || !a.src) { tmMus.seek = a.currentTime || tmMus.seek; tmMus.retry = 1; tmMusStart(); return; }
+		a.play();
+	}
+	// step: 1 - next, -1 - previous (or the beginning of the track); user - pressed, not the end of the track
+	function tmMusStep(step, user) {
+		var q = tmMus.queue, to = tmMus.at + step;
+		if (!q) return;
+		if (step < 0 && (tmMus.audio.currentTime > 4 || to < 0)) { tmMus.audio.currentTime = 0; return; }
+		if (to < q.tracks.length) { tmMusPlay(q, to); return; }
+		if (q.tracks.length < q.total) {
+			tmMusWait(true);
+			var was = tmMusTrack();
+			tmMusMore(q).then(function () {
+				if (tmMusTrack() !== was) return;
+				if (q.tracks[to]) tmMusPlay(q, to); else tmMusWait(false);
+				if (tmMus.view && tmMus.view.list == q) tmMusRows();
+			}, function () { tmMusWait(false); });
+			return;
+		}
+		if (!user) tmMusMark();
+	}
+	function tmMusClose() {
+		tmMus.queue = null;
+		tmMus.at = -1;
+		tmMus.audio.pause();
+		tmMus.audio.removeAttribute('src');
+		tmMus.audio.load();
+		if (navigator.mediaSession) navigator.mediaSession.metadata = null;
+		tmMusShow();
+	}
+	function tmMusWait(on) { if (tmMus.bar) tmMus.bar.classList.toggle('tg-wait', on); }
+	// the bar is under the header of the open chat, or above the list of chats
+	function tmMusPlace() {
+		if (!tmMus.bar) return;
+		var inChat = !!tmCurrent && (!tmNarrow() || tmApp.classList.contains('tg-open'));
+		var after = inChat ? document.querySelector('.tg-chat-view > .tg-head') : document.querySelector('.tg-side > .tg-search');
+		if (after && tmMus.bar.previousElementSibling != after) after.parentNode.insertBefore(tmMus.bar, after.nextSibling);
+	}
+	function tmMusShow() {
+		var t = tmMusTrack();
+		if (tmMus.bar) { tmMus.bar.parentNode.removeChild(tmMus.bar); tmMus.bar = null; }
+		if (t) {
+			var bar = tmMus.bar = tmEl('div', 'tg-player');
+			bar.id = 'tm_player';
+			var cover = tmMusCover(t, 'button');
+			cover.setAttribute('data-music-toggle', '1');
+			cover.addEventListener('click', tmMusToggle);
+			var text = tmEl('div', 'tg-mus-text');
+			text.appendChild(tmEl('div', '', t.title));
+			text.appendChild(tmEl('div', 'tg-mus-sub', t.artists || ''));
+			var line = tmEl('div', 'tg-player-line');
+			line.appendChild(tmEl('span'));
+			line.addEventListener('pointerdown', function (e) {
+				var d = tmMus.audio.duration, r = line.getBoundingClientRect();
+				if (isFinite(d) && d) tmMus.audio.currentTime = d * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+			});
+			bar.appendChild(cover);
+			bar.appendChild(text);
+			bar.appendChild(tmEl('span', 'tg-mus-time'));
+			if (tmMus.queue.total > 1) {
+				bar.appendChild(tmMusButton('prev', tmText.musPrev, function () { tmMusStep(-1, true); }));
+				bar.appendChild(tmMusButton('next', tmText.musNext, function () { tmMusStep(1, true); }));
+			}
+			bar.appendChild(tmMusButton('close', tmText.musClose, tmMusClose));
+			bar.appendChild(line);
+			document.querySelector('.tg-side').appendChild(bar);
+			tmMusPlace();
+			if (tmMus.audio.readyState < 3) tmMusWait(true);
+		}
+		tmMusMark();
+	}
+	// show on the page what is playing: the bar, rows of the list, cards of messages
+	function tmMusMark() {
+		var t = tmMusTrack(), playing = !!t && !tmMus.audio.paused;
+		Array.prototype.forEach.call(document.querySelectorAll('[data-song]'), function (el) {
+			var now = !!t && (el.getAttribute('data-song') == t.song || (!!tmMus.queue.source.msg && el.getAttribute('data-music-msg') == tmMus.queue.source.msg));
+			el.classList.toggle('tg-mus-now', now);
+			var b = el.querySelector('button.tg-mus-cover');
+			b.innerHTML = now && playing ? tmPauseSvg : tmPlaySvg;
+			b.title = now && playing ? tmText.pause : tmText.play;
+		});
+		var c = tmMus.bar && tmMus.bar.querySelector('[data-music-toggle]');
+		if (c) { c.innerHTML = playing ? tmPauseSvg : tmPlaySvg; c.title = playing ? tmText.pause : tmText.play; }
+	}
+	function tmMusTime() {
+		if (!tmMus.bar) return;
+		var a = tmMus.audio, t = tmMusTrack(), d = isFinite(a.duration) && a.duration ? a.duration : (t.duration || 0);
+		tmMus.bar.querySelector('.tg-mus-time').textContent = tmFmt(a.currentTime) + (d ? ' / ' + tmFmt(d) : '');
+		tmMus.bar.querySelector('.tg-player-line span').style.width = (d ? Math.min(100, a.currentTime / d * 100) : 0) + '%';
+	}
+	tmMus.audio.addEventListener('timeupdate', tmMusTime);
+	tmMus.audio.addEventListener('play', tmMusMark);
+	tmMus.audio.addEventListener('pause', tmMusMark);
+	tmMus.audio.addEventListener('playing', function () { tmMusWait(false); });
+	tmMus.audio.addEventListener('waiting', function () { tmMusWait(true); });
+	tmMus.audio.addEventListener('loadedmetadata', function () {
+		if (tmMus.seek) { tmMus.audio.currentTime = tmMus.seek; tmMus.seek = 0; }
+		tmMus.failed = 0;
+	});
+	tmMus.audio.addEventListener('ended', function () { tmMusStep(1, false); });
+	tmMus.audio.addEventListener('error', function () {
+		if (!tmMusTrack()) return;
+		// the link has expired (a long pause, seeking): once more from the same place
+		if (!tmMus.retry && tmMus.audio.currentTime > 0) {
+			tmMus.retry = 1;
+			tmMus.seek = tmMus.audio.currentTime;
+			tmMusStart();
+			return;
+		}
+		tmMusWait(false);
+		var time = tmMus.bar && tmMus.bar.querySelector('.tg-mus-time');
+		if (time) time.textContent = tmText.musFailed;
+		tmMusMark();
+		// a track that cannot be played does not stop the list; several in a row - no connection
+		if (++tmMus.failed > 3) return;
+		var failed = tmMusTrack();
+		setTimeout(function () { if (tmMusTrack() === failed && tmMus.audio.error) tmMusStep(1, false); }, 1500);
+	});
+	if (navigator.mediaSession && navigator.mediaSession.setActionHandler) {
+		[['play', function () { if (tmMus.audio.paused) tmMusToggle(); }], ['pause', function () { tmMus.audio.pause(); }],
+			['nexttrack', function () { tmMusStep(1, true); }], ['previoustrack', function () { tmMusStep(-1, true); }]].forEach(function (h) {
+			try { navigator.mediaSession.setActionHandler(h[0], h[1]); } catch (e) {}
+		});
+	}
+
+	// the "Music" chat: playlists, a playlist or found tracks. Updating the chats leaves it as it is
+	function tmRenderMusic() {
+		var box = document.getElementById('tm_list');
+		if (tmMus.root && tmMus.root.parentNode == box) return;
+		box.innerHTML = '';
+		if (!tmMus.root) {
+			tmMus.root = tmEl('div', 'tg-mus');
+			tmMusHome('');
+		}
+		box.appendChild(tmMus.root);
+		box.scrollTop = tmMus.scroll;
+		tmMusMark();
+	}
+	document.getElementById('tm_list').addEventListener('scroll', function () {
+		if (tmMus.root && tmMus.root.parentNode == this) tmMus.scroll = this.scrollTop;
+	}, {passive: true});
+	function tmMusScrollTop() { tmMus.scroll = 0; document.getElementById('tm_list').scrollTop = 0; }
+	function tmMusHome(q) {
+		var view = tmMus.view = {list: null}, root = tmMus.root;
+		root.innerHTML = '';
+		var top = tmEl('div', 'tg-mus-top'), input = document.createElement('input');
+		input.type = 'search';
+		input.placeholder = tmText.musSearch;
+		input.value = q;
+		input.id = 'tm_music_search';
+		top.appendChild(input);
+		root.appendChild(top);
+		var body = view.body = tmEl('div');
+		root.appendChild(body);
+		function show() {
+			var text = input.value.trim();
+			view.q = text;
+			if (text) { tmMusOpenList(view, {q: text}); return; }
+			view.list = null;
+			body.innerHTML = '';
+			body.appendChild(tmEl('div', 'tg-empty', tmText.loading));
+			tmMusGet('mode=music').then(function (res) {
+				if (tmMus.view != view || view.q) return;
+				body.innerHTML = '';
+				var accounts = {};
+				(res.playlists || []).forEach(function (p) { accounts[p.owner] = 1; });
+				(res.playlists || []).forEach(function (p) {
+					var sub = tmText.musTracks + ': ' + p.count + (Object.keys(accounts).length > 1 && p.account ? ' · ' + p.account : '');
+					var row = tmEl('div', 'tg-mus-row');
+					row.appendChild(tmMusCover(p));
+					row.appendChild(tmMusText(p.title, sub));
+					tmMusActions(row, p);
+					row.addEventListener('click', function () { tmMusPlaylist(p, input.value); });
+					body.appendChild(row);
+				});
+				if (!body.firstChild) body.appendChild(tmEl('div', 'tg-empty', tmText.musEmpty));
+			}, function () { body.innerHTML = ''; body.appendChild(tmEl('div', 'tg-empty', tmText.musFailed)); });
+		}
+		input.addEventListener('input', function () { clearTimeout(tmMus.timer); tmMus.timer = setTimeout(show, 350); });
+		// Enter must not send the form of the chat
+		input.addEventListener('keydown', function (e) { if (e.key == 'Enter') { e.preventDefault(); clearTimeout(tmMus.timer); show(); } });
+		show();
+	}
+	function tmMusText(title, sub) {
+		var text = tmEl('div', 'tg-mus-text');
+		text.appendChild(tmEl('div', '', title));
+		text.appendChild(tmEl('div', 'tg-mus-sub', sub));
+		return text;
+	}
+	function tmMusActions(row, item) {
+		if (((tmChat('music') || {}).terminals || []).length) row.appendChild(tmMusButton('dev', tmText.musOn, function () { tmMusPick(item); }));
+		row.appendChild(tmMusButton('send', tmText.musSend, function () { tmMusSend(item); }));
+	}
+	function tmMusPlaylist(p) {
+		var view = tmMus.view = {list: null}, root = tmMus.root;
+		root.innerHTML = '';
+		tmMusScrollTop();
+		var top = tmEl('div', 'tg-mus-top');
+		top.appendChild(tmMusButton('back', tmText.musBack, function () { tmMusScrollTop(); tmMusHome(''); }));
+		top.appendChild(tmEl('div', 'tg-title', p.title));
+		tmMusActions(top, p);
+		root.appendChild(top);
+		view.body = tmEl('div');
+		root.appendChild(view.body);
+		tmMusOpenList(view, {owner: p.owner, playlist: p.playlist});
+	}
+	function tmMusOpenList(view, source) {
+		var list = view.list = tmMusList(source);
+		view.body.innerHTML = '';
+		view.body.appendChild(tmEl('div', 'tg-empty', tmText.loading));
+		tmMusMore(list).then(function () { if (tmMus.view == view && view.list == list) tmMusRows(); },
+			function () { view.body.innerHTML = ''; view.body.appendChild(tmEl('div', 'tg-empty', tmText.musFailed)); });
+	}
+	function tmMusRows() {
+		var view = tmMus.view, list = view.list;
+		view.body.innerHTML = '';
+		if (!list.tracks.length) view.body.appendChild(tmEl('div', 'tg-empty', tmText.musNothing));
+		list.tracks.forEach(function (t, i) {
+			var row = tmEl('div', 'tg-mus-row');
+			row.setAttribute('data-song', t.song);
+			row.appendChild(tmMusCover(t, 'button'));
+			row.appendChild(tmMusText(t.title, t.artists));
+			row.appendChild(tmEl('span', 'tg-mus-time', t.duration ? tmFmt(t.duration) : ''));
+			tmMusActions(row, t);
+			row.addEventListener('click', function () {
+				var now = tmMusTrack();
+				if (now && now.song == t.song) tmMusToggle(); else tmMusPlay(list, i);
+			});
+			view.body.appendChild(row);
+		});
+		if (list.tracks.length < list.total) {
+			var more = tmEl('button', 'tg-more', tmText.musMore);
+			more.type = 'button';
+			more.style.margin = '8px auto';
+			more.style.display = 'block';
+			more.addEventListener('click', function () {
+				more.disabled = true;
+				tmMusMore(list).then(function () { if (tmMus.view == view && view.list == list) tmMusRows(); }, function () { more.disabled = false; });
+			});
+			view.body.appendChild(more);
+		}
+		tmMusMark();
+	}
+	// music in a message
+	function tmMusCard(m) {
+		var t = m.music, card = tmEl('div', 'tg-mus-card');
+		card.setAttribute('data-song', t.song || '-');
+		if (t.type == 'playlist') card.setAttribute('data-music-msg', m.id);
+		var cover = tmMusCover(t, 'button');
+		card.appendChild(cover);
+		card.appendChild(t.type == 'playlist' ? tmMusText(t.title, tmText.musPlaylist + ' · ' + tmText.musTracks + ': ' + t.count)
+			: tmMusText(t.title, t.artists + (t.duration ? ' · ' + tmFmt(t.duration) : '')));
+		cover.addEventListener('click', function (e) {
+			e.stopPropagation();
+			var now = tmMusTrack();
+			if (now && (t.song ? now.song == t.song : tmMus.queue.source.msg == m.id)) { tmMusToggle(); return; }
+			var list = tmMusList({owner: t.owner, playlist: t.playlist, msg: m.id});
+			if (t.song) { list.tracks = [t]; list.total = 1; tmMusPlay(list, 0); return; }
+			tmMusMore(list).then(function () { tmMusPlay(list, 0); }, function () {});
+		});
+		if (((tmChat('music') || {}).terminals || []).length) {
+			var dev = tmEl('button', 'tg-mus-dev');
+			dev.type = 'button';
+			dev.title = tmText.musOn;
+			dev.innerHTML = tmMusIcons.dev;
+			dev.addEventListener('click', function (e) { e.stopPropagation(); tmMusPick(t, m.id); });
+			card.appendChild(dev);
+		}
+		return card;
+	}
+	// "Send to a chat": the window for choosing a chat, as for the cameras
+	function tmMusSend(item) {
+		if (!tmWho()) { alert(tmText.chooseThis); return; }
+		tmFwdMsg = {music: item};
+		tmFwdList = [];
+		tmFwdCam = {action: 'music_send', name: '', owner: item.owner, playlist: item.playlist, song: item.song || ''};
+		document.getElementById('tm_fwd_title').textContent = tmText.musSend;
+		document.getElementById('tm_fwd_duration_box').style.display = 'none';
+		document.getElementById('tm_fwd_share_box').style.display = 'none';
+		document.getElementById('tm_fwd_search').value = '';
+		document.getElementById('tm_fwd_status').textContent = tmMusName(item);
+		tmForwardList();
+		tmFwdModal.classList.add('tg-show');
+	}
+	// "Play on...": terminals that have a player
+	var tmMusModal = document.getElementById('tm_music_modal');
+	function tmMusPickClose() { tmMusModal.classList.remove('tg-show'); }
+	function tmMusPick(item, msg) {
+		var box = document.getElementById('tm_music_terminals'), status = document.getElementById('tm_music_status');
+		box.innerHTML = '';
+		status.textContent = tmMusName(item);
+		function post(mode, name) {
+			status.textContent = tmText.sending;
+			var data = {ajax: 1, mode: mode, terminal: name, owner: item.owner, playlist: item.playlist, song: item.song || ''};
+			if (msg) data.msg = msg;
+			tmGroupPost(data, function (res) {
+				status.textContent = tmTitle(name) + ': ' + (res.ok ? (mode == 'music_stop' ? tmText.musStopped : tmText.musStarted) : (res.error == 'not_found' ? tmText.musGone : tmText.notSent));
+			});
+		}
+		((tmChat('music') || {}).terminals || []).forEach(function (t) {
+			var row = tmEl('div', 'tg-chat'), av = tmEl('div', 'tg-avatar'), body = tmEl('div', 'tg-chat-body');
+			tmAvatar(av, {key: 'term:' + t.name, type: 'term', title: t.title});
+			body.appendChild(tmEl('div', 'tg-title', t.title));
+			body.appendChild(tmEl('div', 'tg-sub', tmStatusText(t.name)));
+			var stop = tmEl('button', 'tg-icon');
+			stop.type = 'button';
+			stop.title = tmText.musStop;
+			stop.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>';
+			stop.addEventListener('click', function (e) { e.stopPropagation(); post('music_stop', t.name); });
+			row.appendChild(av);
+			row.appendChild(body);
+			row.appendChild(stop);
+			row.addEventListener('click', function () { post('music_play', t.name); });
+			box.appendChild(row);
+		});
+		tmMusModal.classList.add('tg-show');
+	}
+	document.getElementById('tm_music_close').addEventListener('click', tmMusPickClose);
+	tmMusModal.addEventListener('click', function (e) { if (e.target == tmMusModal) tmMusPickClose(); });
+	document.addEventListener('keydown', function (e) { if (e.key == 'Escape') tmMusPickClose(); });
+	window.addEventListener('resize', tmMusPlace);
+
 	// Камера на компьютере. Атрибут capture («снять камерой») понимают только телефоны и планшеты; на компьютере
 	// браузер открывает выбор файла. Там «Камера» и «Снять видео» открывают камеру в окне страницы (getUserMedia —
 	// только по HTTPS или на localhost): снимок или запись кладутся в те же поля, что и с телефона, дальше — как обычно
@@ -3159,6 +3613,7 @@
 		if (!chat && key == 'term:' + tmMe()) chat = {key: key, type: 'term', title: tmTitle(tmMe()), members: [tmMe()]};
 		if (!chat && tmMeUser && key == tmMeUser) chat = {key: key, type: 'user', title: tmTitle(key), members: [key]};
 		if (!chat) return;
+		if (chat.type == 'music') return;
 		tmInfoKey = key;
 		tmAvatar(document.getElementById('tm_info_avatar'), chat);
 		document.getElementById('tm_info_title').textContent = chat.title;
