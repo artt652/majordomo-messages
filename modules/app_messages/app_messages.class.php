@@ -216,6 +216,10 @@ class app_messages extends module
         }
         $mode = (string)gr('tg_action');
         $user_id = gr('tg_user', 'int');
+        if (in_array($mode, array('save', 'account_connect', 'account_phone', 'account_code', 'account_password'), true)) {
+            // the panel puts the whole form into the log of actions: no secrets there
+            $GLOBALS['logActionPreparedDetails'] = 'tg_action: ' . $mode;
+        }
         if ($mode == 'save') {
             $old = messagesTelegramConfig();
             $new = $old;
