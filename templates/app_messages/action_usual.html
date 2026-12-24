@@ -15,9 +15,9 @@
 		--tg-hover: #202b36; --tg-active: #2b5278; --tg-active-text: #ffffff; }
 	/* фон как в Telegram: градиент и узор из домашних значков; выбирается в меню темы */
 	.tg-app { --tg-wall: linear-gradient(150deg, #d6e6b9 0%, #b5d39a 45%, #9fc38a 100%); --tg-pattern: rgba(48, 92, 40, .22);
-		--tg-glass: rgba(255, 255, 255, .86); --tg-card: rgba(255, 255, 255, .78); }
+		--tg-glass: rgba(255, 255, 255, .86); --tg-card: rgba(255, 255, 255, .5); }
 	.tg-app.tg-dark { --tg-wall: linear-gradient(150deg, #142130 0%, #0f1924 55%, #0b121a 100%); --tg-pattern: rgba(255, 255, 255, .055);
-		--tg-glass: rgba(23, 33, 43, .88); --tg-card: rgba(32, 45, 58, .72); }
+		--tg-glass: rgba(23, 33, 43, .88); --tg-card: rgba(32, 45, 58, .42); }
 	.tg-app.tg-wp-mint { --tg-wall: linear-gradient(150deg, #c9ecdf, #9ad3c3 55%, #b9e0d0); --tg-pattern: transparent; }
 	.tg-app.tg-dark.tg-wp-mint { --tg-wall: linear-gradient(150deg, #0f2d2a, #0c2123 55%, #0a161a); }
 	.tg-app.tg-wp-sunset { --tg-wall: linear-gradient(150deg, #fbd6b4, #f5b3a8 50%, #e7a6c6); --tg-pattern: rgba(120, 50, 40, .16); }
@@ -66,6 +66,7 @@
 	.tg-chat { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; cursor: pointer; }
 	/* the wallpaper is seen between the chats and through them */
 	.tg-chats .tg-chat { background: var(--tg-card); margin-bottom: 4px; }
+	.tg-app:not(.tg-dark) .tg-chats .tg-chat:not(.tg-active) { --tg-muted: #555b60; }
 	.tg-chat:hover, .tg-chats .tg-chat:hover { background: var(--tg-hover); }
 	.tg-chat.tg-active, .tg-chats .tg-chat.tg-active { background: var(--tg-active); color: var(--tg-active-text); }
 	.tg-chat.tg-active .tg-sub, .tg-chat.tg-active .tg-chat-time { color: rgba(255,255,255,.8); }
@@ -383,6 +384,11 @@
 	.tg-cam-shot { width: 66px; height: 66px; border-radius: 50%; border: 4px solid #fff; background: #fff; cursor: pointer; padding: 0;
 		box-shadow: inset 0 0 0 3px #000; transition: border-radius .15s; }
 	.tg-cam-shot.tg-cam-rec { background: #e53935; }
+	.tg-cam-shot.tg-cam-wait { opacity: .35; }
+	.tg-cam-fail { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, calc(100% - 32px)); padding: 16px; border-radius: 14px;
+		background: rgba(40,40,40,.92); color: #fff; font-size: 14px; text-align: center; }
+	.tg-cam-fail[hidden] { display: none; }
+	.tg-cam-fail button { display: block; width: 100%; margin-top: 10px; padding: 9px; border: 0; border-radius: 10px; background: rgba(255,255,255,.16); color: #fff; font-size: 14px; cursor: pointer; }
 	.tg-cam-shot.tg-cam-rec.tg-cam-on { border-radius: 16px; }
 	.tg-msg audio { display: block; width: 240px; max-width: 100%; margin: 2px 0 4px; }
 	.tg-ticks { display: inline-block; vertical-align: -1px; margin-left: 3px; color: var(--tg-time); }
@@ -747,7 +753,7 @@
 			<button type="button" class="tg-viewer-btn" id="tm_cam_switch" title="<#LANG_MESSAGES_CAM_SWITCH#>" style="display:none"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.4L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.3 4.4L20 15.5M20 20v-4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 			<button type="button" class="tg-viewer-btn" id="tm_cam_close" title="<#LANG_MESSAGES_CANCEL#>"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 		</div>
-		<div class="tg-viewer-body"><video id="tm_cam_view" autoplay muted playsinline></video></div>
+		<div class="tg-viewer-body"><video id="tm_cam_view" autoplay muted playsinline></video><div class="tg-cam-fail" id="tm_cam_fail" hidden></div></div>
 		<div class="tg-cam-controls"><button type="button" class="tg-cam-shot" id="tm_cam_shot"></button></div>
 	</div>
 </div>
@@ -827,7 +833,7 @@
 		descEveryone: '<#LANG_MESSAGES_DESC_EVERYONE#>', descAll: '<#LANG_MESSAGES_DESC_ALL#>', descRoom: '<#LANG_MESSAGES_DESC_ROOM#>', descGroup: '<#LANG_MESSAGES_DESC_GROUP#>',
 		descHouse: '<#LANG_MESSAGES_DESC_HOUSE#>', descShoutroom: '<#LANG_MESSAGES_DESC_SHOUTROOM#>', wsNone: '<#LANG_MESSAGES_WS_NONE#>',
 		shoutroomSub: '<#LANG_MESSAGES_SHOUTROOM#>', roomEmpty: '<#LANG_MESSAGES_ROOM_EMPTY#>', noTerminals: '<#LANG_MESSAGES_NO_TERMINALS#>', login: '<#LANG_MESSAGES_LOGIN_TO_WRITE#>', micHttps: '<#LANG_MESSAGES_MIC_HTTPS#>', micDenied: '<#LANG_MESSAGES_MIC_DENIED#>',
-		camHttps: '<#LANG_MESSAGES_CAM_HTTPS#>', camDenied: '<#LANG_MESSAGES_CAM_DENIED#>', camDeniedApp: '<#LANG_MESSAGES_CAM_DENIED_APP#>',
+		camHttps: '<#LANG_MESSAGES_CAM_HTTPS#>', camDenied: '<#LANG_MESSAGES_CAM_DENIED#>', camDeniedApp: '<#LANG_MESSAGES_CAM_DENIED_APP#>', camBlack: '<#LANG_MESSAGES_CAM_BLACK#>', camAgain: '<#LANG_MESSAGES_CAM_AGAIN#>', camFile: '<#LANG_MESSAGES_CAM_FILE#>',
 		camShot: '<#LANG_MESSAGES_CAM_SHOT#>', camRec: '<#LANG_MESSAGES_CAM_REC#>', camStop: '<#LANG_MESSAGES_CAM_STOP#>'
 	};
 	var tmMaxMedia = parseFloat('[#MAX_MEDIA_MB#]') || 15, tmMaxFile = parseFloat('[#MAX_FILE_MB#]') || 50;
@@ -2989,8 +2995,8 @@
 	// "Open in the browser" in the Telegram Mini App: only a real browser can show the player in the system.
 	// Telegram takes the link within a second after the touch, so the one-time code of the login is asked for in advance
 	var tmBrowser = {code: '', till: 0, busy: false};
-	function tmBrowserCode() {
-		if (tmBrowser.busy || !tmMusTrack() || tmBrowser.till > Date.now() + 60000) return;
+	function tmBrowserCode(always) {
+		if (tmBrowser.busy || (!always && !tmMusTrack()) || tmBrowser.till > Date.now() + 60000) return;
 		tmBrowser.busy = true;
 		tmGroupPost({ajax: 1, mode: 'browser_code'}, function (res) {
 			tmBrowser.busy = false;
@@ -3000,15 +3006,16 @@
 		setTimeout(function () { tmBrowser.busy = false; }, 15000);
 	}
 	setInterval(function () { if (tmMiniApp && document.visibilityState != 'hidden') tmBrowserCode(); }, 30000);
-	function tmBrowserOpen() {
-		var t = tmMusTrack(), s = tmMus.queue.source, q = new URLSearchParams(), good = tmBrowser.code && tmBrowser.till > Date.now();
-		if (!t || !tmTelegram) return;
+	// plain === true: only the chat, the music stays here
+	function tmBrowserOpen(plain) {
+		var t = plain === true ? null : tmMusTrack(), s = t && tmMus.queue.source, q = new URLSearchParams(), good = tmBrowser.code && tmBrowser.till > Date.now();
+		if (!tmTelegram || (!t && plain !== true)) return;
 		if (good) q.set('enter', tmBrowser.code);
 		if (tmCurrent) q.set('chat', tmCurrent);
 		// what to go on with is after #: it does not reach the server and its logs
-		var music = {owner: s.owner, playlist: s.playlist, q: s.q, msg: s.msg, title: s.title, one: tmMus.queue.total == 1 ? 1 : 0, at: tmMus.at, song: t.song, time: Math.floor(tmMus.audio.currentTime || 0)};
-		tmMusPause();
-		tmTelegram('web_app_open_link', {url: location.origin + location.pathname + '?' + q.toString() + '#music=' + encodeURIComponent(JSON.stringify(music))});
+		var music = t && {owner: s.owner, playlist: s.playlist, q: s.q, msg: s.msg, title: s.title, one: tmMus.queue.total == 1 ? 1 : 0, at: tmMus.at, song: t.song, time: Math.floor(tmMus.audio.currentTime || 0)};
+		if (t) tmMusPause();
+		tmTelegram('web_app_open_link', {url: location.origin + location.pathname + '?' + q.toString() + (t ? '#music=' + encodeURIComponent(JSON.stringify(music)) : '')});
 		tmBrowser = {code: '', till: 0, busy: false};
 		tmBrowserCode();
 	}
@@ -3365,7 +3372,7 @@
 	// Камера на компьютере. Атрибут capture («снять камерой») понимают только телефоны и планшеты; на компьютере
 	// браузер открывает выбор файла. Там «Камера» и «Снять видео» открывают камеру в окне страницы (getUserMedia —
 	// только по HTTPS или на localhost): снимок или запись кладутся в те же поля, что и с телефона, дальше — как обычно
-	var tmCam = {el: document.getElementById('tm_cam'), stream: null, kind: '', rec: null, timer: null, facing: 'environment', busy: false};
+	var tmCam = {el: document.getElementById('tm_cam'), stream: null, kind: '', rec: null, timer: null, facing: 'environment', busy: false, ready: false, watch: null};
 	// the built-in browser of Telegram ignores "capture" and opens the gallery: the camera is in the page there, on a phone too
 	function tmCamPhone() { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); }
 	function tmCamWanted() {
@@ -3385,7 +3392,73 @@
 		// длительность записи знает страница (в webm-записи браузера её нет)
 		if (seconds) input.tmDurations = [seconds];
 	}
-	function tmDeskCamOpen(kind) {
+	// Built-in browsers (Telegram) may give a stream without a picture, mostly right after the permission. A live camera
+	// always has some noise, so a frame where everything is 0 is not a picture
+	function tmCamBlack(source, w) {
+		if (!w) return true;
+		try {
+			var c = document.createElement('canvas'), x = c.getContext('2d'), max = 0;
+			c.width = c.height = 32;
+			x.drawImage(source, 0, 0, 32, 32);
+			var d = x.getImageData(0, 0, 32, 32).data;
+			for (var i = 0; i < d.length; i++) if (i % 4 != 3 && d[i] > max) max = d[i];
+			return max < 6;
+		} catch (e) { return false; }
+	}
+	function tmCamPlay() {
+		var p = document.getElementById('tm_cam_view').play();
+		if (p && p.catch) p.catch(function () {});
+	}
+	// a new element for every stream: some WebViews do not show the second stream in the same one
+	function tmCamAttach(stream) {
+		var old = document.getElementById('tm_cam_view'), view = document.createElement('video');
+		view.id = old.id;
+		view.autoplay = view.muted = view.playsInline = true;
+		['autoplay', 'muted', 'playsinline'].forEach(function (a) { view.setAttribute(a, ''); });
+		old.srcObject = null;
+		old.parentNode.replaceChild(view, old);
+		view.srcObject = stream;
+		view.addEventListener('loadedmetadata', tmCamPlay);
+		tmCamPlay();
+	}
+	function tmCamReady(ready) {
+		tmCam.ready = ready;
+		document.getElementById('tm_cam_shot').classList.toggle('tg-cam-wait', !ready);
+		if (ready) document.getElementById('tm_cam_fail').hidden = true;
+	}
+	// waits for a picture: 2.5 s, then the same stream in a new element, then the camera again with simple settings, then a note
+	function tmCamWatch(again) {
+		var started = Date.now(), attached = false;
+		clearInterval(tmCam.watch);
+		tmCamReady(false);
+		tmCam.watch = setInterval(function () {
+			var view = document.getElementById('tm_cam_view'), passed = Date.now() - started;
+			if (!tmCamBlack(view, view.videoWidth)) { clearInterval(tmCam.watch); tmCamReady(true); return; }
+			if (passed > 2500 && !attached) { attached = true; tmCamAttach(tmCam.stream); return; }
+			if (passed < 4500) return;
+			if (!again) { clearInterval(tmCam.watch); tmDeskCamOpen(tmCam.kind, true); return; }
+			// the picture may still come: the note goes away then
+			if (document.getElementById('tm_cam_fail').hidden) tmCamFail();
+		}, 200);
+	}
+	function tmCamFail() {
+		var box = document.getElementById('tm_cam_fail'), kind = tmCam.kind;
+		var add = function (text, click) {
+			var b = tmEl('button', '', text);
+			b.type = 'button';
+			b.addEventListener('click', click);
+			box.appendChild(b);
+		};
+		box.textContent = tmText.camBlack;
+		add(tmText.camAgain, function () { tmDeskCamOpen(kind); });
+		if (tmMiniApp && tmTelegram) {
+			tmBrowserCode(true);
+			add(tmText.musBrowser, function () { tmCamClose(); tmBrowserOpen(true); });
+		}
+		add(tmText.camFile, function () { tmCamClose(); (kind == 'video' ? tmForm.video_camera : tmForm.image_camera).click(); });
+		box.hidden = false;
+	}
+	function tmDeskCamOpen(kind, simple) {
 		var status = document.getElementById('tm_status');
 		var input = kind == 'video' ? tmForm.video_camera : tmForm.image_camera;
 		tmMenu.style.display = 'none';
@@ -3399,8 +3472,10 @@
 		tmCam.busy = true;
 		var video = true;
 		if (tmCamPhone()) {
-			video = {facingMode: {ideal: tmCam.facing}, width: {ideal: kind == 'video' ? 1280 : 1920}, height: {ideal: kind == 'video' ? 720 : 1080}};
+			video = simple ? {facingMode: tmCam.facing} : {facingMode: {ideal: tmCam.facing}, width: {ideal: kind == 'video' ? 1280 : 1920}, height: {ideal: kind == 'video' ? 720 : 1080}};
 		}
+		clearInterval(tmCam.watch);
+		document.getElementById('tm_cam_fail').hidden = true;
 		// a phone cannot open the second camera while the first one is in use
 		if (tmCam.stream) tmCam.stream.getTracks().forEach(function (t) { t.stop(); });
 		tmCam.stream = null;
@@ -3412,14 +3487,16 @@
 			var track = stream.getVideoTracks()[0], facing = (track && track.getSettings && track.getSettings().facingMode) || tmCam.facing;
 			tmCam.el.classList.toggle('tg-cam-back', tmCamPhone() && facing != 'user');
 			tmCam.kind = kind;
-			document.getElementById('tm_cam_view').srcObject = stream;
 			var shot = document.getElementById('tm_cam_shot');
 			shot.classList.toggle('tg-cam-rec', kind == 'video');
 			shot.classList.remove('tg-cam-on');
 			shot.title = kind == 'video' ? tmText.camRec : tmText.camShot;
 			document.getElementById('tm_cam_time').textContent = '';
 			status.textContent = '';
+			// a hidden video may not start by itself: the window first
 			tmCam.el.classList.add('tg-show');
+			tmCamAttach(stream);
+			tmCamWatch(simple);
 		}).catch(function () {
 			tmCam.busy = false;
 			tmCamClose();
@@ -3429,6 +3506,8 @@
 	function tmCamClose() {
 		if (tmCam.rec) { tmCam.rec.onstop = null; try { tmCam.rec.stop(); } catch (e) {} tmCam.rec = null; }
 		clearInterval(tmCam.timer);
+		clearInterval(tmCam.watch);
+		document.getElementById('tm_cam_fail').hidden = true;
 		if (tmCam.stream) tmCam.stream.getTracks().forEach(function (t) { t.stop(); });
 		tmCam.stream = null;
 		document.getElementById('tm_cam_view').srcObject = null;
@@ -3437,11 +3516,13 @@
 	document.getElementById('tm_cam_shot').addEventListener('click', function () {
 		var view = document.getElementById('tm_cam_view'), shot = this;
 		if (!tmCam.stream) return;
+		if (!tmCam.ready && !tmCam.rec) { tmCamPlay(); return; }
 		if (tmCam.kind == 'image') {
 			// снимок: кадр камеры в JPEG (без зеркала — как видит камера)
 			var c = document.createElement('canvas');
-			c.width = view.videoWidth || 1280;
-			c.height = view.videoHeight || 720;
+			if (tmCamBlack(view, view.videoWidth)) { tmCamWatch(true); return; }
+			c.width = view.videoWidth;
+			c.height = view.videoHeight;
 			c.getContext('2d').drawImage(view, 0, 0, c.width, c.height);
 			c.toBlob(function (blob) {
 				if (blob) tmCamPut(tmForm.image_camera, new File([blob], 'photo.jpg', {type: 'image/jpeg'}));
