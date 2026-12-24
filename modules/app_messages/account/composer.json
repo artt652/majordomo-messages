@@ -1,0 +1,20 @@
+{
+    "name": "majordomo/messages-account",
+    "description": "Library for the Telegram account of the Messages module",
+    "type": "project",
+    "require": {
+        "php": ">=8.3",
+        "danog/madelineproto": "^8"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "allow-plugins": {
+            "php-http/discovery": true
+        },
+        "platform": {
+            "php": "8.3.0"
+        }
+    },
+    "minimum-stability": "beta",
+    "prefer-stable": true
+}

@@ -292,6 +292,8 @@ class app_messages extends module
             $out['TG_CODE_ACCOUNT'] = 1;
             $out['TG_CODE_LINK'] = $h(messagesAccountLink($code));
             $out['TG_CODE_TEXT'] = $h('/start ' . $code);
+        } elseif (strpos($mode, 'account_') === 0) {
+            $this->adminAccount(substr($mode, 8), $out, $h);
         } elseif ($mode == 'check' && messagesTelegramEnabled()) {
             @set_time_limit(90);
             $out['TG_CHECK'] = array();
@@ -340,10 +342,20 @@ class app_messages extends module
         $out['TG_ENABLED'] = messagesTelegramEnabled() ? 1 : 0;
         $account = messagesAccountInfo();
         $out['TG_ANY'] = messagesTelegramServes() ? 1 : 0;
-        $out['TG_ACCOUNT'] = $account['installed'];
-        $out['TG_ACCOUNT_READY'] = $account['ready'];
-        $out['TG_ACCOUNT_RUNNING'] = $account['running'];
-        $out['TG_ACCOUNT_NAME'] = $h(trim($account['name'] . ' ' . ($account['username'] != '' ? '@' . $account['username'] : ($account['phone'] != '' ? '+' . $account['phone'] : ''))));
+        $config = messagesAccountConfig();
+        $states = array('starting' => 'STARTING', 'wait' => 'WAIT', 'need_files' => 'FILES', 'installing' => 'INSTALLING', 'need_phone' => 'PHONE', 'need_code' => 'CODE',
+            'need_password' => 'PASSWORD', 'error' => 'ERROR');
+        $out['ACC_STATE'] = $account['state'];
+        $out['ACC_STATE_TITLE'] = isset($states[$account['state']]) ? messagesLang('MESSAGES_ACC_STATE_' . $states[$account['state']]) : '';
+        $out['ACC_MESSAGE'] = nl2br($h($account['message']));
+        $out['ACC_HINT'] = $h($account['hint']);
+        $out['ACC_READY'] = $account['ready'];
+        $out['ACC_RUNNING'] = $account['running'];
+        $out['ACC_NAME'] = $h(trim($account['name'] . ' ' . ($account['username'] != '' ? '@' . $account['username'] : ($account['phone'] != '' ? '+' . $account['phone'] : ''))));
+        $out['ACC_API_ID'] = $h($config['api_id']);
+        $out['ACC_API_HASH_SET'] = ($config['api_hash'] != '') ? 1 : 0;
+        $out['ACC_MTPROXY'] = $h($config['mtproxy']);
+        $out['ACC_PHP'] = $h($config['php']);
         $out['TG_TOKEN_HINT'] = ($config['token'] != '') ? $h(preg_replace('/:.*/', ':', $config['token']) . '••••' . substr($config['token'], -4)) : '';
         $out['TG_BOT'] = $h(messagesTelegramBot(false));
         $out['TG_API'] = ($config['api'] != MESSAGES_TELEGRAM_API) ? $h($config['api']) : '';
@@ -388,7 +400,7 @@ class app_messages extends module
                 'LINKED' => !empty($row['CHAT_ID']) ? 1 : 0,
                 'ACCOUNT' => (isset($row['CHANNEL']) && $row['CHANNEL'] == 'account') ? 1 : 0,
                 'CAN_BOT' => $out['TG_ENABLED'],
-                'CAN_ACCOUNT' => $out['TG_ACCOUNT_READY'],
+                'CAN_ACCOUNT' => $out['ACC_READY'],
                 'TG_NAME' => $h($name != '' ? $name : (!empty($row['CHAT_ID']) ? $row['CHAT_ID'] : '')),
                 'MODE' => !empty($row['ID']) ? (int)$row['MODE'] : 1,
                 'DELAY' => !empty($row['ID']) ? (int)$row['DELAY'] : 5,
@@ -405,6 +417,64 @@ class app_messages extends module
 
     // Терминал в настройках: ключ и ссылка (QR), «Только по ключу», сообщение на терминал, экран устройства
     // (было вкладками в карточке терминала)
+    // Telegram account: requests go to the cycle through the table messages_account
+    function adminAccount($mode, &$out, $h)
+    {
+        $row = messagesAccountRow();
+        if ($mode == 'state') {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('state' => $row['STATE'], 'message' => (string)$row['MESSAGE']));
+            exit;
+        }
+        if ($mode == 'connect') {
+            $config = messagesAccountConfig();
+            $id = trim(gr('acc_api_id'));
+            $hash = (trim(gr('acc_api_hash')) != '') ? strtolower(trim(gr('acc_api_hash'))) : $config['api_hash'];
+            $phone = preg_replace('/[^\d]/', '', (string)gr('acc_phone'));
+            $mtproxy = trim(gr('acc_mtproxy'));
+            $error = '';
+            if (!preg_match('/^\d{1,10}$/', $id) || !preg_match('/^[0-9a-f]{32}$/', $hash)) {
+                $error = 'MESSAGES_ACC_BAD_API';
+            } elseif (!(int)$row['LOGGED'] && (strlen($phone) < 7 || strlen($phone) > 15)) {
+                $error = 'MESSAGES_ACC_BAD_PHONE';
+            } elseif ($mtproxy != '' && !count(messagesAccountMtproxy($mtproxy))) {
+                $error = 'MESSAGES_ACC_BAD_MTPROXY';
+            }
+            if ($error != '') {
+                $out['ACC_ERROR'] = $h(messagesLang($error));
+                return;
+            }
+            $this->config['ACCOUNT_API_ID'] = $id;
+            $this->config['ACCOUNT_API_HASH'] = $hash;
+            $this->config['ACCOUNT_MTPROXY'] = $mtproxy;
+            $this->config['ACCOUNT_PHP'] = trim(gr('acc_php'));
+            if ($config['key'] == '') {
+                $this->config['ACCOUNT_KEY'] = md5(function_exists('random_bytes') ? random_bytes(16) : uniqid(mt_rand(), true));
+            }
+            $this->saveConfig();
+            if (!(int)$row['LOGGED']) {
+                messagesAccountSave(array('STATE' => 'starting', 'MESSAGE' => '', 'ACTION' => 'phone', 'VALUE' => '+' . $phone));
+            }
+            setGlobal('cycle_app_messages_accountControl', 'restart');
+        } elseif ($mode == 'install' && $row['STATE'] == 'need_files') {
+            messagesAccountAsk('install');
+        } elseif ($mode == 'code' && $row['STATE'] == 'need_code') {
+            messagesAccountAsk('code', preg_replace('/\D/', '', gr('acc_code')));
+        } elseif ($mode == 'password' && $row['STATE'] == 'need_password') {
+            messagesAccountAsk('password', (string)gr('acc_password', 'raw'));
+        } elseif ($mode == 'phone' && $row['STATE'] == 'need_phone') {
+            messagesAccountAsk('phone', '+' . preg_replace('/\D/', '', gr('acc_phone')));
+        } elseif ($mode == 'logout' && $row['STATE'] != 'off') {
+            $info = messagesAccountInfo();
+            if ($info['running']) {
+                messagesAccountAsk('logout');
+            } else {
+                messagesAccountForget(); // nobody to do it
+            }
+        }
+        $this->redirect('?tab=telegram');
+    }
+
     function adminTerminal($terminal, &$out, $h)
     {
         $id = (int)$terminal['ID'];
@@ -534,6 +604,9 @@ class app_messages extends module
         SQLDropTable('messages_telegram');
         SQLDropTable('messages_telegram_queue');
         SQLDropTable('messages_telegram_map');
+        setGlobal('cycle_app_messages_accountControl', 'stop');
+        messagesAccountWipe(true);
+        SQLDropTable('messages_account');
         parent::uninstall();
     }
 
@@ -644,6 +717,17 @@ class app_messages extends module
  messages_telegram: CHANNEL varchar(10) NOT NULL DEFAULT ''
  messages_telegram: INDEX (USER_ID)
  messages_telegram: INDEX (CHAT_ID)
+
+ messages_account: ID int(10) unsigned NOT NULL auto_increment
+ messages_account: STATE varchar(20) NOT NULL DEFAULT 'off'
+ messages_account: LOGGED int(3) NOT NULL DEFAULT '0'
+ messages_account: ACTION varchar(20) NOT NULL DEFAULT ''
+ messages_account: VALUE varchar(255) NOT NULL DEFAULT ''
+ messages_account: MESSAGE text
+ messages_account: HINT varchar(255) NOT NULL DEFAULT ''
+ messages_account: NAME varchar(255) NOT NULL DEFAULT ''
+ messages_account: USERNAME varchar(100) NOT NULL DEFAULT ''
+ messages_account: PHONE varchar(30) NOT NULL DEFAULT ''
 
  messages_telegram_queue: ID int(10) unsigned NOT NULL auto_increment
  messages_telegram_queue: USER_ID int(10) NOT NULL DEFAULT '0'
