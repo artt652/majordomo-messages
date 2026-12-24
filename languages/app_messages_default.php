@@ -168,6 +168,7 @@ $dictionary = array(
 	'MESSAGES_MUSIC_MORE'                => 'Show more',
 	'MESSAGES_MUSIC_BACK'                => 'To the playlists',
 	'MESSAGES_MUSIC_PLAYLIST'            => 'Playlist',
+	'MESSAGES_MUSIC_OPEN'                => 'Show the tracks',
 	'MESSAGES_MUSIC_TRACKS'              => 'Tracks',
 	'MESSAGES_MUSIC_STOP'                => 'Stop',
 	'MESSAGES_MUSIC_STARTED'             => 'sent to the player',

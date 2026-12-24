@@ -277,6 +277,10 @@
 	.tg-mus-card { display: flex; align-items: center; gap: 10px; width: 280px; max-width: 100%; margin: 2px 0 4px; white-space: normal; }
 	.tg-mus-card .tg-mus-cover { width: 52px; height: 52px; }
 	.tg-mus-card .tg-mus-text div:first-child { font-weight: 600; }
+	.tg-mus-open { cursor: pointer; }
+	#tm_music_list_modal .tg-dialog { height: 640px; }
+	#tm_music_list { flex: 1; min-height: 0; overflow-y: auto; }
+	#tm_music_list_title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
 	.tg-mus-sub { font-size: 13px; color: var(--tg-muted); }
 	.tg-mus-card button.tg-mus-dev { flex: none; border: 0; background: none; color: var(--tg-accent); padding: 6px; cursor: pointer; }
 	.tg-remote:not(:empty) { margin: 0 8px 8px; padding: 8px 12px 10px; border-radius: 10px; background: var(--tg-input); text-align: center; }
@@ -646,6 +650,18 @@
 		</div>
 	</div>
 
+	<!-- music: tracks of a playlist -->
+	<div class="tg-modal" id="tm_music_list_modal">
+		<div class="tg-dialog">
+			<h3 id="tm_music_list_title"></h3>
+			<div id="tm_music_list"></div>
+			<div class="tg-buttons">
+				<div class="tg-grow"></div>
+				<button type="button" class="tg-btn" id="tm_music_list_close"><#LANG_MESSAGES_MUSIC_DONE#></button>
+			</div>
+		</div>
+	</div>
+
 	<!-- music: play on a terminal -->
 	<div class="tg-modal" id="tm_music_modal">
 		<div class="tg-dialog">
@@ -774,7 +790,7 @@
 		sendError: '<#LANG_MESSAGES_SEND_ERROR#>', file: '<#LANG_MESSAGES_FILE#>', gone: '<#LANG_MESSAGES_FILE_GONE#>', video: '<#LANG_MESSAGES_VIDEO#>', send: '<#LANG_MESSAGES_SEND#>',
 		record: '<#LANG_MESSAGES_RECORD_VOICE#>', tooBig: '<#LANG_MESSAGES_FILE_TOO_BIG#>', badType: '<#LANG_MESSAGES_FILE_TYPE#>',
 		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', react: '<#LANG_MESSAGES_REACT#>', sticker: '<#LANG_MESSAGES_STICKER#>', recent: '<#LANG_MESSAGES_EMOJI_RECENT#>', reactMore: '<#LANG_MESSAGES_REACT_MORE#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
-		musOn: '<#LANG_MESSAGES_MUSIC_ON#>', musSend: '<#LANG_MESSAGES_MUSIC_SEND#>', musPrev: '<#LANG_MESSAGES_MUSIC_PREV#>', musNext: '<#LANG_MESSAGES_MUSIC_NEXT#>', musClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>', musFailed: '<#LANG_MESSAGES_MUSIC_FAILED#>', musSearch: '<#LANG_MESSAGES_MUSIC_SEARCH#>', musEmpty: '<#LANG_MESSAGES_MUSIC_EMPTY#>', musNothing: '<#LANG_MESSAGES_MUSIC_NOTHING#>', musMore: '<#LANG_MESSAGES_MUSIC_MORE#>', musBack: '<#LANG_MESSAGES_MUSIC_BACK#>', musPlaylist: '<#LANG_MESSAGES_MUSIC_PLAYLIST#>', musTracks: '<#LANG_MESSAGES_MUSIC_TRACKS#>', musStop: '<#LANG_MESSAGES_MUSIC_STOP#>', musRemote: '<#LANG_MESSAGES_MUSIC_REMOTE#>', musVolume: '<#LANG_MESSAGES_MUSIC_VOLUME#>', musOffline: '<#LANG_MESSAGES_MUSIC_OFFLINE#>', musIdle: '<#LANG_MESSAGES_MUSIC_IDLE#>', musUnknown: '<#LANG_MESSAGES_MUSIC_UNKNOWN#>', musNoState: '<#LANG_MESSAGES_MUSIC_NO_STATE#>', musLast: '<#LANG_MESSAGES_MUSIC_LAST#>', musUnsupported: '<#LANG_MESSAGES_MUSIC_UNSUPPORTED#>', musQueued: '<#LANG_MESSAGES_MUSIC_QUEUED#>', musStarted: '<#LANG_MESSAGES_MUSIC_STARTED#>', musGone: '<#LANG_MESSAGES_MUSIC_GONE#>', musSub: '<#LANG_MESSAGES_MUSIC_SUB#>',
+		musOn: '<#LANG_MESSAGES_MUSIC_ON#>', musSend: '<#LANG_MESSAGES_MUSIC_SEND#>', musPrev: '<#LANG_MESSAGES_MUSIC_PREV#>', musNext: '<#LANG_MESSAGES_MUSIC_NEXT#>', musClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>', musFailed: '<#LANG_MESSAGES_MUSIC_FAILED#>', musSearch: '<#LANG_MESSAGES_MUSIC_SEARCH#>', musEmpty: '<#LANG_MESSAGES_MUSIC_EMPTY#>', musNothing: '<#LANG_MESSAGES_MUSIC_NOTHING#>', musMore: '<#LANG_MESSAGES_MUSIC_MORE#>', musBack: '<#LANG_MESSAGES_MUSIC_BACK#>', musPlaylist: '<#LANG_MESSAGES_MUSIC_PLAYLIST#>', musOpen: '<#LANG_MESSAGES_MUSIC_OPEN#>', musTracks: '<#LANG_MESSAGES_MUSIC_TRACKS#>', musStop: '<#LANG_MESSAGES_MUSIC_STOP#>', musRemote: '<#LANG_MESSAGES_MUSIC_REMOTE#>', musVolume: '<#LANG_MESSAGES_MUSIC_VOLUME#>', musOffline: '<#LANG_MESSAGES_MUSIC_OFFLINE#>', musIdle: '<#LANG_MESSAGES_MUSIC_IDLE#>', musUnknown: '<#LANG_MESSAGES_MUSIC_UNKNOWN#>', musNoState: '<#LANG_MESSAGES_MUSIC_NO_STATE#>', musLast: '<#LANG_MESSAGES_MUSIC_LAST#>', musUnsupported: '<#LANG_MESSAGES_MUSIC_UNSUPPORTED#>', musQueued: '<#LANG_MESSAGES_MUSIC_QUEUED#>', musStarted: '<#LANG_MESSAGES_MUSIC_STARTED#>', musGone: '<#LANG_MESSAGES_MUSIC_GONE#>', musSub: '<#LANG_MESSAGES_MUSIC_SUB#>',
 		cameras: '<#LANG_MESSAGES_CAMERAS#>', camerasSub: '<#LANG_MESSAGES_CAMERAS_SUB#>', camShow: '<#LANG_MESSAGES_CAM_SHOW#>',
 		camPhoto: '<#LANG_MESSAGES_CAM_PHOTO#>', camShare: '<#LANG_MESSAGES_CAM_SHARE#>', camShared: '<#LANG_MESSAGES_CAM_SHARED#>',
 		camUnshare: '<#LANG_MESSAGES_CAM_UNSHARE#>', camCopied: '<#LANG_MESSAGES_CAM_COPIED#>', camCopyLink: '<#LANG_MESSAGES_CAM_COPY_LINK#>',
@@ -2602,7 +2618,7 @@
 
 	// --- Music (the yamusic module): the "Music" chat, the player, music of messages ---
 	// One Audio for the page: it goes on playing while chats are switched. The link to the sound is asked for at every start (mode=music_stream)
-	var tmMus = {audio: new Audio(), queue: null, at: -1, root: null, view: null, scroll: 0, retry: 0, seek: 0, bar: null, timer: null, failed: 0};
+	var tmMus = {audio: new Audio(), queue: null, at: -1, root: null, view: null, scroll: 0, retry: 0, seek: 0, bar: null, timer: null, failed: 0, cards: {}};
 	tmMus.audio.preload = 'none';
 	var tmMusIcons = {
 		prev: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z" fill="currentColor"/></svg>',
@@ -2671,9 +2687,31 @@
 		tmMusWait(true);
 		var p = tmMus.audio.play();
 		if (p && p.catch) p.catch(function (e) { if (e && e.name == 'NotAllowedError') tmMusWait(false); });
-		if (navigator.mediaSession && window.MediaMetadata) {
-			navigator.mediaSession.metadata = new MediaMetadata({title: t.title, artist: t.artists || '', artwork: /^https:/.test(t.cover || '') ? [{src: t.cover, sizes: '200x200'}] : []});
-		}
+		tmMusSystem(t);
+	}
+	// Controls of the system: lock screen, notification, media keys, headset
+	function tmMusSystem(t) {
+		if (!navigator.mediaSession || !window.MediaMetadata) return;
+		var art = [], src = t.cover ? new URL(t.cover, location.href).href : '';
+		// covers of Yandex have the size in the address
+		if (/\/200x200$/.test(src)) art = [200, 400].map(function (n) { return {src: src.replace(/200x200$/, n + 'x' + n), sizes: n + 'x' + n}; });
+		else if (src) art = [{src: src}];
+		navigator.mediaSession.metadata = new MediaMetadata({title: t.title, artist: t.artists || '', album: tmMus.queue.source.title || '', artwork: art});
+		// buttons that have nothing to do are not shown
+		var many = tmMus.queue.total > 1;
+		tmMusKey('nexttrack', many ? function () { tmMusStep(1, true); } : null);
+		tmMusKey('previoustrack', many ? function () { tmMusStep(-1, true); } : null);
+	}
+	function tmMusKey(name, action) { try { navigator.mediaSession.setActionHandler(name, action); } catch (e) {} }
+	function tmMusPosition() {
+		var a = tmMus.audio, ms = navigator.mediaSession;
+		if (!ms) return;
+		ms.playbackState = !tmMusTrack() ? 'none' : (a.paused ? 'paused' : 'playing');
+		if (!ms.setPositionState || !tmMusTrack()) return;
+		try {
+			if (isFinite(a.duration) && a.duration > 0) ms.setPositionState({duration: a.duration, playbackRate: a.playbackRate || 1, position: Math.min(a.currentTime, a.duration)});
+			else ms.setPositionState();
+		} catch (e) {}
 	}
 	function tmMusToggle() {
 		var a = tmMus.audio;
@@ -2697,6 +2735,7 @@
 				if (tmMusTrack() !== was) return;
 				if (q.tracks[to]) tmMusPlay(q, to); else tmMusWait(false);
 				if (tmMus.view && tmMus.view.list == q) tmMusRows();
+				if (tmListNow == q) tmMusFill(document.getElementById('tm_music_list'), q, function () { return tmListNow; });
 			}, function () { tmMusWait(false); });
 			return;
 		}
@@ -2708,7 +2747,7 @@
 		tmMus.audio.pause();
 		tmMus.audio.removeAttribute('src');
 		tmMus.audio.load();
-		if (navigator.mediaSession) navigator.mediaSession.metadata = null;
+		if (navigator.mediaSession) { navigator.mediaSession.metadata = null; tmMusPosition(); }
 		tmMusShow();
 	}
 	function tmMusWait(on) { if (tmMus.bar) tmMus.bar.classList.toggle('tg-wait', on); }
@@ -2731,6 +2770,11 @@
 			var text = tmEl('div', 'tg-mus-text');
 			text.appendChild(tmEl('div', '', t.title));
 			text.appendChild(tmEl('div', 'tg-mus-sub', t.artists || ''));
+			if (tmMus.queue.total > 1) {
+				text.classList.add('tg-mus-open');
+				text.title = tmText.musOpen;
+				text.addEventListener('click', function () { tmMusListOpen(tmMus.queue); });
+			}
 			var line = tmEl('div', 'tg-player-line');
 			line.appendChild(tmEl('span'));
 			line.addEventListener('pointerdown', function (e) {
@@ -2800,10 +2844,12 @@
 		setTimeout(function () { if (tmMusTrack() === failed && tmMus.audio.error) tmMusStep(1, false); }, 1500);
 	});
 	if (navigator.mediaSession && navigator.mediaSession.setActionHandler) {
-		[['play', function () { if (tmMus.audio.paused) tmMusToggle(); }], ['pause', function () { tmMus.audio.pause(); }],
-			['nexttrack', function () { tmMusStep(1, true); }], ['previoustrack', function () { tmMusStep(-1, true); }]].forEach(function (h) {
-			try { navigator.mediaSession.setActionHandler(h[0], h[1]); } catch (e) {}
-		});
+		// a voice message that is playing now is paused by the same button
+		tmMusKey('play', function () { if (tmMus.audio.paused) tmMusToggle(); });
+		tmMusKey('pause', function () { if (tmAudioPlaying) tmAudioPlaying.pause(); });
+		tmMusKey('stop', tmMusClose);
+		tmMusKey('seekto', function (e) { if (tmMusTrack() && e.seekTime !== undefined) { tmMus.audio.currentTime = e.seekTime; tmMusPosition(); } });
+		['play', 'pause', 'seeked', 'durationchange', 'ratechange'].forEach(function (name) { tmMus.audio.addEventListener(name, tmMusPosition); });
 	}
 
 	// the "Music" chat: playlists, a playlist or found tracks. Updating the chats leaves it as it is
@@ -2839,7 +2885,7 @@
 		function show() {
 			var text = input.value.trim();
 			view.q = text;
-			if (text) { tmMusOpenList(view, {q: text}); return; }
+			if (text) { tmMusOpenList(view, {q: text, title: text}); return; }
 			view.list = null;
 			body.innerHTML = '';
 			body.appendChild(tmEl('div', 'tg-empty', tmText.loading));
@@ -2886,7 +2932,7 @@
 		root.appendChild(top);
 		view.body = tmEl('div');
 		root.appendChild(view.body);
-		tmMusOpenList(view, {owner: p.owner, playlist: p.playlist});
+		tmMusOpenList(view, {owner: p.owner, playlist: p.playlist, title: p.title});
 	}
 	function tmMusOpenList(view, source) {
 		var list = view.list = tmMusList(source);
@@ -2895,22 +2941,23 @@
 		tmMusMore(list).then(function () { if (tmMus.view == view && view.list == list) tmMusRows(); },
 			function () { view.body.innerHTML = ''; view.body.appendChild(tmEl('div', 'tg-empty', tmText.musFailed)); });
 	}
-	function tmMusRows() {
-		var view = tmMus.view, list = view.list;
-		view.body.innerHTML = '';
-		if (!list.tracks.length) view.body.appendChild(tmEl('div', 'tg-empty', tmText.musNothing));
+	function tmMusRows() { tmMusFill(tmMus.view.body, tmMus.view.list, function () { return tmMus.view && tmMus.view.list; }); }
+	// tracks of the list in box; shown() - the list that is there now
+	function tmMusFill(box, list, shown) {
+		box.innerHTML = '';
+		if (!list.tracks.length) box.appendChild(tmEl('div', 'tg-empty', tmText.musNothing));
 		list.tracks.forEach(function (t, i) {
 			var row = tmEl('div', 'tg-mus-row');
 			row.setAttribute('data-song', t.song);
 			row.appendChild(tmMusCover(t, 'button'));
 			row.appendChild(tmMusText(t.title, t.artists));
 			row.appendChild(tmEl('span', 'tg-mus-time', t.duration ? tmFmt(t.duration) : ''));
-			tmMusActions(row, t);
+			if (tmChat('music')) tmMusActions(row, t);
 			row.addEventListener('click', function () {
 				var now = tmMusTrack();
 				if (now && now.song == t.song) tmMusToggle(); else tmMusPlay(list, i);
 			});
-			view.body.appendChild(row);
+			box.appendChild(row);
 		});
 		if (list.tracks.length < list.total) {
 			var more = tmEl('button', 'tg-more', tmText.musMore);
@@ -2919,13 +2966,43 @@
 			more.style.display = 'block';
 			more.addEventListener('click', function () {
 				more.disabled = true;
-				tmMusMore(list).then(function () { if (tmMus.view == view && view.list == list) tmMusRows(); }, function () { more.disabled = false; });
+				tmMusMore(list).then(function () { if (shown() == list) tmMusFill(box, list, shown); }, function () { more.disabled = false; });
 			});
-			view.body.appendChild(more);
+			box.appendChild(more);
 		}
 		tmMusMark();
 	}
+	// The window with the tracks of a playlist: from a card in a message or from the player bar
+	var tmListModal = document.getElementById('tm_music_list_modal'), tmListNow = null;
+	function tmMusListClose() { tmListModal.classList.remove('tg-show'); tmListNow = null; document.getElementById('tm_music_list').innerHTML = ''; }
+	function tmMusListOpen(list) {
+		var box = document.getElementById('tm_music_list'), fill = function () {
+			if (tmListNow != list) return;
+			tmMusFill(box, list, function () { return tmListNow; });
+			var now = box.querySelector('.tg-mus-now');
+			if (now) box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight / 2 + now.offsetHeight / 2;
+		};
+		tmListNow = list;
+		document.getElementById('tm_music_list_title').textContent = list.source.title || tmText.musPlaylist;
+		box.innerHTML = '';
+		tmListModal.classList.add('tg-show');
+		if (list.tracks.length) { fill(); return; }
+		box.appendChild(tmEl('div', 'tg-empty', tmText.loading));
+		tmMusMore(list).then(fill, function () { if (tmListNow == list) { box.innerHTML = ''; box.appendChild(tmEl('div', 'tg-empty', tmText.musFailed)); } });
+	}
+	document.getElementById('tm_music_list_close').addEventListener('click', tmMusListClose);
+	tmListModal.addEventListener('click', function (e) { if (e.target == tmListModal) tmMusListClose(); });
+	// before the other handlers: Escape closes only the window on top
+	document.addEventListener('keydown', function (e) { if (e.key == 'Escape' && !tmMusModal.classList.contains('tg-show') && !tmFwdModal.classList.contains('tg-show')) tmMusListClose(); }, true);
 	// music in a message
+	// one list for a message: the window and the player go on with the same tracks
+	function tmMusCardList(m) {
+		if (!tmMus.cards[m.id]) {
+			var t = m.music, list = tmMus.cards[m.id] = tmMusList({owner: t.owner, playlist: t.playlist, msg: m.id, title: t.song ? '' : t.title});
+			if (t.song) { list.tracks = [t]; list.total = 1; }
+		}
+		return tmMus.cards[m.id];
+	}
 	function tmMusCard(m) {
 		var t = m.music, card = tmEl('div', 'tg-mus-card');
 		card.setAttribute('data-song', t.song || '-');
@@ -2938,10 +3015,15 @@
 			e.stopPropagation();
 			var now = tmMusTrack();
 			if (now && (t.song ? now.song == t.song : tmMus.queue.source.msg == m.id)) { tmMusToggle(); return; }
-			var list = tmMusList({owner: t.owner, playlist: t.playlist, msg: m.id});
-			if (t.song) { list.tracks = [t]; list.total = 1; tmMusPlay(list, 0); return; }
+			var list = tmMusCardList(m);
+			if (list.tracks.length) { tmMusPlay(list, 0); return; }
 			tmMusMore(list).then(function () { tmMusPlay(list, 0); }, function () {});
 		});
+		if (t.type == 'playlist') {
+			card.classList.add('tg-mus-open');
+			card.title = tmText.musOpen;
+			card.addEventListener('click', function (e) { e.stopPropagation(); tmMusListOpen(tmMusCardList(m)); });
+		}
 		if (((tmChat('music') || {}).terminals || []).length) {
 			var dev = tmEl('button', 'tg-mus-dev');
 			dev.type = 'button';

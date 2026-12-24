@@ -168,6 +168,7 @@ $dictionary = array(
 	'MESSAGES_MUSIC_MORE'                => 'Показати ще',
 	'MESSAGES_MUSIC_BACK'                => 'До плейлистів',
 	'MESSAGES_MUSIC_PLAYLIST'            => 'Плейлист',
+	'MESSAGES_MUSIC_OPEN'                => 'Показати треки',
 	'MESSAGES_MUSIC_TRACKS'              => 'Треків',
 	'MESSAGES_MUSIC_STOP'                => 'Зупинити',
 	'MESSAGES_MUSIC_STARTED'             => 'надіслано на плеєр',
