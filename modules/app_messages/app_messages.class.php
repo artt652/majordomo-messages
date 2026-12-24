@@ -105,9 +105,17 @@ class app_messages extends module
             }
             return is_numeric($value) ? $value . 'px' : $value;
         };
+        $query = array();
+        if ((string)$this->chat != '') {
+            $query['chat'] = (string)$this->chat;
+        }
+        // a home page may have a theme of its own (layouts.THEME)
+        if (defined('THEME') && defined('MJ_THEME') && THEME != MJ_THEME && in_array(THEME, array('dark', 'light'), true)) {
+            $query['md'] = THEME;
+        }
         $out['EMBED'] = 1;
         $out['EMBED_URL'] = htmlspecialchars(ROOTHTML . 'popup/app_messages.html'
-            . ((string)$this->chat != '' ? '?chat=' . rawurlencode((string)$this->chat) : ''), ENT_QUOTES, 'UTF-8');
+            . ($query ? '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986) : ''), ENT_QUOTES, 'UTF-8');
         $out['EMBED_WIDTH'] = $size($this->width, '100%');
         $out['EMBED_HEIGHT'] = $size($this->height, '600px');
     }

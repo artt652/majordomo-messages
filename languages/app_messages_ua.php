@@ -254,6 +254,7 @@ $dictionary = array(
 	'MESSAGES_THEME'                     => 'Тема і фон',
 	'MESSAGES_THEME_DARK'                => 'Темна',
 	'MESSAGES_THEME_LIGHT'               => 'Світла',
+	'MESSAGES_THEME_MD'                 => 'Як у MajorDoMo',
 	'MESSAGES_THEME_SYSTEM'              => 'Як у системі',
 	'MESSAGES_THEME_TITLE'               => 'Тема',
 	'MESSAGES_THIS_TERMINAL'             => 'Цей термінал',
