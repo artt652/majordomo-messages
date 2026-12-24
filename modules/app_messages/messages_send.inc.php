@@ -32,6 +32,7 @@
  *   ));
  *
  * Куда: имя, название или адрес терминала или пользователь 'user:ID' (только в переписку); можно массив.
+ * Группа «Сообщений» — 'group:Название' или 'group:ID': всем участникам, кроме отправителя, в чат группы.
  * Текст с озвучкой идёт как sayTo(): событие SAYTO, генераторы речи делают голос для получателя.
  * Без озвучки (voice => false) — только текст, сразу в очередь получателя.
  * Картинку и отправителя показывают дополнения с showMessage() (pipup: картинка в окне,
@@ -54,10 +55,94 @@ function messagesFileExt($kind)
     return ($kind == 'file') ? array_merge($ext['file'], $ext['image'], $ext['sound'], $ext['video']) : (isset($ext[$kind]) ? $ext[$kind] : array());
 }
 
+// Group of the "Messages" page by ID or title (any case): ID, TITLE, MEMBERS (existing terminals and users); array() - not found
+function messagesGroup($group)
+{
+    $group = trim((string)$group);
+    $lower = mb_strtolower($group, 'UTF-8');
+    $found = array();
+    foreach (SQLSelect("SELECT ID, TITLE, MEMBERS FROM messages_groups ORDER BY ID") as $rec) {
+        if ($group === (string)$rec['ID']) {
+            $found = $rec;
+            break;
+        }
+        if (empty($found) && $lower !== '' && mb_strtolower(trim($rec['TITLE']), 'UTF-8') === $lower) {
+            $found = $rec;
+        }
+    }
+    if (empty($found)) {
+        return array();
+    }
+    $known = array();
+    foreach (SQLSelect("SELECT NAME FROM terminals") as $rec) {
+        $known[] = (string)$rec['NAME'];
+    }
+    foreach (SQLSelect("SELECT ID FROM users") as $rec) {
+        $known[] = 'user:' . (int)$rec['ID'];
+    }
+    $found['MEMBERS'] = array_values(array_unique(array_intersect(array_filter((array)json_decode((string)$found['MEMBERS'], true), 'is_string'), $known)));
+    return $found;
+}
+
+// Recipients with groups: every group is a sending of its own to its chat, the others get the message once, if no group has them
+function messagesSendGroups($to, $message, $options)
+{
+    $sender = '';
+    if (!empty($options['from_user'])) {
+        $sender = 'user:' . (int)$options['from_user'];
+    } elseif (!empty($options['from'])) {
+        $terminal = messagesTerminal($options['from']);
+        $sender = !empty($terminal['ID']) ? $terminal['NAME'] : '';
+    }
+    $sent = 0;
+    $others = array();
+    $groups = array();
+    $covered = array();
+    foreach ($to as $destination) {
+        if (!is_string($destination) || strpos($destination, 'group:') !== 0) {
+            $others[] = $destination;
+            continue;
+        }
+        $group = messagesGroup(substr($destination, 6));
+        if (empty($group['ID'])) {
+            DebMes('messagesSend: group not found: ' . $destination, 'app_messages');
+            continue;
+        }
+        $groups[(int)$group['ID']] = $group;
+    }
+    foreach ($groups as $id => $group) {
+        $members = array_values(array_diff($group['MEMBERS'], array($sender)));
+        if (!count($members)) {
+            continue;
+        }
+        $sent += messagesSend($members, $message, array('chat' => 'group:' . $id, 'chat_title' => $group['TITLE']) + $options);
+        $covered = array_merge($covered, $members);
+        // one copy in the common chat, an own number for every sending
+        unset($options['shout'], $options['send_id']);
+    }
+    $rest = array();
+    foreach ($others as $destination) {
+        $name = $destination;
+        if (!is_string($destination) || strpos($destination, 'user:') !== 0) {
+            $terminal = messagesTerminal($destination);
+            $name = !empty($terminal['ID']) ? $terminal['NAME'] : $destination;
+        }
+        if (!in_array($name, $covered, true)) {
+            $rest[] = $destination;
+        }
+    }
+    return count($rest) ? $sent + messagesSend($rest, $message, $options) : $sent;
+}
+
 function messagesSend($to, $message, $options = array())
 {
     if (!is_array($options)) {
         $options = array();
+    }
+    foreach ((array)$to as $destination) {
+        if (is_string($destination) && strpos($destination, 'group:') === 0) {
+            return messagesSendGroups((array)$to, $message, $options);
+        }
     }
     $message = trim((string)$message);
     $image = isset($options['image']) ? trim((string)$options['image']) : '';

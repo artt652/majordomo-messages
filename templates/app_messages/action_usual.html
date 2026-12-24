@@ -749,7 +749,7 @@
 		loggedAs: '<#LANG_MESSAGES_LOGGED_AS#>', notLogged: '<#LANG_MESSAGES_NOT_LOGGED#>', loading: '<#LANG_MESSAGES_LOADING#>',
 		thisTerminal: '<#LANG_MESSAGES_THIS_TERMINAL#>', wsOn: '<#LANG_MESSAGES_WS_ON#>', wsOff: '<#LANG_MESSAGES_WS_OFF#>',
 		wsWait: '<#LANG_MESSAGES_WS_WAIT#>', stSent: '<#LANG_MESSAGES_ST_SENT#>', stDelivered: '<#LANG_MESSAGES_ST_DELIVERED#>',
-		stRead: '<#LANG_MESSAGES_ST_READ#>', groupNote: '<#LANG_MESSAGES_GROUP_NOTE#>', created: '<#LANG_MESSAGES_CREATED#>',
+		stRead: '<#LANG_MESSAGES_ST_READ#>', groupNote: '<#LANG_MESSAGES_GROUP_NOTE#>', groupScript: '<#LANG_MESSAGES_GROUP_SCRIPT#>', created: '<#LANG_MESSAGES_CREATED#>',
 		descEveryone: '<#LANG_MESSAGES_DESC_EVERYONE#>', descAll: '<#LANG_MESSAGES_DESC_ALL#>', descRoom: '<#LANG_MESSAGES_DESC_ROOM#>', descGroup: '<#LANG_MESSAGES_DESC_GROUP#>',
 		descHouse: '<#LANG_MESSAGES_DESC_HOUSE#>', descShoutroom: '<#LANG_MESSAGES_DESC_SHOUTROOM#>', wsNone: '<#LANG_MESSAGES_WS_NONE#>',
 		shoutroomSub: '<#LANG_MESSAGES_SHOUTROOM#>', roomEmpty: '<#LANG_MESSAGES_ROOM_EMPTY#>', noTerminals: '<#LANG_MESSAGES_NO_TERMINALS#>', login: '<#LANG_MESSAGES_LOGIN_TO_WRITE#>', micHttps: '<#LANG_MESSAGES_MIC_HTTPS#>', micDenied: '<#LANG_MESSAGES_MIC_DENIED#>',
@@ -3241,6 +3241,9 @@
 			// своя заметка группы и что это за чат
 			if (chat.type == 'group' && chat.note) {
 				tmInfoSection(tmText.groupNote).appendChild(tmEl('div', 'tg-note-text', chat.note));
+			}
+			if (chat.type == 'group') {
+				tmInfoSection(tmText.groupScript).appendChild(tmEl('div', 'tg-note-text', chat.key));
 			}
 			var desc = {everyone: tmText.descEveryone, all: tmText.descAll, room: tmText.descRoom, group: tmText.descGroup}[chat.type];
 			if (desc) tmInfoSection('').appendChild(tmEl('div', 'tg-note', desc));

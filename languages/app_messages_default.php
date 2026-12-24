@@ -123,6 +123,7 @@ $dictionary = array(
 	'MESSAGES_GROUP_MEMBERS'             => 'Members',
 	'MESSAGES_GROUP_NAME'                => 'Group name',
 	'MESSAGES_GROUP_NOTE'                => 'Note',
+	'MESSAGES_GROUP_SCRIPT'              => 'Address for scripts',
 	'MESSAGES_HIDE_EMPTY_ROOMS'          => 'Hide rooms without terminals',
 	'MESSAGES_HISTORY_DAYS'              => 'Keep message history, days',
 	'MESSAGES_HISTORY_DAYS_HELP'         => 'Older messages between terminals and their files are deleted once a day. 0 — keep forever. Files that were uploaded but not sent are deleted after a day.',

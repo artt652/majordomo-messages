@@ -123,6 +123,7 @@ $dictionary = array(
 	'MESSAGES_GROUP_MEMBERS'             => 'Участники',
 	'MESSAGES_GROUP_NAME'                => 'Название группы',
 	'MESSAGES_GROUP_NOTE'                => 'Заметка',
+	'MESSAGES_GROUP_SCRIPT'              => 'Адрес для сценариев',
 	'MESSAGES_HIDE_EMPTY_ROOMS'          => 'Скрывать комнаты без терминалов',
 	'MESSAGES_HISTORY_DAYS'              => 'Хранить историю переписки, дней',
 	'MESSAGES_HISTORY_DAYS_HELP'         => 'Сообщения терминалов старше срока удаляются раз в сутки вместе с их файлами. 0 — хранить без срока. Загруженные, но не отправленные файлы удаляются через сутки.',
