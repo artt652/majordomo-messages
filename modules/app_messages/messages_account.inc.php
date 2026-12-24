@@ -4,7 +4,9 @@
  *
  * This file is the common part: state, settings, users of the channel. The account itself lives in the cycle
  * cycle_app_messages_account, see the directory account. Everything else is the code of the bot (messages_telegram.inc.php): in
- * that cycle its Bot API calls go to the "transport" (messagesAccountClient). messages_telegram.CHANNEL: '' - bot, 'account'.
+ * that cycle its Bot API calls go to the "transport" (messagesAccountClient).
+ * A user may be linked through the bot (messages_telegram.BOT_CHAT), the account (ACCOUNT_CHAT) or both; CHANNEL - the preferred one
+ * ('' - bot, 'account'), CHAT_ID - the chat there. If the account does not work, the bot sends instead, see messagesTelegramRoute().
  * Differences from the bot: no buttons (/chat is a numbered list), read marks of Telegram work in both directions.
  *
  * messages_account (one row): STATE - off, starting, need_files, installing, wait, need_phone, need_code, need_password, connected,
@@ -29,23 +31,90 @@ function messagesTelegramChannel()
     return messagesTelegramTransport() ? 'account' : '';
 }
 
-// The table and the column appear after dbInstall()
+// The columns appear after dbInstall(); files may be updated without reinstalling the module
 function messagesAccountReady()
 {
     static $ready = false;
     if (!$ready) {
-        $ready = SQLSelectOne("SHOW TABLES LIKE 'messages_account'") && SQLSelectOne("SHOW COLUMNS FROM messages_telegram LIKE 'CHANNEL'");
+        $ready = SQLSelectOne("SHOW TABLES LIKE 'messages_account'") && SQLSelectOne("SHOW COLUMNS FROM messages_telegram_map LIKE 'CHANNEL'")
+            && SQLSelectOne("SHOW COLUMNS FROM messages_account LIKE 'FAILED_AT'");
     }
     return $ready;
 }
 
-// Condition "users of the current channel"
-function messagesTelegramOnChannel($alias = '')
+function messagesAccountEnsure()
 {
-    if (!messagesAccountReady()) {
-        return (messagesTelegramChannel() == '') ? '1' : '0';
+    static $tried = false;
+    if (!$tried && !messagesAccountReady()) {
+        $tried = true;
+        $module = new app_messages();
+        $module->dbInstall('');
     }
-    return ($alias != '' ? $alias . '.' : '') . "CHANNEL='" . messagesTelegramChannel() . "'";
+}
+
+// Column of messages_telegram with the chat of the channel; without arguments - of the current process
+function messagesTelegramField($channel = null)
+{
+    return (($channel === null ? messagesTelegramChannel() : $channel) == 'account') ? 'ACCOUNT_CHAT' : 'BOT_CHAT';
+}
+
+// The user who writes from this chat of the current channel; CHAT_ID of the result is this chat
+function messagesTelegramByChat($chat_id)
+{
+    messagesAccountEnsure();
+    $row = ((string)$chat_id != '') ? SQLSelectOne("SELECT m.* FROM messages_telegram m JOIN users u ON u.ID=m.USER_ID WHERE m." . messagesTelegramField() . "='" . DBSafe((string)$chat_id) . "'") : array();
+    return !empty($row['ID']) ? array('CHAT_ID' => (string)$chat_id) + $row : array();
+}
+
+// The account can send now: logged in, the cycle is alive and Telegram answers it
+function messagesAccountHealthy()
+{
+    $row = messagesAccountRow();
+    if (!(int)$row['LOGGED'] || $row['STATE'] != 'connected' || ((int)$row['FAILED_AT'] && (int)$row['FAILED_AT'] < time() - 30)) {
+        return false;
+    }
+    return messagesTelegramTransport() || (int)getGlobal('cycle_app_messages_accountRun') > time() - 120;
+}
+
+// The channel that sends to the user now: the preferred one, instead of a broken account - the bot.
+// $healthy - messagesAccountHealthy(), the bot and the account must come to the same answer
+function messagesTelegramRoute($row, $healthy)
+{
+    if ($row['CHANNEL'] != 'account' || $healthy || $row['BOT_CHAT'] == '' || !messagesTelegramEnabled()) {
+        return $row['CHANNEL'];
+    }
+    return '';
+}
+
+function messagesTelegramPrefer($row, $channel)
+{
+    $chat = $row[messagesTelegramField($channel)];
+    if ($chat == '') {
+        return;
+    }
+    // the notice with a button is for the bot only
+    SQLExec("UPDATE messages_telegram SET CHANNEL='" . DBSafe($channel) . "', CHAT_ID='" . DBSafe($chat) . "'" . ($channel == 'account' ? ', MODE=IF(MODE=3, 1, MODE)' : '')
+        . " WHERE ID=" . (int)$row['ID']);
+}
+
+// The user has blocked the channel: go on with the other one, without it sending is switched off
+function messagesTelegramBlocked($user_id, $channel, $error)
+{
+    $row = messagesTelegramUser($user_id);
+    if (!count($row)) {
+        return;
+    }
+    $other = ($channel == 'account') ? '' : 'account';
+    DebMes('Telegram: user:' . (int)$user_id . ' is unreachable through the ' . ($channel == 'account' ? 'account' : 'bot') . ': ' . $error, 'app_messages');
+    $error = DBSafe(mb_substr($error, 0, 250, 'UTF-8'));
+    if ($row[messagesTelegramField($other)] != '') {
+        messagesTelegramPrefer($row, $other);
+        SQLExec("UPDATE messages_telegram SET " . messagesTelegramField($channel) . "='', ERROR='$error' WHERE ID=" . (int)$row['ID']);
+        SQLExec("DELETE FROM messages_telegram_queue WHERE USER_ID=" . (int)$user_id . " AND REACTION!='' AND CHANNEL='" . ($channel == 'account' ? 'account' : 'bot') . "'");
+        return;
+    }
+    SQLExec("DELETE FROM messages_telegram_queue WHERE USER_ID=" . (int)$user_id);
+    SQLExec("UPDATE messages_telegram SET MODE=0, ERROR='$error' WHERE ID=" . (int)$row['ID']);
 }
 
 function messagesAccountConfig($reload = false)
@@ -93,7 +162,7 @@ function messagesAccountDir()
 function messagesAccountRow()
 {
     $row = messagesAccountReady() ? SQLSelectOne("SELECT * FROM messages_account ORDER BY ID LIMIT 1") : array();
-    return (is_array($row) ? $row : array()) + array('ID' => 0, 'STATE' => 'off', 'LOGGED' => 0, 'ACTION' => '', 'VALUE' => '', 'MESSAGE' => '', 'HINT' => '', 'NAME' => '', 'USERNAME' => '', 'PHONE' => '');
+    return (is_array($row) ? $row : array()) + array('ID' => 0, 'STATE' => 'off', 'LOGGED' => 0, 'ACTION' => '', 'VALUE' => '', 'MESSAGE' => '', 'HINT' => '', 'NAME' => '', 'USERNAME' => '', 'PHONE' => '', 'FAILED_AT' => 0);
 }
 
 function messagesAccountSave($values)
@@ -191,13 +260,13 @@ function messagesAccountEnabled()
     return (bool)$info['ready'];
 }
 
-// Is there a working channel for this row of messages_telegram (without a row - at least one)
+// Is there a channel for this row of messages_telegram (without a row - at least one)
 function messagesTelegramServes($row = null)
 {
     if ($row === null) {
         return messagesTelegramEnabled() || messagesAccountEnabled();
     }
-    return (isset($row['CHANNEL']) && $row['CHANNEL'] == 'account') ? messagesAccountEnabled() : messagesTelegramEnabled();
+    return ($row['BOT_CHAT'] != '' && messagesTelegramEnabled()) || ($row['ACCOUNT_CHAT'] != '' && messagesAccountEnabled());
 }
 
 // --- Called by the cycle of the account ---
@@ -206,7 +275,22 @@ function messagesTelegramServes($row = null)
 function messagesAccountOwns($chat_id, $text = '')
 {
     return preg_match('#^/start\s+[0-9a-f]{32}$#', trim($text))
-        || SQLSelectOne("SELECT ID FROM messages_telegram WHERE CHAT_ID='" . DBSafe((string)$chat_id) . "' AND " . messagesTelegramOnChannel());
+        || SQLSelectOne("SELECT ID FROM messages_telegram WHERE ACCOUNT_CHAT='" . DBSafe((string)$chat_id) . "'");
+}
+
+// The result of a call to Telegram: since when the account does not work
+function messagesAccountHealth($ok)
+{
+    static $failed = null;
+    if ($failed === null) {
+        $row = messagesAccountRow();
+        $failed = (int)$row['FAILED_AT'];
+    }
+    if ($ok != ($failed == 0)) {
+        $failed = $ok ? 0 : time();
+        messagesAccountSave(array('FAILED_AT' => $failed));
+        DebMes('Telegram account: ' . ($ok ? 'the connection is back' : 'no connection'), 'app_messages');
+    }
 }
 
 // An update in the format of the Bot API
@@ -230,7 +314,8 @@ function messagesAccountTick()
         messagesTelegramProcess();
         if ($next <= time()) {
             $next = time() + 3;
-            foreach (SQLSelect("SELECT * FROM messages_telegram WHERE USER_ID>0 AND CHAT_ID!='' AND " . messagesTelegramOnChannel()) as $user) {
+            foreach (SQLSelect("SELECT * FROM messages_telegram WHERE USER_ID>0 AND ACCOUNT_CHAT!=''") as $user) {
+                $user['CHAT_ID'] = $user['ACCOUNT_CHAT'];
                 messagesAccountReadBy($user['CHAT_ID'], 0);
                 messagesAccountMarks($user);
                 messagesTelegramClean($user);
@@ -252,12 +337,12 @@ function messagesAccountReadBy($chat_id, $max_id)
     } elseif (!isset($last[$chat_id]) || $last[$chat_id][1] < time() - 60) {
         return;
     }
-    $user = SQLSelectOne("SELECT * FROM messages_telegram WHERE CHAT_ID='" . DBSafe($chat_id) . "' AND " . messagesTelegramOnChannel());
+    $user = messagesTelegramByChat($chat_id);
     if (empty($user['ID'])) {
         return;
     }
     $rows = SQLSelect("SELECT p.CHAT, MAX(p.HISTORY_ID) AS LAST FROM messages_telegram_map p JOIN messages_history m ON m.ID=p.HISTORY_ID"
-        . " WHERE p.USER_ID=" . (int)$user['USER_ID'] . " AND p.TG_ID<=" . (int)$last[$chat_id][0] . " AND m.TO_USER=" . (int)$user['USER_ID'] . " AND m.READ_AT=0 GROUP BY p.CHAT");
+        . " WHERE p.CHANNEL='account' AND p.USER_ID=" . (int)$user['USER_ID'] . " AND p.TG_ID<=" . (int)$last[$chat_id][0] . " AND m.TO_USER=" . (int)$user['USER_ID'] . " AND m.READ_AT=0 GROUP BY p.CHAT");
     foreach ($rows as $row) {
         messagesTelegramRead($user['USER_ID'], $row['CHAT'], $row['LAST'], 'read mark');
     }
@@ -284,13 +369,13 @@ function messagesAccountMarks($user)
     if (!$max) {
         // after a restart of the cycle
         $row = SQLSelectOne("SELECT MAX(TG_ID) AS ID FROM messages_telegram_map WHERE USER_ID=" . (int)$user['USER_ID']
-            . " AND HISTORY_ID=0 AND TARGET!='' AND TARGET NOT LIKE 'shout:%'");
+            . " AND CHANNEL='account' AND HISTORY_ID=0 AND TARGET!='' AND TARGET NOT LIKE 'shout:%'");
         $max = !empty($row['ID']) ? messagesAccountSeen($chat_id, (int)$row['ID']) : 0;
     }
     if (!$max || $max <= $last) {
         return;
     }
-    $rows = SQLSelect("SELECT TG_ID, TARGET FROM messages_telegram_map WHERE USER_ID=" . (int)$user['USER_ID'] . " AND HISTORY_ID=0 AND TG_ID>$last AND TG_ID<=$max"
+    $rows = SQLSelect("SELECT TG_ID, TARGET FROM messages_telegram_map WHERE USER_ID=" . (int)$user['USER_ID'] . " AND CHANNEL='account' AND HISTORY_ID=0 AND TG_ID>$last AND TG_ID<=$max"
         . " AND TARGET!='' AND TARGET NOT LIKE 'shout:%' ORDER BY TG_ID");
     foreach ($rows as $row) {
         $where = "SEND_ID='" . DBSafe($row['TARGET']) . "' AND FROM_USER=" . (int)$user['USER_ID'];

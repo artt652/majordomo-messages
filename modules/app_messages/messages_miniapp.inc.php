@@ -85,7 +85,8 @@ function messagesMiniAppLogin($init, $framed)
     if ($account == '') {
         return array('ok' => 0, 'error' => $error);
     }
-    $user = SQLSelectOne("SELECT u.ID FROM messages_telegram m JOIN users u ON u.ID=m.USER_ID WHERE m.CHAT_ID='" . DBSafe($account) . "'");
+    messagesAccountEnsure();
+    $user = SQLSelectOne("SELECT u.ID FROM messages_telegram m JOIN users u ON u.ID=m.USER_ID WHERE m.BOT_CHAT='" . DBSafe($account) . "'");
     if (empty($user['ID'])) {
         return array('ok' => 0, 'error' => 'not_linked');
     }
@@ -139,13 +140,15 @@ function messagesMiniAppProcess()
         return;
     }
     $next = time() + 3;
-    foreach (SQLSelect("SELECT * FROM messages_telegram WHERE USER_ID>0 AND CHAT_ID!='' AND NOT (MODE=0 AND ERROR!='') AND " . messagesTelegramOnChannel()) as $user) {
+    messagesAccountEnsure();
+    foreach (SQLSelect("SELECT * FROM messages_telegram WHERE USER_ID>0 AND BOT_CHAT!='' AND NOT (MODE=0 AND ERROR!='')") as $user) {
+        $user['CHAT_ID'] = $user['BOT_CHAT'];
         $res = messagesMiniAppUser($user);
         if ($res['ok']) {
             continue;
         }
         if ($res['error_code'] == 403) {
-            SQLExec("UPDATE messages_telegram SET MODE=0, ERROR='" . DBSafe(mb_substr($res['description'], 0, 250, 'UTF-8')) . "' WHERE ID=" . (int)$user['ID']);
+            messagesTelegramBlocked($user['USER_ID'], '', $res['description']);
             continue;
         }
         DebMes('Telegram: notice to user:' . (int)$user['USER_ID'] . ' failed: ' . $res['error_code'] . ' ' . $res['description'], 'app_messages');
@@ -251,7 +254,7 @@ function messagesTelegramClean($user)
         return array('ok' => true);
     }
     $rows = SQLSelect("SELECT p.ID, p.TG_ID FROM messages_telegram_map p JOIN messages_history m ON m.ID=p.HISTORY_ID"
-        . " WHERE p.USER_ID=" . (int)$user['USER_ID'] . " AND p.HISTORY_ID>0 AND p.DONE=0 AND m.READ_AT>0 AND p.ADDED>" . (time() - 47 * 3600) . " ORDER BY p.ID LIMIT 100");
+        . " WHERE p.USER_ID=" . (int)$user['USER_ID'] . " AND p.CHANNEL='" . messagesTelegramChannel() . "' AND p.HISTORY_ID>0 AND p.DONE=0 AND m.READ_AT>0 AND p.ADDED>" . (time() - 47 * 3600) . " ORDER BY p.ID LIMIT 100");
     if (!count($rows)) {
         return array('ok' => true);
     }
@@ -270,13 +273,18 @@ function messagesTelegramClean($user)
 // The user is disconnected: take the button and the summary away
 function messagesMiniAppForget($user)
 {
-    if (!messagesMiniAppReady() || !messagesTelegramEnabled() || empty($user['CHAT_ID']) || (isset($user['CHANNEL']) && $user['CHANNEL'] != '')) {
+    if (!messagesMiniAppReady() || !messagesTelegramEnabled() || empty($user['BOT_CHAT'])) {
         return;
     }
+    $transport = messagesTelegramTransport();
+    messagesTelegramTransport(false); // may be called by the account
     if ($user['MENU'] != '') {
-        messagesTelegramCall('setChatMenuButton', array('chat_id' => $user['CHAT_ID'], 'menu_button' => array('type' => 'default')), 5);
+        messagesTelegramCall('setChatMenuButton', array('chat_id' => $user['BOT_CHAT'], 'menu_button' => array('type' => 'default')), 5);
     }
     if ((int)$user['SUMMARY_ID']) {
-        messagesTelegramCall('deleteMessage', array('chat_id' => $user['CHAT_ID'], 'message_id' => (int)$user['SUMMARY_ID']), 5);
+        messagesTelegramCall('deleteMessage', array('chat_id' => $user['BOT_CHAT'], 'message_id' => (int)$user['SUMMARY_ID']), 5);
+    }
+    if ($transport) {
+        messagesTelegramTransport($transport);
     }
 }
