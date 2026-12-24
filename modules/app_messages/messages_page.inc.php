@@ -810,7 +810,7 @@ $send_to_terminals = function ($chat, $to, $text, $media, $voice, $forwarded = '
 };
 
 // Music. The "Music" chat is for those who have access; music of a message - for everyone who sees the message (msg=ID)
-if (in_array(gr('mode'), array('music', 'music_tracks', 'music_stream', 'music_play', 'music_stop', 'music_send'), true)) {
+if (in_array(gr('mode'), array('music', 'music_tracks', 'music_stream', 'music_play', 'music_send', 'music_status', 'music_command'), true)) {
     $item = array('type' => 'track', 'owner' => messagesMusicId((string)gr('owner')), 'playlist' => messagesMusicId((string)gr('playlist')),
         'song' => messagesMusicId((string)gr('song')), 'title' => '', 'artists' => '');
     if ($item['song'] == '') {
@@ -880,13 +880,13 @@ if (in_array(gr('mode'), array('music', 'music_tracks', 'music_stream', 'music_p
     if (!isset($all_terminals[$terminal])) {
         $json_out(array('ok' => 0, 'error' => 'terminal'));
     }
-    if (gr('mode') == 'music_stop') {
+    if (gr('mode') == 'music_status') {
         $rec = messagesTerminal($terminal);
-        if (empty($rec['ID']) || !(int)$rec['CANPLAY']) {
-            $json_out(array('ok' => 0, 'error' => 'terminal'));
-        }
-        stopMedia($rec['NAME']);
-        $json_out(array('ok' => 1));
+        $json_out((!empty($rec['ID']) && (int)$rec['CANPLAY']) ? messagesPlayerStatus($rec, (string)gr('known')) : array('ok' => 0, 'error' => 'terminal'));
+    }
+    if (gr('mode') == 'music_command') {
+        $error = messagesPlayerCommand($terminal, (string)gr('command'), gr('value', 'int'));
+        $json_out(array('ok' => ($error == '' || $error == 'queued') ? 1 : 0, 'error' => $error));
     }
     $error = messagesMusicPlay($terminal, !empty($shared) ? $item : messagesMusicFind($item));
     $json_out(array('ok' => $error == '' ? 1 : 0, 'error' => $error));

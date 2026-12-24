@@ -279,6 +279,17 @@
 	.tg-mus-card .tg-mus-text div:first-child { font-weight: 600; }
 	.tg-mus-sub { font-size: 13px; color: var(--tg-muted); }
 	.tg-mus-card button.tg-mus-dev { flex: none; border: 0; background: none; color: var(--tg-accent); padding: 6px; cursor: pointer; }
+	.tg-remote:not(:empty) { margin: 0 8px 8px; padding: 8px 12px 10px; border-radius: 10px; background: var(--tg-input); text-align: center; }
+	.tg-remote-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.tg-remote-time { min-height: 16px; }
+	.tg-remote-keys { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0; }
+	.tg-remote-keys .tg-icon { padding: 9px; color: var(--tg-text); }
+	.tg-remote-keys .tg-remote-main { background: var(--tg-accent); color: #fff; }
+	.tg-remote-vol { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: normal; }
+	.tg-remote-vol input { flex: 1; min-width: 0; margin: 0; height: 28px; accent-color: var(--tg-accent); }
+	.tg-remote-vol .tg-mus-time { min-width: 36px; text-align: right; }
+	.tg-remote-note { font-size: 12px; color: var(--tg-muted); }
+	.tg-remote-off .tg-remote-keys, .tg-remote-off .tg-remote-vol { opacity: .4; pointer-events: none; }
 	.tg-player { flex: none; position: relative; z-index: 4; display: flex; align-items: center; gap: 6px; padding: 5px 8px 7px; background: var(--tg-panel); border-bottom: 1px solid var(--tg-border); }
 	.tg-player .tg-mus-cover { width: 36px; height: 36px; border-radius: 6px; }
 	.tg-player .tg-mus-text { font-size: 14px; line-height: 1.25; }
@@ -638,7 +649,7 @@
 	<!-- music: play on a terminal -->
 	<div class="tg-modal" id="tm_music_modal">
 		<div class="tg-dialog">
-			<h3><#LANG_MESSAGES_MUSIC_ON#></h3>
+			<h3 id="tm_music_modal_title"><#LANG_MESSAGES_MUSIC_ON#></h3>
 			<div class="tg-fwd-status" id="tm_music_status"></div>
 			<div class="tg-fwd-list" id="tm_music_terminals"></div>
 			<div class="tg-buttons">
@@ -763,7 +774,7 @@
 		sendError: '<#LANG_MESSAGES_SEND_ERROR#>', file: '<#LANG_MESSAGES_FILE#>', gone: '<#LANG_MESSAGES_FILE_GONE#>', video: '<#LANG_MESSAGES_VIDEO#>', send: '<#LANG_MESSAGES_SEND#>',
 		record: '<#LANG_MESSAGES_RECORD_VOICE#>', tooBig: '<#LANG_MESSAGES_FILE_TOO_BIG#>', badType: '<#LANG_MESSAGES_FILE_TYPE#>',
 		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', react: '<#LANG_MESSAGES_REACT#>', sticker: '<#LANG_MESSAGES_STICKER#>', recent: '<#LANG_MESSAGES_EMOJI_RECENT#>', reactMore: '<#LANG_MESSAGES_REACT_MORE#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
-		musOn: '<#LANG_MESSAGES_MUSIC_ON#>', musSend: '<#LANG_MESSAGES_MUSIC_SEND#>', musPrev: '<#LANG_MESSAGES_MUSIC_PREV#>', musNext: '<#LANG_MESSAGES_MUSIC_NEXT#>', musClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>', musFailed: '<#LANG_MESSAGES_MUSIC_FAILED#>', musSearch: '<#LANG_MESSAGES_MUSIC_SEARCH#>', musEmpty: '<#LANG_MESSAGES_MUSIC_EMPTY#>', musNothing: '<#LANG_MESSAGES_MUSIC_NOTHING#>', musMore: '<#LANG_MESSAGES_MUSIC_MORE#>', musBack: '<#LANG_MESSAGES_MUSIC_BACK#>', musPlaylist: '<#LANG_MESSAGES_MUSIC_PLAYLIST#>', musTracks: '<#LANG_MESSAGES_MUSIC_TRACKS#>', musStop: '<#LANG_MESSAGES_MUSIC_STOP#>', musStopped: '<#LANG_MESSAGES_MUSIC_STOPPED#>', musStarted: '<#LANG_MESSAGES_MUSIC_STARTED#>', musGone: '<#LANG_MESSAGES_MUSIC_GONE#>', musSub: '<#LANG_MESSAGES_MUSIC_SUB#>',
+		musOn: '<#LANG_MESSAGES_MUSIC_ON#>', musSend: '<#LANG_MESSAGES_MUSIC_SEND#>', musPrev: '<#LANG_MESSAGES_MUSIC_PREV#>', musNext: '<#LANG_MESSAGES_MUSIC_NEXT#>', musClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>', musFailed: '<#LANG_MESSAGES_MUSIC_FAILED#>', musSearch: '<#LANG_MESSAGES_MUSIC_SEARCH#>', musEmpty: '<#LANG_MESSAGES_MUSIC_EMPTY#>', musNothing: '<#LANG_MESSAGES_MUSIC_NOTHING#>', musMore: '<#LANG_MESSAGES_MUSIC_MORE#>', musBack: '<#LANG_MESSAGES_MUSIC_BACK#>', musPlaylist: '<#LANG_MESSAGES_MUSIC_PLAYLIST#>', musTracks: '<#LANG_MESSAGES_MUSIC_TRACKS#>', musStop: '<#LANG_MESSAGES_MUSIC_STOP#>', musRemote: '<#LANG_MESSAGES_MUSIC_REMOTE#>', musVolume: '<#LANG_MESSAGES_MUSIC_VOLUME#>', musOffline: '<#LANG_MESSAGES_MUSIC_OFFLINE#>', musIdle: '<#LANG_MESSAGES_MUSIC_IDLE#>', musUnknown: '<#LANG_MESSAGES_MUSIC_UNKNOWN#>', musNoState: '<#LANG_MESSAGES_MUSIC_NO_STATE#>', musLast: '<#LANG_MESSAGES_MUSIC_LAST#>', musUnsupported: '<#LANG_MESSAGES_MUSIC_UNSUPPORTED#>', musQueued: '<#LANG_MESSAGES_MUSIC_QUEUED#>', musStarted: '<#LANG_MESSAGES_MUSIC_STARTED#>', musGone: '<#LANG_MESSAGES_MUSIC_GONE#>', musSub: '<#LANG_MESSAGES_MUSIC_SUB#>',
 		cameras: '<#LANG_MESSAGES_CAMERAS#>', camerasSub: '<#LANG_MESSAGES_CAMERAS_SUB#>', camShow: '<#LANG_MESSAGES_CAM_SHOW#>',
 		camPhoto: '<#LANG_MESSAGES_CAM_PHOTO#>', camShare: '<#LANG_MESSAGES_CAM_SHARE#>', camShared: '<#LANG_MESSAGES_CAM_SHARED#>',
 		camUnshare: '<#LANG_MESSAGES_CAM_UNSHARE#>', camCopied: '<#LANG_MESSAGES_CAM_COPIED#>', camCopyLink: '<#LANG_MESSAGES_CAM_COPY_LINK#>',
@@ -2599,6 +2610,10 @@
 		close: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
 		dev: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="14.5" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7.2" r="1.2" fill="currentColor"/></svg>',
 		send: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l7 7-7 7M21 12H9a6 6 0 0 0-6 6v1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+		play: tmPlaySvg,
+		toggle: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14l9-7zM14.5 5h2.7v14h-2.7zM19 5h2.7v14H19z" fill="currentColor"/></svg>',
+		stop: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>',
+		remote: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
 		back: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 	};
 	function tmMusParams(t, msg) {
@@ -2817,6 +2832,7 @@
 		input.value = q;
 		input.id = 'tm_music_search';
 		top.appendChild(input);
+		if (((tmChat('music') || {}).terminals || []).length) top.appendChild(tmMusButton('remote', tmText.musRemote, function () { tmMusPick(null); }));
 		root.appendChild(top);
 		var body = view.body = tmEl('div');
 		root.appendChild(body);
@@ -2950,38 +2966,129 @@
 		tmForwardList();
 		tmFwdModal.classList.add('tg-show');
 	}
-	// "Play on...": terminals that have a player
-	var tmMusModal = document.getElementById('tm_music_modal');
-	function tmMusPickClose() { tmMusModal.classList.remove('tg-show'); }
-	function tmMusPick(item, msg) {
+	// Terminals that have a player: "Play on..." (item) or only the remote control (no item)
+	var tmMusModal = document.getElementById('tm_music_modal'), tmRemote = {name: '', timer: null, box: null, state: null, known: '', title: '', drag: false, seq: 0};
+	function tmMusPickClose() { tmMusModal.classList.remove('tg-show'); tmRemoteClose(); }
+	function tmMusPick(item, msg, only) {
 		var box = document.getElementById('tm_music_terminals'), status = document.getElementById('tm_music_status');
+		var terminals = ((tmChat('music') || {}).terminals || []).filter(function (t) { return !only || t.name == only; });
+		tmRemoteClose();
 		box.innerHTML = '';
-		status.textContent = tmMusName(item);
-		function post(mode, name) {
-			status.textContent = tmText.sending;
-			var data = {ajax: 1, mode: mode, terminal: name, owner: item.owner, playlist: item.playlist, song: item.song || ''};
-			if (msg) data.msg = msg;
-			tmGroupPost(data, function (res) {
-				status.textContent = tmTitle(name) + ': ' + (res.ok ? (mode == 'music_stop' ? tmText.musStopped : tmText.musStarted) : (res.error == 'not_found' ? tmText.musGone : tmText.notSent));
-			});
-		}
-		((tmChat('music') || {}).terminals || []).forEach(function (t) {
-			var row = tmEl('div', 'tg-chat'), av = tmEl('div', 'tg-avatar'), body = tmEl('div', 'tg-chat-body');
+		document.getElementById('tm_music_modal_title').textContent = item ? tmText.musOn : tmText.musRemote;
+		status.textContent = item ? tmMusName(item) : '';
+		terminals.forEach(function (t) {
+			var row = tmEl('div', 'tg-chat'), av = tmEl('div', 'tg-avatar'), body = tmEl('div', 'tg-chat-body'), panel = tmEl('div', 'tg-remote');
 			tmAvatar(av, {key: 'term:' + t.name, type: 'term', title: t.title});
 			body.appendChild(tmEl('div', 'tg-title', t.title));
 			body.appendChild(tmEl('div', 'tg-sub', tmStatusText(t.name)));
-			var stop = tmEl('button', 'tg-icon');
-			stop.type = 'button';
-			stop.title = tmText.musStop;
-			stop.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>';
-			stop.addEventListener('click', function (e) { e.stopPropagation(); post('music_stop', t.name); });
 			row.appendChild(av);
 			row.appendChild(body);
-			row.appendChild(stop);
-			row.addEventListener('click', function () { post('music_play', t.name); });
+			var toggle = function () { if (tmRemote.name == t.name) tmRemoteClose(); else tmRemoteOpen(t.name, panel); };
+			row.appendChild(tmMusButton('remote', tmText.musRemote, toggle));
+			row.addEventListener('click', function () {
+				if (!item) { toggle(); return; }
+				status.textContent = tmText.sending;
+				var data = {ajax: 1, mode: 'music_play', terminal: t.name, owner: item.owner, playlist: item.playlist, song: item.song || ''};
+				if (msg) data.msg = msg;
+				tmGroupPost(data, function (res) {
+					status.textContent = tmTitle(t.name) + ': ' + (res.ok ? tmText.musStarted : (res.error == 'not_found' ? tmText.musGone : (res.error == 'offline' ? tmText.musOffline : tmText.notSent)));
+					if (!res.ok || !tmMusModal.classList.contains('tg-show')) return;
+					if (tmRemote.name != t.name) tmRemoteOpen(t.name, panel);
+					tmRemoteSoon();
+				});
+			});
 			box.appendChild(row);
+			box.appendChild(panel);
+			if (!item && terminals.length == 1) toggle();
 		});
 		tmMusModal.classList.add('tg-show');
+	}
+	// The remote control under the row of a terminal: the state is asked for while it is open and the page is visible
+	function tmRemoteClose() {
+		clearTimeout(tmRemote.timer);
+		if (tmRemote.box) tmRemote.box.innerHTML = '';
+		tmRemote = {name: '', timer: null, box: null, state: null, known: '', title: '', drag: false, seq: tmRemote.seq + 1};
+	}
+	function tmRemoteOpen(name, box) {
+		tmRemoteClose();
+		tmRemote.name = name;
+		tmRemote.box = box;
+		var title = tmEl('div', 'tg-remote-title', tmText.loading), keys = tmEl('div', 'tg-remote-keys'), vol = tmEl('label', 'tg-remote-vol'), range = document.createElement('input');
+		var key = function (icon, text, command, cls) {
+			var b = tmMusButton(icon, text, function () { tmRemoteCommand(command); });
+			if (cls) b.classList.add(cls);
+			b.setAttribute('data-key', command);
+			keys.appendChild(b);
+		};
+		key('prev', tmText.musPrev, 'previous');
+		key('play', tmText.play, 'pause', 'tg-remote-main');
+		key('next', tmText.musNext, 'next');
+		key('stop', tmText.musStop, 'stop');
+		range.type = 'range';
+		range.min = 0;
+		range.max = 100;
+		range.title = tmText.musVolume;
+		range.setAttribute('aria-label', tmText.musVolume);
+		var number = tmEl('span', 'tg-mus-time');
+		range.addEventListener('input', function () { tmRemote.drag = true; number.textContent = range.value + '%'; });
+		range.addEventListener('change', function () { tmRemoteCommand('volume', range.value); });
+		vol.appendChild(tmEl('span', '', '🔊'));
+		vol.appendChild(range);
+		vol.appendChild(number);
+		[title, tmEl('div', 'tg-mus-time tg-remote-time'), keys, vol, tmEl('div', 'tg-remote-note')].forEach(function (el) { box.appendChild(el); });
+		tmRemotePoll();
+	}
+	function tmRemoteNote(text) { if (tmRemote.box) tmRemote.box.querySelector('.tg-remote-note').textContent = text || ''; }
+	function tmRemoteShow(res) {
+		var box = tmRemote.box, find = function (q) { return box.querySelector(q); };
+		// another track with the same number: ask for its title next time
+		if (tmRemote.state && res.title === undefined && res.time < tmRemote.state.time) tmRemote.known = '';
+		tmRemote.state = res;
+		box.classList.toggle('tg-remote-off', !res.ok);
+		if (!res.ok) { find('.tg-remote-title').textContent = tmText.musOffline; find('.tg-remote-time').textContent = ''; return; }
+		if (res.title !== undefined) { tmRemote.known = res.track; tmRemote.title = res.title; }
+		find('.tg-remote-title').textContent = tmRemote.title || (res.state == 'stopped' ? tmText.musIdle : (res.state ? tmText.musUnknown : tmText.musNoState));
+		find('.tg-remote-time').textContent = res.state && res.state != 'stopped' ? tmFmt(res.time) + (res.length ? ' / ' + tmFmt(res.length) : '') : '';
+		var main = find('[data-key="pause"]'), playing = res.state == 'playing';
+		main.innerHTML = res.state ? (playing ? tmPauseSvg : tmPlaySvg) : tmMusIcons.toggle;
+		main.title = playing ? tmText.pause : tmText.play;
+		main.style.display = res.can.pause ? '' : 'none';
+		find('[data-key="next"]').style.display = find('[data-key="previous"]').style.display = res.can.step ? '' : 'none';
+		find('.tg-remote-vol').style.display = res.can.volume ? '' : 'none';
+		if (!tmRemote.drag && res.volume !== null) {
+			find('input').value = res.volume;
+			find('.tg-remote-vol .tg-mus-time').textContent = res.volume + '%';
+		}
+	}
+	function tmRemoteSoon() {
+		// the player needs a moment to do what it was told
+		tmRemote.known = '';
+		clearTimeout(tmRemote.timer);
+		tmRemote.seq++;
+		tmRemote.timer = setTimeout(tmRemotePoll, 900);
+	}
+	function tmRemotePoll() {
+		var name = tmRemote.name, seq = ++tmRemote.seq, again = function (sec) { clearTimeout(tmRemote.timer); tmRemote.timer = setTimeout(tmRemotePoll, sec * 1000); };
+		if (!name) return;
+		if (document.visibilityState == 'hidden') { again(5); return; }
+		tmMusGet('mode=music_status&terminal=' + encodeURIComponent(name) + '&known=' + encodeURIComponent(tmRemote.known)).then(function (res) {
+			// closed, or a command has been sent since then
+			if (tmRemote.seq != seq) return;
+			tmRemoteShow(res);
+			again(res.ok ? 4 : 15);
+		}, function () { if (tmRemote.seq == seq) again(15); });
+	}
+	function tmRemoteCommand(command, value) {
+		var name = tmRemote.name, errors = {offline: tmText.musOffline, last: tmText.musLast, unsupported: tmText.musUnsupported, queued: tmText.musQueued};
+		tmRemoteNote('');
+		clearTimeout(tmRemote.timer);
+		tmRemote.seq++;
+		tmGroupPost({ajax: 1, mode: 'music_command', terminal: name, command: command, value: value || 0}, function (res) {
+			if (tmRemote.name != name) return;
+			if (command == 'volume') tmRemote.drag = false;
+			tmRemoteNote(res.error ? (errors[res.error] || tmText.notSent) : '');
+			tmRemoteSoon();
+		});
 	}
 	document.getElementById('tm_music_close').addEventListener('click', tmMusPickClose);
 	tmMusModal.addEventListener('click', function (e) { if (e.target == tmMusModal) tmMusPickClose(); });
@@ -3649,6 +3756,12 @@
 					if (info.player) {
 						tmInfoCaps(pl, info.player.capabilities);
 						(info.player.settings || []).forEach(function (f) { tmInfoRow(pl, f.title, f.value); });
+						if (((tmChat('music') || {}).terminals || []).some(function (t) { return t.name == name; })) {
+							var remote = tmEl('button', 'tg-btn', tmText.musRemote);
+							remote.type = 'button';
+							remote.addEventListener('click', function () { tmInfoClose(); tmMusPick(null, 0, name); });
+							pl.appendChild(remote);
+						}
 					} else {
 						pl.appendChild(tmEl('div', 'tg-note', tmText.noPlayer));
 					}
