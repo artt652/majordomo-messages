@@ -15,9 +15,9 @@
 		--tg-hover: #202b36; --tg-active: #2b5278; --tg-active-text: #ffffff; }
 	/* фон как в Telegram: градиент и узор из домашних значков; выбирается в меню темы */
 	.tg-app { --tg-wall: linear-gradient(150deg, #d6e6b9 0%, #b5d39a 45%, #9fc38a 100%); --tg-pattern: rgba(48, 92, 40, .22);
-		--tg-glass: rgba(255, 255, 255, .86); }
+		--tg-glass: rgba(255, 255, 255, .86); --tg-card: rgba(255, 255, 255, .78); }
 	.tg-app.tg-dark { --tg-wall: linear-gradient(150deg, #142130 0%, #0f1924 55%, #0b121a 100%); --tg-pattern: rgba(255, 255, 255, .055);
-		--tg-glass: rgba(23, 33, 43, .88); }
+		--tg-glass: rgba(23, 33, 43, .88); --tg-card: rgba(32, 45, 58, .72); }
 	.tg-app.tg-wp-mint { --tg-wall: linear-gradient(150deg, #c9ecdf, #9ad3c3 55%, #b9e0d0); --tg-pattern: transparent; }
 	.tg-app.tg-dark.tg-wp-mint { --tg-wall: linear-gradient(150deg, #0f2d2a, #0c2123 55%, #0a161a); }
 	.tg-app.tg-wp-sunset { --tg-wall: linear-gradient(150deg, #fbd6b4, #f5b3a8 50%, #e7a6c6); --tg-pattern: rgba(120, 50, 40, .16); }
@@ -44,9 +44,9 @@
 	.tg-app ::-webkit-scrollbar-thumb { background: rgba(127,127,127,.28); border-radius: 3px; }
 	.tg-app ::-webkit-scrollbar-thumb:hover { background: rgba(127,127,127,.5); }
 	.tg-app * { box-sizing: border-box; }
-	.tg-side { width: 340px; flex: none; display: flex; flex-direction: column; background: var(--tg-glass); border-right: 1px solid var(--tg-border);
-		-webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-	.tg-side .tg-search { background: transparent; }
+	.tg-side { width: 340px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--tg-border); }
+	.tg-side .tg-search { background: transparent; padding-top: 8px; }
+	.tg-side .tg-search input { background: var(--tg-panel); box-shadow: var(--tg-shadow); }
 	.tg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 	.tg-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; min-height: 56px; background: var(--tg-panel); border-bottom: 1px solid var(--tg-border); }
 	.tg-head .tg-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -64,8 +64,10 @@
 	.tg-search input { width: 100%; border: 0; outline: none; border-radius: 20px; padding: 8px 14px; background: var(--tg-input); color: var(--tg-text); font-size: 14px; }
 	.tg-chats { flex: 1; overflow-y: auto; padding: 0 6px 6px; }
 	.tg-chat { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; cursor: pointer; }
-	.tg-chat:hover { background: var(--tg-hover); }
-	.tg-chat.tg-active { background: var(--tg-active); color: var(--tg-active-text); }
+	/* the wallpaper is seen between the chats and through them */
+	.tg-chats .tg-chat { background: var(--tg-card); margin-bottom: 4px; }
+	.tg-chat:hover, .tg-chats .tg-chat:hover { background: var(--tg-hover); }
+	.tg-chat.tg-active, .tg-chats .tg-chat.tg-active { background: var(--tg-active); color: var(--tg-active-text); }
 	.tg-chat.tg-active .tg-sub, .tg-chat.tg-active .tg-chat-time { color: rgba(255,255,255,.8); }
 	.tg-chat-body { flex: 1; min-width: 0; }
 	.tg-chat-top { display: flex; gap: 6px; align-items: baseline; }
