@@ -2617,9 +2617,20 @@
 	}
 
 	// --- Music (the yamusic module): the "Music" chat, the player, music of messages ---
-	// One Audio for the page: it goes on playing while chats are switched. The link to the sound is asked for at every start (mode=music_stream)
+	// It goes on playing while chats are switched. The link to the sound is asked for at every start (mode=music_stream).
+	// Two Audio elements take turns: the next track starts in the other one while the last one (tail) still sounds. This gives
+	// the crossfade, and the page is never silent between tracks - otherwise Android removes the player from the notifications.
 	var tmMus = {audio: new Audio(), queue: null, at: -1, root: null, view: null, scroll: 0, retry: 0, seek: 0, bar: null, timer: null, failed: 0, cards: {}};
+	tmMus.other = new Audio(); // the element that is free: for the next track (next) or fading out (tail)
+	tmMus.next = tmMus.tail = null;
+	tmMus.started = false;
+	tmMus.fade = [#MUSIC_FADE#];
+	tmMus.pausedAt = tmMus.hiddenAt = 0;
 	tmMus.audio.preload = 'none';
+	// iOS does not let a page change the volume: no crossfade there, only a change without a gap
+	tmMus.other.volume = 0.5;
+	tmMus.canFade = tmMus.other.volume == 0.5;
+	tmMus.other.volume = 1;
 	var tmMusIcons = {
 		prev: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z" fill="currentColor"/></svg>',
 		next: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z" fill="currentColor"/></svg>',
@@ -2669,25 +2680,114 @@
 			}, function (e) { list.loading = null; throw e; });
 		return list.loading;
 	}
-	function tmMusPlay(list, at) {
-		var t = list.tracks[at];
+	// secs - length of the crossfade; a switch by hand is quicker than the end of a track
+	function tmMusPlay(list, at, secs) {
+		var t = list.tracks[at], old = tmMus.audio, next = tmMus.next;
 		if (!t) return;
+		if (tmAudioPlaying && tmAudioPlaying != old) tmAudioPlaying.pause();
+		var sounds = tmMus.started && !old.paused && !old.ended;
+		// the link of a loaded track works for a short time
+		var ready = !!next && next.list == list && next.at == at && !next.audio.error && Date.now() - next.time < 50000;
+		tmMusUnlock();
+		// several quick presses: the same element, the last track that was heard goes on sounding
+		if (sounds || ready) {
+			tmMusTailStop();
+			tmMus.audio = tmMus.other;
+			tmMus.other = old;
+			if (sounds) tmMus.tail = old; else tmMusFree(old);
+		} else if (next) {
+			tmMusFree(next.audio);
+		}
+		tmMus.next = null;
+		tmMus.started = false;
+		tmMus.fadeNow = secs === undefined ? Math.min(tmMus.fade, 3) : secs;
 		tmMus.queue = list;
 		tmMus.at = at;
 		tmMus.retry = 0;
 		tmMus.seek = 0;
-		if (tmAudioPlaying && tmAudioPlaying != tmMus.audio) tmAudioPlaying.pause();
 		tmAudioPlaying = tmMus.audio;
-		tmMusStart();
+		tmMusStart(ready);
 		tmMusShow();
 	}
-	function tmMusStart() {
-		var t = tmMusTrack();
-		tmMus.audio.src = tmUrl('mode=music_stream' + tmMusParams(t, tmMus.queue.source.msg));
+	function tmMusUrl(list, at) { return tmUrl('mode=music_stream' + tmMusParams(list.tracks[at], list.source.msg)); }
+	function tmMusFadeSecs(secs) { return tmMus.canFade && document.visibilityState != 'hidden' ? secs : 0; }
+	function tmMusStart(ready) {
+		var a = tmMus.audio, queue = tmMus.queue, at = tmMus.at;
+		a.volume = tmMus.tail && tmMusFadeSecs(tmMus.fadeNow) ? 0 : 1;
+		if (!ready) a.src = tmMusUrl(queue, at);
 		tmMusWait(true);
-		var p = tmMus.audio.play();
-		if (p && p.catch) p.catch(function (e) { if (e && e.name == 'NotAllowedError') tmMusWait(false); });
-		tmMusSystem(t);
+		var p = a.play();
+		if (p && p.catch) p.catch(function (e) {
+			if (!e || e.name != 'NotAllowedError' || tmMus.audio != a || tmMus.queue != queue || tmMus.at != at) return;
+			if (!tmMus.tail) { tmMusWait(false); return; }
+			// the browser does not let the other element play in the background: go on with the one that plays
+			tmMus.audio = tmAudioPlaying = tmMus.tail;
+			tmMus.other = a;
+			tmMus.tail = null;
+			tmMusFree(a);
+			tmMusStart();
+		});
+		tmMusSystem(tmMusTrack());
+	}
+	function tmMusFree(a) {
+		a.pause();
+		a.removeAttribute('src');
+		a.load();
+		a.volume = 1;
+	}
+	function tmMusTailStop() {
+		clearInterval(tmMus.fading);
+		tmMus.fading = null;
+		if (tmMus.tail) { var tail = tmMus.tail; tmMus.tail = null; tmMusFree(tail); }
+	}
+	// the new track can be heard: let the last one go
+	function tmMusFadeRun() {
+		var a = tmMus.audio, tail = tmMus.tail, secs = tmMusFadeSecs(tmMus.fadeNow), from = tail.volume, began = Date.now();
+		if (!secs) { tmMusTailStop(); a.volume = 1; return; }
+		clearInterval(tmMus.fading);
+		tmMus.fading = setInterval(function () {
+			var k = Math.min(1, (Date.now() - began) / 1000 / secs);
+			if (document.visibilityState == 'hidden') k = 1;
+			a.volume = k;
+			tail.volume = from * (1 - k);
+			if (k == 1) tmMusTailStop();
+		}, 60);
+	}
+	// load the next track before this one ends
+	function tmMusPrepare() {
+		var q = tmMus.queue, at = tmMus.at + 1;
+		if (tmMus.next || tmMus.tail) return;
+		if (at >= q.tracks.length) {
+			if (q.tracks.length < q.total && !q.loading) tmMusMore(q).then(function () { tmMusLoaded(q); }, function () {});
+			return;
+		}
+		tmMus.next = {list: q, at: at, audio: tmMus.other, time: Date.now()};
+		tmMus.other.preload = 'auto';
+		tmMus.other.src = tmMusUrl(q, at);
+		tmMus.other.load();
+	}
+	// near the end: start the next track. Without a crossfade it starts a moment earlier, so that there is no silence
+	function tmMusAhead() {
+		var a = tmMus.audio, left = a.duration - a.currentTime;
+		if (!tmMus.started || a.paused || !isFinite(left)) return;
+		var secs = tmMusFadeSecs(Math.min(tmMus.fade, a.duration / 3));
+		if (left < secs + 25) tmMusPrepare();
+		if (tmMus.next && left <= Math.max(secs, 0.6) && tmMus.next.audio.readyState >= 3) tmMusPlay(tmMus.next.list, tmMus.next.at, secs);
+	}
+	// iOS lets an element play by itself only after it has played by a touch
+	function tmMusUnlock() {
+		if (tmMus.canFade || tmMus.unlocked) return;
+		tmMus.unlocked = true;
+		var a = tmMus.other, p;
+		a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+		p = a.play();
+		if (p && p.catch) p.catch(function () {});
+	}
+	function tmMusPause() {
+		tmMus.pausedAt = Date.now();
+		tmMusTailStop();
+		tmMus.audio.volume = 1;
+		tmMus.audio.pause();
 	}
 	// Controls of the system: lock screen, notification, media keys, headset
 	function tmMusSystem(t) {
@@ -2716,7 +2816,7 @@
 	function tmMusToggle() {
 		var a = tmMus.audio;
 		if (!tmMusTrack()) return;
-		if (!a.paused) { a.pause(); return; }
+		if (!a.paused) { tmMusPause(); return; }
 		if (tmAudioPlaying && tmAudioPlaying != a) tmAudioPlaying.pause();
 		tmAudioPlaying = a;
 		if (a.error || !a.src) { tmMus.seek = a.currentTime || tmMus.seek; tmMus.retry = 1; tmMusStart(); return; }
@@ -2734,19 +2834,26 @@
 			tmMusMore(q).then(function () {
 				if (tmMusTrack() !== was) return;
 				if (q.tracks[to]) tmMusPlay(q, to); else tmMusWait(false);
-				if (tmMus.view && tmMus.view.list == q) tmMusRows();
-				if (tmListNow == q) tmMusFill(document.getElementById('tm_music_list'), q, function () { return tmListNow; });
+				tmMusLoaded(q);
 			}, function () { tmMusWait(false); });
 			return;
 		}
 		if (!user) tmMusMark();
 	}
+	// more tracks of the list have come: show them where the list is open
+	function tmMusLoaded(q) {
+		if (tmMus.view && tmMus.view.list == q) tmMusRows();
+		if (tmListNow == q) tmMusFill(document.getElementById('tm_music_list'), q, function () { return tmListNow; });
+	}
 	function tmMusClose() {
 		tmMus.queue = null;
 		tmMus.at = -1;
-		tmMus.audio.pause();
-		tmMus.audio.removeAttribute('src');
-		tmMus.audio.load();
+		tmMus.pausedAt = Date.now();
+		tmMusTailStop();
+		tmMus.next = null;
+		tmMus.started = false;
+		tmMusFree(tmMus.audio);
+		tmMusFree(tmMus.other);
 		if (navigator.mediaSession) { navigator.mediaSession.metadata = null; tmMusPosition(); }
 		tmMusShow();
 	}
@@ -2815,22 +2922,41 @@
 		tmMus.bar.querySelector('.tg-mus-time').textContent = tmFmt(a.currentTime) + (d ? ' / ' + tmFmt(d) : '');
 		tmMus.bar.querySelector('.tg-player-line span').style.width = (d ? Math.min(100, a.currentTime / d * 100) : 0) + '%';
 	}
-	tmMus.audio.addEventListener('timeupdate', tmMusTime);
-	tmMus.audio.addEventListener('play', tmMusMark);
-	tmMus.audio.addEventListener('pause', tmMusMark);
-	tmMus.audio.addEventListener('playing', function () { tmMusWait(false); });
-	tmMus.audio.addEventListener('waiting', function () { tmMusWait(true); });
-	tmMus.audio.addEventListener('loadedmetadata', function () {
-		if (tmMus.seek) { tmMus.audio.currentTime = tmMus.seek; tmMus.seek = 0; }
+	// events count only for the element that is the player now
+	function tmMusOn(name, action) {
+		[tmMus.audio, tmMus.other].forEach(function (a) { a.addEventListener(name, function () { if (a == tmMus.audio && tmMusTrack()) action(a); }); });
+	}
+	tmMusOn('timeupdate', function () { tmMusTime(); tmMusAhead(); });
+	tmMusOn('play', tmMusMark);
+	tmMusOn('pause', function (a) {
+		tmMusMark();
+		if (tmMus.tail && !a.ended) { tmMusTailStop(); a.volume = 1; }
+		// some browsers pause the sound when the page goes to the background: go on, once. Later pauses are not ours: a call, another player
+		if (a.ended || document.visibilityState != 'hidden' || Date.now() - tmMus.hiddenAt > 3000 || Date.now() - tmMus.pausedAt < 1000) return;
+		tmMus.hiddenAt = 0;
+		setTimeout(function () {
+			if (a != tmMus.audio || !a.paused || tmAudioPlaying != a || Date.now() - tmMus.pausedAt < 1000) return;
+			var p = a.play();
+			if (p && p.catch) p.catch(function () {});
+		}, 300);
+	});
+	document.addEventListener('visibilitychange', function () { if (document.visibilityState == 'hidden') tmMus.hiddenAt = Date.now(); });
+	tmMusOn('playing', function () {
+		tmMusWait(false);
+		tmMus.started = true;
+		if (tmMus.tail && !tmMus.fading) tmMusFadeRun();
+	});
+	tmMusOn('waiting', function () { tmMusWait(true); });
+	tmMusOn('loadedmetadata', function (a) {
+		if (tmMus.seek) { a.currentTime = tmMus.seek; tmMus.seek = 0; }
 		tmMus.failed = 0;
 	});
-	tmMus.audio.addEventListener('ended', function () { tmMusStep(1, false); });
-	tmMus.audio.addEventListener('error', function () {
-		if (!tmMusTrack()) return;
+	tmMusOn('ended', function () { tmMusStep(1, false); });
+	tmMusOn('error', function (a) {
 		// the link has expired (a long pause, seeking): once more from the same place
-		if (!tmMus.retry && tmMus.audio.currentTime > 0) {
+		if (!tmMus.retry && a.currentTime > 0) {
 			tmMus.retry = 1;
-			tmMus.seek = tmMus.audio.currentTime;
+			tmMus.seek = a.currentTime;
 			tmMusStart();
 			return;
 		}
@@ -2846,10 +2972,10 @@
 	if (navigator.mediaSession && navigator.mediaSession.setActionHandler) {
 		// a voice message that is playing now is paused by the same button
 		tmMusKey('play', function () { if (tmMus.audio.paused) tmMusToggle(); });
-		tmMusKey('pause', function () { if (tmAudioPlaying) tmAudioPlaying.pause(); });
+		tmMusKey('pause', function () { if (tmAudioPlaying == tmMus.audio) tmMusPause(); else if (tmAudioPlaying) tmAudioPlaying.pause(); });
 		tmMusKey('stop', tmMusClose);
 		tmMusKey('seekto', function (e) { if (tmMusTrack() && e.seekTime !== undefined) { tmMus.audio.currentTime = e.seekTime; tmMusPosition(); } });
-		['play', 'pause', 'seeked', 'durationchange', 'ratechange'].forEach(function (name) { tmMus.audio.addEventListener(name, tmMusPosition); });
+		['play', 'pause', 'seeked', 'durationchange', 'ratechange'].forEach(function (name) { tmMusOn(name, tmMusPosition); });
 	}
 
 	// the "Music" chat: playlists, a playlist or found tracks. Updating the chats leaves it as it is
