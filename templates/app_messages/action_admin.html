@@ -326,8 +326,8 @@
 		[#else BOTH#]
 		<button type="submit" name="tg_action" value="unlink" class="btn btn-default btn-sm" onclick="return confirm('<#LANG_MESSAGES_TG_UNLINK_CONFIRM#>');"><#LANG_MESSAGES_TG_UNLINK#></button>
 		[#endif BOTH#]
-		[#if CAN_BOT="1"#]<button type="submit" name="tg_action" value="code" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_ADD_BOT#></button>[#endif CAN_BOT#]
-		[#if CAN_ACCOUNT="1"#]<button type="submit" name="tg_action" value="code_account" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_ADD_ACCOUNT#></button>[#endif CAN_ACCOUNT#]
+		[#if CAN_BOT="1"#]<button type="submit" name="tg_action" value="code" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_LINK#></button>[#endif CAN_BOT#]
+		[#if CAN_ACCOUNT="1"#]<button type="submit" name="tg_action" value="code_account" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_LINK_ACCOUNT#></button>[#endif CAN_ACCOUNT#]
 		</div>
 		[#else LINKED#]
 		<div class="tm-row" style="margin-bottom:0">
