@@ -15,6 +15,7 @@ include_once(DIR_MODULES . 'app_messages/messages_send.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_auth.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_cameras.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_music.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_player.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_telegram.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reactions.inc.php');
@@ -115,7 +116,7 @@ class app_messages extends module
     function admin(&$out)
     {
         $this->getConfig();
-        if (!messagesForwardedReady() || !messagesMusicReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
+        if (!messagesForwardedReady() || !messagesMusicReady() || !messagesPlayerReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
             $this->dbInstall(''); // files were updated without reinstalling the module
             if (messagesTelegramEnabled()) {
                 setGlobal('cycle_app_messagesControl', 'restart');
@@ -617,6 +618,7 @@ class app_messages extends module
         messagesUnreadDelete();
         SQLDropTable('messages_history');
         SQLDropTable('messages_groups');
+        SQLDropTable('messages_players');
         SQLDropTable('messages_colors');
         SQLDropTable('messages_tokens');
         SQLDropTable('messages_reactions');
@@ -675,6 +677,11 @@ class app_messages extends module
  messages_tokens: INDEX (TERMINAL_ID)
  messages_tokens: INDEX (USER_ID)
  messages_tokens: INDEX (TOKEN)
+
+ messages_players: ID int(10) unsigned NOT NULL auto_increment
+ messages_players: TERMINAL_ID int(10) NOT NULL DEFAULT '0'
+ messages_players: ITEM text
+ messages_players: INDEX (TERMINAL_ID)
 
  messages_colors: ID int(10) unsigned NOT NULL auto_increment
  messages_colors: CHAT_KEY varchar(100) NOT NULL DEFAULT ''

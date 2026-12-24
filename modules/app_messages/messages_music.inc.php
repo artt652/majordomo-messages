@@ -218,7 +218,7 @@ function messagesMusicTerminals()
     return $list;
 }
 
-// Play on a terminal; $what - as in messagesMusicFind() or an item of a message. Returns '' or an error: terminal, not_found
+// Play on a terminal; $what - as in messagesMusicFind() or an item of a message. Returns '' or an error: terminal, not_found, offline
 function messagesMusicPlay($terminal, $what)
 {
     $rec = messagesTerminal($terminal);
@@ -226,11 +226,35 @@ function messagesMusicPlay($terminal, $what)
         return 'terminal';
     }
     $item = (is_array($what) && !empty($what['type'])) ? $what : messagesMusicFind($what);
+    // these players take a link to a playlist for a track: give them the tracks. MPD - all of them, the others have no list
+    $type = messagesPlayerType($rec);
+    if (!empty($item) && $item['type'] == 'playlist' && in_array($type, array('mpd', 'chromecast', 'dnla'), true)) {
+        $list = messagesMusicTracks($item['owner'], $item['playlist'], '', 0, $type == 'mpd' ? 100 : 1);
+        if (!count($list['tracks'])) {
+            return 'not_found';
+        }
+        if ($type == 'mpd') {
+            if (!messagesPlayerReachable($rec)) {
+                return 'offline';
+            }
+            DebMes('music on ' . $rec['TITLE'] . ': ' . messagesLogSafe(messagesMusicTitle($item)), 'app_messages');
+            foreach ($list['tracks'] as $i => $track) {
+                $res = messagesPlayerCall($rec, $i ? 'pl_add' : 'play', messagesMusicDeviceUrl($track));
+                if (!$i && !$res['success']) {
+                    return 'offline';
+                }
+            }
+            messagesPlayerRemember($rec['ID'], $item);
+            return '';
+        }
+        $item = $list['tracks'][0];
+    }
     $url = !empty($item) ? messagesMusicDeviceUrl($item) : '';
     if ($url == '') {
         return 'not_found';
     }
     DebMes('music on ' . $rec['TITLE'] . ': ' . messagesLogSafe(messagesMusicTitle($item)), 'app_messages');
     playMedia($url, $rec['NAME']);
+    messagesPlayerRemember($rec['ID'], $item);
     return '';
 }
