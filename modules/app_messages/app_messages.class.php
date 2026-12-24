@@ -19,6 +19,7 @@ include_once(DIR_MODULES . 'app_messages/messages_telegram.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reactions.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_stickers.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_miniapp.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_account.inc.php');
 
 // Прежнее имя функции отправки для сценариев (была в модуле «Терминалы»)
 if (!function_exists('terminalsSend')) {
@@ -113,7 +114,7 @@ class app_messages extends module
     function admin(&$out)
     {
         $this->getConfig();
-        if (!messagesForwardedReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady()) {
+        if (!messagesForwardedReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
             $this->dbInstall(''); // files were updated without reinstalling the module
             if (messagesTelegramEnabled()) {
                 setGlobal('cycle_app_messagesControl', 'restart');
@@ -285,6 +286,12 @@ class app_messages extends module
             } else {
                 $out['TG_ERROR'] = $h(messagesLang('MESSAGES_TG_NO_CONNECTION') . ' ' . $error);
             }
+        } elseif ($mode == 'code_account' && $user_id && messagesAccountEnabled() && SQLSelectOne("SELECT ID FROM users WHERE ID=" . (int)$user_id)) {
+            $code = messagesTelegramCode($user_id);
+            $out['TG_CODE_USER'] = (int)$user_id;
+            $out['TG_CODE_ACCOUNT'] = 1;
+            $out['TG_CODE_LINK'] = $h(messagesAccountLink($code));
+            $out['TG_CODE_TEXT'] = $h('/start ' . $code);
         } elseif ($mode == 'check' && messagesTelegramEnabled()) {
             @set_time_limit(90);
             $out['TG_CHECK'] = array();
@@ -300,7 +307,7 @@ class app_messages extends module
         } elseif ($mode == 'unlink' && $user_id) {
             messagesTelegramUnlink($user_id);
         } elseif ($mode == 'user' && ($row = messagesTelegramUser($user_id))) {
-            $row['MODE'] = max(0, min(3, gr('tg_mode', 'int')));
+            $row['MODE'] = max(0, min((isset($row['CHANNEL']) && $row['CHANNEL'] == 'account') ? 2 : 3, gr('tg_mode', 'int')));
             $row['DELAY'] = max(1, min(1440, gr('tg_delay', 'int')));
             $row['VOICE'] = gr('tg_voice', 'int') ? 1 : 0;
             $row['ERROR'] = '';
@@ -331,6 +338,12 @@ class app_messages extends module
 
         $config = messagesTelegramConfig();
         $out['TG_ENABLED'] = messagesTelegramEnabled() ? 1 : 0;
+        $account = messagesAccountInfo();
+        $out['TG_ANY'] = messagesTelegramServes() ? 1 : 0;
+        $out['TG_ACCOUNT'] = $account['installed'];
+        $out['TG_ACCOUNT_READY'] = $account['ready'];
+        $out['TG_ACCOUNT_RUNNING'] = $account['running'];
+        $out['TG_ACCOUNT_NAME'] = $h(trim($account['name'] . ' ' . ($account['username'] != '' ? '@' . $account['username'] : ($account['phone'] != '' ? '+' . $account['phone'] : ''))));
         $out['TG_TOKEN_HINT'] = ($config['token'] != '') ? $h(preg_replace('/:.*/', ':', $config['token']) . '••••' . substr($config['token'], -4)) : '';
         $out['TG_BOT'] = $h(messagesTelegramBot(false));
         $out['TG_API'] = ($config['api'] != MESSAGES_TELEGRAM_API) ? $h($config['api']) : '';
@@ -373,6 +386,9 @@ class app_messages extends module
                 'ID' => (int)$user['ID'],
                 'TITLE' => $h($user['NAME'] != '' ? $user['NAME'] : $user['USERNAME']),
                 'LINKED' => !empty($row['CHAT_ID']) ? 1 : 0,
+                'ACCOUNT' => (isset($row['CHANNEL']) && $row['CHANNEL'] == 'account') ? 1 : 0,
+                'CAN_BOT' => $out['TG_ENABLED'],
+                'CAN_ACCOUNT' => $out['TG_ACCOUNT_READY'],
                 'TG_NAME' => $h($name != '' ? $name : (!empty($row['CHAT_ID']) ? $row['CHAT_ID'] : '')),
                 'MODE' => !empty($row['ID']) ? (int)$row['MODE'] : 1,
                 'DELAY' => !empty($row['ID']) ? (int)$row['DELAY'] : 5,
@@ -381,6 +397,7 @@ class app_messages extends module
                 'HAS_ROOMS' => $has_rooms,
                 'CLEAN' => !empty($row['CLEAN']) ? 1 : 0,
                 'ERROR' => $h(!empty($row['ERROR']) ? $row['ERROR'] : ''),
+                'ACCOUNT_CODE' => !empty($out['TG_CODE_ACCOUNT']) ? 1 : 0,
                 'SHOW_CODE' => (isset($out['TG_CODE_USER']) && $out['TG_CODE_USER'] == (int)$user['ID']) ? 1 : 0,
             );
         }
@@ -473,7 +490,7 @@ class app_messages extends module
                 messagesCleanup(messagesHistoryDays($this->config));
                 messagesReactionsCleanup();
                 messagesStickersCleanup();
-                if (messagesTelegramEnabled()) {
+                if (messagesTelegramServes()) {
                     messagesTelegramCleanup(messagesHistoryDays($this->config));
                 }
             }
@@ -485,7 +502,7 @@ class app_messages extends module
                 messagesStickersProcess(30, 15);
             }
         } elseif ($event == 'SAYREPLY') {
-            if (messagesTelegramEnabled()) {
+            if (messagesTelegramServes()) {
                 messagesTelegramHouseReply($details);
             }
         }
@@ -624,6 +641,7 @@ class app_messages extends module
  messages_telegram: COMMAND_AT int(10) NOT NULL DEFAULT '0'
  messages_telegram: LINKED int(10) NOT NULL DEFAULT '0'
  messages_telegram: ERROR varchar(255) NOT NULL DEFAULT ''
+ messages_telegram: CHANNEL varchar(10) NOT NULL DEFAULT ''
  messages_telegram: INDEX (USER_ID)
  messages_telegram: INDEX (CHAT_ID)
 

@@ -216,21 +216,30 @@
 <input type="hidden" name="tg_action" value="save">
 <input type="hidden" name="tab" value="telegram">
 </form>
-[#if TG_ENABLED="1"#]
+[#if TG_ACCOUNT="1"#]
+<h4><#LANG_MESSAGES_TG_ACCOUNT#></h4>
+[#if TG_ACCOUNT_READY="1"#]
+<p>[#TG_ACCOUNT_NAME#] [#if TG_ACCOUNT_RUNNING="1"#]<span class="label label-success"><#LANG_MESSAGES_TG_RUNNING#></span>[#else TG_ACCOUNT_RUNNING#]<span class="label label-warning"><#LANG_MESSAGES_TG_STOPPED#></span>[#endif TG_ACCOUNT_RUNNING#]</p>
+<p class="help-block"><#LANG_MESSAGES_TG_ACCOUNT_HELP#></p>
+[#else TG_ACCOUNT_READY#]
+<p class="help-block"><#LANG_MESSAGES_TG_ACCOUNT_LOGIN#> <a href="<#ROOTHTML#>panel/telegram_mtproto.html?tab=auth">Telegram MTProto</a></p>
+[#endif TG_ACCOUNT_READY#]
+[#endif TG_ACCOUNT#]
+[#if TG_ANY="1"#]
 <h4><#LANG_MESSAGES_TG_USERS#></h4>
 <p class="help-block"><#LANG_MESSAGES_TG_USERS_HELP#></p>
 [#begin TG_USERS#]
 <div class="panel panel-default">
 <div class="panel-body">
 	<form action="?" method="post">
-		<p><b>[#TITLE#]</b> [#if LINKED="1"#]<span class="label label-success"><#LANG_MESSAGES_TG_LINKED_LABEL#></span> <span class="text-muted">[#TG_NAME#]</span>[#endif LINKED#]</p>
+		<p><b>[#TITLE#]</b> [#if LINKED="1"#]<span class="label label-success"><#LANG_MESSAGES_TG_LINKED_LABEL#></span> <span class="text-muted">[#TG_NAME#]</span>[#if ACCOUNT="1"#] <span class="label label-default"><#LANG_MESSAGES_TG_BY_ACCOUNT#></span>[#endif ACCOUNT#][#endif LINKED#]</p>
 		[#if ERROR!=""#]<div class="alert alert-warning">[#ERROR#]</div>[#endif ERROR#]
 		[#if LINKED="1"#]
 		<div class="tm-row">
 		<select name="tg_mode" class="form-control">
 			<option value="1"[#if MODE="1"#] selected[#endif MODE#]><#LANG_MESSAGES_TG_MODE_NOW#></option>
 			<option value="2"[#if MODE="2"#] selected[#endif MODE#]><#LANG_MESSAGES_TG_MODE_UNREAD#></option>
-			<option value="3"[#if MODE="3"#] selected[#endif MODE#]><#LANG_MESSAGES_TG_MODE_NOTICE#></option>
+			[#if ACCOUNT!="1"#]<option value="3"[#if MODE="3"#] selected[#endif MODE#]><#LANG_MESSAGES_TG_MODE_NOTICE#></option>[#endif ACCOUNT#]
 			<option value="0"[#if MODE="0"#] selected[#endif MODE#]><#LANG_MESSAGES_TG_MODE_OFF#></option>
 		</select>
 		<label class="tm-unit"><input type="number" name="tg_delay" min="1" max="1440" class="form-control" value="[#DELAY#]"> <#LANG_MESSAGES_TG_MINUTES#></label>
@@ -243,21 +252,32 @@
 		<button type="submit" name="tg_action" value="unlink" class="btn btn-default btn-sm" onclick="return confirm('<#LANG_MESSAGES_TG_UNLINK_CONFIRM#>');"><#LANG_MESSAGES_TG_UNLINK#></button>
 		</div>
 		[#else LINKED#]
-		<button type="submit" name="tg_action" value="code" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_LINK#></button>
+		<div class="tm-row" style="margin-bottom:0">
+		[#if CAN_BOT="1"#]<button type="submit" name="tg_action" value="code" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_LINK#></button>[#endif CAN_BOT#]
+		[#if CAN_ACCOUNT="1"#]<button type="submit" name="tg_action" value="code_account" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_LINK_ACCOUNT#></button>[#endif CAN_ACCOUNT#]
+		</div>
 		[#endif LINKED#]
 		<input type="hidden" name="tg_user" value="[#ID#]">
 		<input type="hidden" name="tab" value="telegram">
 	</form>
 	[#if SHOW_CODE="1"#]
+	[#if ACCOUNT_CODE="1"#]
+	<p class="help-block"><#LANG_MESSAGES_TG_CODE_HELP_ACCOUNT#></p>
+	<p><a href="<#TG_CODE_LINK#>" target="_blank" id="tg_code_link" style="word-break:break-all"><#TG_CODE_LINK#></a></p>
+	<p class="help-block"><#LANG_MESSAGES_TG_CODE_TEXT_ACCOUNT#><br><code style="word-break:break-all"><#TG_CODE_TEXT#></code></p>
+	[#else ACCOUNT_CODE#]
 	<p class="help-block"><#LANG_MESSAGES_TG_CODE_HELP#></p>
 	<p><a href="<#TG_CODE_LINK#>" target="_blank" id="tg_code_link" style="word-break:break-all"><#TG_CODE_LINK#></a></p>
 	<p><a href="<#TG_CODE_APP#>" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_CODE_APP#></a></p>
 	<p class="help-block"><#LANG_MESSAGES_TG_CODE_TEXT#> <a href="https://t.me/<#TG_BOT#>" target="_blank">@<#TG_BOT#></a>:<br><code style="word-break:break-all"><#TG_CODE_TEXT#></code></p>
+	[#endif ACCOUNT_CODE#]
 	<div class="thumbnail" id="tg_code_qr" style="display:inline-block;margin:0"></div>
 	[#endif SHOW_CODE#]
 </div>
 </div>
 [#end TG_USERS#]
+[#endif TG_ANY#]
+[#if TG_ENABLED="1"#]
 <h4 id="tg_stickers"><#LANG_MESSAGES_STICKERS#></h4>
 <p class="help-block"><#LANG_MESSAGES_STICKERS_HELP#></p>
 [#if TG_STICKER_ERROR!=""#]<div class="alert alert-danger">[#TG_STICKER_ERROR#]</div>[#endif TG_STICKER_ERROR#]
