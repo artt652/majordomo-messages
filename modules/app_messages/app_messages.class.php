@@ -116,7 +116,7 @@ class app_messages extends module
     function admin(&$out)
     {
         $this->getConfig();
-        if (!messagesForwardedReady() || !messagesMusicReady() || !messagesPlayerReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
+        if (!messagesForwardedReady() || !messagesMusicReady() || !messagesPlayerReady() || !messagesLoginReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
             $this->dbInstall(''); // files were updated without reinstalling the module
             if (messagesTelegramEnabled()) {
                 setGlobal('cycle_app_messagesControl', 'restart');
@@ -625,6 +625,7 @@ class app_messages extends module
         SQLDropTable('messages_history');
         SQLDropTable('messages_groups');
         SQLDropTable('messages_players');
+        SQLDropTable('messages_logins');
         SQLDropTable('messages_colors');
         SQLDropTable('messages_tokens');
         SQLDropTable('messages_reactions');
@@ -683,6 +684,12 @@ class app_messages extends module
  messages_tokens: INDEX (TERMINAL_ID)
  messages_tokens: INDEX (USER_ID)
  messages_tokens: INDEX (TOKEN)
+
+ messages_logins: ID int(10) unsigned NOT NULL auto_increment
+ messages_logins: CODE varchar(64) NOT NULL DEFAULT ''
+ messages_logins: USER_ID int(10) NOT NULL DEFAULT '0'
+ messages_logins: EXPIRES int(10) NOT NULL DEFAULT '0'
+ messages_logins: INDEX (CODE)
 
  messages_players: ID int(10) unsigned NOT NULL auto_increment
  messages_players: TERMINAL_ID int(10) NOT NULL DEFAULT '0'

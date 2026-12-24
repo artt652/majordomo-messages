@@ -173,6 +173,45 @@ function messagesUserTokenFind($token)
     return $user;
 }
 
+// One-time codes: the page of a user is opened in another browser (from the Telegram Mini App) without the key in the address.
+// Only the hash of a code is kept; a code works once and for MESSAGES_LOGIN_TTL seconds
+define('MESSAGES_LOGIN_TTL', 600);
+
+function messagesLoginReady()
+{
+    static $ready = false;
+    if (!$ready) {
+        $ready = (bool)SQLSelectOne("SHOW TABLES LIKE 'messages_logins'");
+    }
+    return $ready;
+}
+
+function messagesLoginCreate($user_id)
+{
+    if (!messagesLoginReady() || (int)$user_id <= 0) {
+        return '';
+    }
+    SQLExec("DELETE FROM messages_logins WHERE EXPIRES<" . time());
+    $code = messagesTokenNew();
+    $rec = array('CODE' => hash('sha256', $code), 'USER_ID' => (int)$user_id, 'EXPIRES' => time() + MESSAGES_LOGIN_TTL);
+    SQLInsert('messages_logins', $rec);
+    return $code;
+}
+
+// Key of the user by a code, '' - the code is wrong, old or has been used
+function messagesLoginUse($code)
+{
+    if (!preg_match('/^[0-9a-f]{32,64}$/', (string)$code) || !messagesLoginReady()) {
+        return '';
+    }
+    $row = SQLSelectOne("SELECT * FROM messages_logins WHERE CODE='" . hash('sha256', $code) . "' AND EXPIRES>=" . time());
+    if (empty($row['ID'])) {
+        return '';
+    }
+    SQLExec("DELETE FROM messages_logins WHERE ID=" . (int)$row['ID']);
+    return SQLSelectOne("SELECT ID FROM users WHERE ID=" . (int)$row['USER_ID']) ? messagesUserTokenGet($row['USER_ID']) : '';
+}
+
 // У пользователя есть пароль (как проверяет ядро: пустой пароль — пустая строка или sha512 от пустой строки)
 function messagesUserHasPassword($user)
 {

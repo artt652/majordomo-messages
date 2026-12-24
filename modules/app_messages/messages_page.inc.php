@@ -70,6 +70,19 @@ $by_key = false;
 $user_by_key = false;
 $as_admin = false;
 $lock = '';
+// one-time code (opened from the Telegram Mini App): the key goes to the cookie, the code - out of the address.
+// A code that does not work any more changes nothing: this browser may have its own key
+if (gr('enter') != '' && !gr('ajax') && gr('mode') == '' && !headers_sent()) {
+    $key = messagesLoginUse(strtolower(trim((string)gr('enter'))));
+    if ($key != '') {
+        messagesTokenCookie($key, 'tmmsg_user');
+    }
+    $query = $_GET;
+    unset($query['enter'], $query['token']);
+    header('Cache-Control: no-store');
+    header('Location: ' . strtok((string)$_SERVER['REQUEST_URI'], '?') . (count($query) ? '?' . http_build_query($query) : ''));
+    exit;
+}
 $url_key = strtolower(trim((string)gr('token')));
 $terminal_cookie = !empty($_COOKIE['tmmsg_key']) ? (string)$_COOKIE['tmmsg_key'] : '';
 $user_cookie = !empty($_COOKIE['tmmsg_user']) ? (string)$_COOKIE['tmmsg_user'] : '';
@@ -614,6 +627,11 @@ $json_out = function ($data) use ($finish_session) {
     echo json_encode($data);
     exit;
 };
+
+// code for opening the page of this user in the browser
+if (gr('mode') == 'browser_code') {
+    $json_out(array('code' => ($user_by_key && $_SERVER['REQUEST_METHOD'] == 'POST') ? messagesLoginCreate($user_id) : '', 'ttl' => MESSAGES_LOGIN_TTL));
+}
 
 // аватарка чата: цвет и/или эмодзи — меняется то, что передано (пусто — по умолчанию)
 if (gr('mode') == 'set_color') {
