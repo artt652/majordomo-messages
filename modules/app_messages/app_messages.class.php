@@ -312,8 +312,14 @@ class app_messages extends module
             messagesStickerSetRemove(gr('tg_set', 'int'));
         } elseif ($mode == 'unlink' && $user_id) {
             messagesTelegramUnlink($user_id);
+        } elseif (($mode == 'unlink_bot' || $mode == 'unlink_account') && $user_id) {
+            messagesTelegramUnlink($user_id, ($mode == 'unlink_account') ? 'account' : '');
         } elseif ($mode == 'user' && ($row = messagesTelegramUser($user_id))) {
-            $row['MODE'] = max(0, min((isset($row['CHANNEL']) && $row['CHANNEL'] == 'account') ? 2 : 3, gr('tg_mode', 'int')));
+            if ($row['BOT_CHAT'] != '' && $row['ACCOUNT_CHAT'] != '' && gr('tg_channel') != '') {
+                messagesTelegramPrefer($row, (gr('tg_channel') == 'account') ? 'account' : '');
+                $row = messagesTelegramUser($user_id);
+            }
+            $row['MODE'] = max(0, min(($row['CHANNEL'] == 'account') ? 2 : 3, gr('tg_mode', 'int')));
             $row['DELAY'] = max(1, min(1440, gr('tg_delay', 'int')));
             $row['VOICE'] = gr('tg_voice', 'int') ? 1 : 0;
             $row['ERROR'] = '';
@@ -394,6 +400,7 @@ class app_messages extends module
             }
         }
         $out['TG_USERS'] = array();
+        $healthy = messagesAccountHealthy();
         $has_rooms = count(messagesShoutRooms()) ? 1 : 0;
         foreach (SQLSelect("SELECT ID, NAME, USERNAME FROM users ORDER BY NAME") as $user) {
             $row = messagesTelegramUser($user['ID']);
@@ -403,8 +410,12 @@ class app_messages extends module
                 'TITLE' => $h($user['NAME'] != '' ? $user['NAME'] : $user['USERNAME']),
                 'LINKED' => !empty($row['CHAT_ID']) ? 1 : 0,
                 'ACCOUNT' => (isset($row['CHANNEL']) && $row['CHANNEL'] == 'account') ? 1 : 0,
-                'CAN_BOT' => $out['TG_ENABLED'],
-                'CAN_ACCOUNT' => $out['ACC_READY'],
+                'BY_BOT' => !empty($row['BOT_CHAT']) ? 1 : 0,
+                'BY_ACCOUNT' => !empty($row['ACCOUNT_CHAT']) ? 1 : 0,
+                'BOTH' => (!empty($row['BOT_CHAT']) && !empty($row['ACCOUNT_CHAT'])) ? 1 : 0,
+                'INSTEAD' => (!empty($row['CHAT_ID']) && $row['CHANNEL'] == 'account' && messagesTelegramRoute($row, $healthy) == '') ? 1 : 0,
+                'CAN_BOT' => ($out['TG_ENABLED'] && empty($row['BOT_CHAT'])) ? 1 : 0,
+                'CAN_ACCOUNT' => ($out['ACC_READY'] && empty($row['ACCOUNT_CHAT'])) ? 1 : 0,
                 'TG_NAME' => $h($name != '' ? $name : (!empty($row['CHAT_ID']) ? $row['CHAT_ID'] : '')),
                 'MODE' => !empty($row['ID']) ? (int)$row['MODE'] : 1,
                 'DELAY' => !empty($row['ID']) ? (int)$row['DELAY'] : 5,
@@ -419,8 +430,6 @@ class app_messages extends module
         }
     }
 
-    // Терминал в настройках: ключ и ссылка (QR), «Только по ключу», сообщение на терминал, экран устройства
-    // (было вкладками в карточке терминала)
     // Telegram account: requests go to the cycle through the table messages_account
     function adminAccount($mode, &$out, $h)
     {
@@ -479,6 +488,8 @@ class app_messages extends module
         $this->redirect('?tab=telegram');
     }
 
+    // Терминал в настройках: ключ и ссылка (QR), «Только по ключу», сообщение на терминал, экран устройства
+    // (было вкладками в карточке терминала)
     function adminTerminal($terminal, &$out, $h)
     {
         $id = (int)$terminal['ID'];
@@ -719,6 +730,9 @@ class app_messages extends module
  messages_telegram: LINKED int(10) NOT NULL DEFAULT '0'
  messages_telegram: ERROR varchar(255) NOT NULL DEFAULT ''
  messages_telegram: CHANNEL varchar(10) NOT NULL DEFAULT ''
+ messages_telegram: BOT_CHAT varchar(32) NOT NULL DEFAULT ''
+ messages_telegram: ACCOUNT_CHAT varchar(32) NOT NULL DEFAULT ''
+ messages_telegram: COMMAND_CHANNEL varchar(10) NOT NULL DEFAULT ''
  messages_telegram: INDEX (USER_ID)
  messages_telegram: INDEX (CHAT_ID)
 
@@ -732,6 +746,7 @@ class app_messages extends module
  messages_account: NAME varchar(255) NOT NULL DEFAULT ''
  messages_account: USERNAME varchar(100) NOT NULL DEFAULT ''
  messages_account: PHONE varchar(30) NOT NULL DEFAULT ''
+ messages_account: FAILED_AT int(10) NOT NULL DEFAULT '0'
 
  messages_telegram_queue: ID int(10) unsigned NOT NULL auto_increment
  messages_telegram_queue: USER_ID int(10) NOT NULL DEFAULT '0'
@@ -742,6 +757,9 @@ class app_messages extends module
  messages_telegram_queue: RUN_AT int(10) NOT NULL DEFAULT '0'
  messages_telegram_queue: TRIES int(3) NOT NULL DEFAULT '0'
  messages_telegram_queue: ADDED int(10) NOT NULL DEFAULT '0'
+ messages_telegram_queue: CHANNEL varchar(10) NOT NULL DEFAULT ''
+ messages_telegram_queue: CLAIM int(10) NOT NULL DEFAULT '0'
+ messages_telegram_queue: LAST varchar(10) NOT NULL DEFAULT ''
  messages_telegram_queue: INDEX (RUN_AT)
 
  messages_telegram_map: ID int(10) unsigned NOT NULL auto_increment
@@ -752,10 +770,21 @@ class app_messages extends module
  messages_telegram_map: TARGET varchar(40) NOT NULL DEFAULT ''
  messages_telegram_map: DONE int(3) NOT NULL DEFAULT '0'
  messages_telegram_map: ADDED int(10) NOT NULL DEFAULT '0'
+ messages_telegram_map: CHANNEL varchar(10) NOT NULL DEFAULT ''
  messages_telegram_map: INDEX (TG_ID)
  messages_telegram_map: INDEX (TARGET)
 EOD;
+        // before the links of both channels were separated a user had one, and so had all his messages
+        $one_channel = SQLSelectOne("SHOW TABLES LIKE 'messages_telegram_map'") && !SQLSelectOne("SHOW COLUMNS FROM messages_telegram_map LIKE 'CHANNEL'");
         parent::dbInstall($data);
+        if ($one_channel) {
+            SQLExec("UPDATE messages_telegram SET BOT_CHAT=CHAT_ID WHERE USER_ID>0 AND CHANNEL='' AND BOT_CHAT=''");
+            SQLExec("UPDATE messages_telegram SET ACCOUNT_CHAT=CHAT_ID WHERE USER_ID>0 AND CHANNEL='account' AND ACCOUNT_CHAT=''");
+            SQLExec("UPDATE messages_telegram_map p JOIN messages_telegram t ON t.USER_ID=p.USER_ID SET p.CHANNEL='account' WHERE t.CHANNEL='account'");
+            foreach (array('cycle_app_messages', 'cycle_app_messages_account') as $cycle) {
+                setGlobal($cycle . 'Control', 'restart'); // they have the old code
+            }
+        }
         $this->migrateTables();
         // ключ доступа к странице — каждому терминалу
         messagesTokenEnsureAll();

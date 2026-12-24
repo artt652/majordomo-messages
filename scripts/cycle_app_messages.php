@@ -24,6 +24,8 @@ if (!messagesTelegramEnabled()) {
     exit;
 }
 
+messagesAccountEnsure();
+
 $heartbeat = 0;
 messagesTelegramLoop(function () use ($cycle, &$heartbeat) {
     if (time() - $heartbeat >= 10) {

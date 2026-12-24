@@ -82,6 +82,23 @@ class messagesAccountClient
             'phone' => isset($me['phone']) ? $me['phone'] : '', 'bot' => !empty($me['bot']));
     }
 
+    /** Does Telegram answer */
+    function ping()
+    {
+        try {
+            $this->api->help->getNearestDc(array('cancellation' => $this->limit(20)));
+        } catch (Throwable $e) {
+            $res = $this->failed($e);
+            return $res['error_code'] != 0; // a refusal is an answer too
+        }
+        return true;
+    }
+
+    private function limit($seconds)
+    {
+        return new \Amp\TimeoutCancellation($seconds);
+    }
+
     function logout()
     {
         $this->api->logout();
@@ -238,7 +255,8 @@ class messagesAccountClient
             return $this->fileInfo($p['file_id']);
         }
         try {
-            $common = array('peer' => isset($p['chat_id']) ? (int)$p['chat_id'] : 0);
+            // without a limit the library waits for the connection and sends much later, when the bot has already done it
+            $common = array('peer' => isset($p['chat_id']) ? (int)$p['chat_id'] : 0, 'cancellation' => $this->limit(60));
             switch ($method) {
                 case 'sendMessage':
                     return $this->sent($this->api->messages->sendMessage($common + $this->text($p, 'text') + $this->options($p)));
@@ -250,6 +268,8 @@ class messagesAccountClient
                 case 'sendSticker':
                     $kind = strtolower(substr($method, 4));
                     $media = $this->upload($kind, $p[$kind], $p);
+                    $size = is_object($p[$kind]) ? (int)@filesize($p[$kind]->getFilename()) : 0;
+                    $common['cancellation'] = $this->limit(messagesTelegramTimeout($size));
                     if (!count($media)) {
                         return $this->answer(false, null, 400, 'file_id of the bot'); // the caller repeats with the file
                     }
@@ -270,13 +290,17 @@ class messagesAccountClient
                     return $this->answer(false, null, 400, $method . ' is for bots');
             }
         } catch (Throwable $e) {
-            return $this->failed($e);
+            $res = $this->failed($e);
+            messagesAccountHealth($res['error_code'] != 0);
+            return $res;
         }
+        messagesAccountHealth(true);
         return $this->answer(true, array());
     }
 
     private function sent($updates)
     {
+        messagesAccountHealth(true);
         return $this->answer(true, array('message_id' => (int)$this->api->extractMessageId($updates)));
     }
 

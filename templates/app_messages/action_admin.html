@@ -293,9 +293,19 @@
 <div class="panel panel-default">
 <div class="panel-body">
 	<form action="?" method="post">
-		<p><b>[#TITLE#]</b> [#if LINKED="1"#]<span class="label label-success"><#LANG_MESSAGES_TG_LINKED_LABEL#></span> <span class="text-muted">[#TG_NAME#]</span>[#if ACCOUNT="1"#] <span class="label label-default"><#LANG_MESSAGES_TG_BY_ACCOUNT#></span>[#endif ACCOUNT#][#endif LINKED#]</p>
+		<p><b>[#TITLE#]</b> [#if LINKED="1"#]<span class="label label-success"><#LANG_MESSAGES_TG_LINKED_LABEL#></span> <span class="text-muted">[#TG_NAME#]</span>[#if BY_BOT="1"#] <span class="label label-default"><#LANG_MESSAGES_TG_BY_BOT#></span>[#endif BY_BOT#][#if BY_ACCOUNT="1"#] <span class="label label-default"><#LANG_MESSAGES_TG_BY_ACCOUNT#></span>[#endif BY_ACCOUNT#][#endif LINKED#]</p>
+		[#if INSTEAD="1"#]<div class="alert alert-warning"><#LANG_MESSAGES_TG_INSTEAD#></div>[#endif INSTEAD#]
 		[#if ERROR!=""#]<div class="alert alert-warning">[#ERROR#]</div>[#endif ERROR#]
 		[#if LINKED="1"#]
+		[#if BOTH="1"#]
+		<label style="font-weight:normal"><#LANG_MESSAGES_TG_CHANNEL#>:</label>
+		<div class="tm-row">
+		<select name="tg_channel" class="form-control">
+			<option value="account"[#if ACCOUNT="1"#] selected[#endif ACCOUNT#]><#LANG_MESSAGES_TG_CHANNEL_ACCOUNT#></option>
+			<option value="bot"[#if ACCOUNT!="1"#] selected[#endif ACCOUNT#]><#LANG_MESSAGES_TG_CHANNEL_BOT#></option>
+		</select>
+		</div>
+		[#endif BOTH#]
 		<div class="tm-row">
 		<select name="tg_mode" class="form-control">
 			<option value="1"[#if MODE="1"#] selected[#endif MODE#]><#LANG_MESSAGES_TG_MODE_NOW#></option>
@@ -310,7 +320,14 @@
 		[#if HAS_ROOMS="1"#]<label class="tm-check"><input type="checkbox" name="tg_rooms" value="1"[#if ROOMS="1"#] checked[#endif ROOMS#]><span><#LANG_MESSAGES_TG_ROOMS#></span></label>[#else HAS_ROOMS#][#if ROOMS="1"#]<input type="hidden" name="tg_rooms" value="1">[#endif ROOMS#][#endif HAS_ROOMS#]
 		<div class="tm-row" style="margin:14px 0 0">
 		<button type="submit" name="tg_action" value="user" class="btn btn-primary btn-sm"><#LANG_MESSAGES_SAVE#></button>
+		[#if BOTH="1"#]
+		<button type="submit" name="tg_action" value="unlink_bot" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_UNLINK_BOT#></button>
+		<button type="submit" name="tg_action" value="unlink_account" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_UNLINK_ACCOUNT#></button>
+		[#else BOTH#]
 		<button type="submit" name="tg_action" value="unlink" class="btn btn-default btn-sm" onclick="return confirm('<#LANG_MESSAGES_TG_UNLINK_CONFIRM#>');"><#LANG_MESSAGES_TG_UNLINK#></button>
+		[#endif BOTH#]
+		[#if CAN_BOT="1"#]<button type="submit" name="tg_action" value="code" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_ADD_BOT#></button>[#endif CAN_BOT#]
+		[#if CAN_ACCOUNT="1"#]<button type="submit" name="tg_action" value="code_account" class="btn btn-default btn-sm"><#LANG_MESSAGES_TG_ADD_ACCOUNT#></button>[#endif CAN_ACCOUNT#]
 		</div>
 		[#else LINKED#]
 		<div class="tm-row" style="margin-bottom:0">

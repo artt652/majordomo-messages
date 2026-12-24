@@ -24,10 +24,7 @@ function messagesAccountAlive()
 
 function messagesAccountCycle($script)
 {
-    if (!messagesAccountReady()) {
-        $module = new app_messages();
-        $module->dbInstall('');
-    }
+    messagesAccountEnsure();
     $row = messagesAccountRow();
     if ($row['STATE'] == 'off') {
         messagesAccountEcho('Telegram account is not connected');
@@ -165,6 +162,29 @@ function messagesAccountPrepare($setting, $dir)
 // Login and exchange until the cycle is asked to stop
 function messagesAccountWork($client)
 {
+    // works during long uploads too: the page and the bot see that the account is alive and whether Telegram answers
+    $probe = time() + 60;
+    $busy = false;
+    $timer = \Revolt\EventLoop::repeat(10, function () use ($client, &$probe, &$busy) {
+        messagesAccountAlive();
+        if ($busy || $probe > time() || $client->state() != 'connected') {
+            return;
+        }
+        $busy = true;
+        $ok = $client->ping();
+        messagesAccountHealth($ok);
+        $probe = time() + ($ok ? 60 : 10);
+        $busy = false;
+    });
+    try {
+        messagesAccountExchange($client);
+    } finally {
+        \Revolt\EventLoop::cancel($timer);
+    }
+}
+
+function messagesAccountExchange($client)
+{
     $connected = false;
     $check = 0;
     $error = '';
@@ -177,7 +197,8 @@ function messagesAccountWork($client)
                 if ($me['bot']) {
                     throw new Exception('This is a bot');
                 }
-                messagesAccountSave(array('STATE' => 'connected', 'MESSAGE' => '', 'HINT' => '', 'LOGGED' => 1, 'NAME' => $me['name'], 'USERNAME' => $me['username'], 'PHONE' => $me['phone']));
+                messagesAccountSave(array('STATE' => 'connected', 'MESSAGE' => '', 'HINT' => '', 'LOGGED' => 1, 'NAME' => $me['name'], 'USERNAME' => $me['username'], 'PHONE' => $me['phone'], 'FAILED_AT' => 0));
+                messagesAccountHealth(true);
                 messagesAccountEcho('connected');
                 $connected = true;
                 $error = '';
