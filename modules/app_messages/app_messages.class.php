@@ -136,6 +136,7 @@ class app_messages extends module
             }
             if (isset($_REQUEST['music_access'])) {
                 $this->config['MESSAGES_MUSIC_ACCESS'] = messagesMusicAccess(array('MESSAGES_MUSIC_ACCESS' => gr('music_access')));
+                $this->config['MESSAGES_MUSIC_FADE'] = (string)messagesMusicFade(array('MESSAGES_MUSIC_FADE' => gr('music_fade')));
             }
             $this->saveConfig();
             $out['SAVED'] = 1;
@@ -160,6 +161,11 @@ class app_messages extends module
         $out['CAM_LINK_MINUTES'] = messagesCamLinkMinutes($this->config);
         $out['MUSIC_ENABLED'] = messagesMusicEnabled() ? 1 : 0;
         $out['MUSIC_ACCESS'] = messagesMusicAccess($this->config);
+        $out['MUSIC_FADES'] = array();
+        foreach (messagesMusicFades() as $fade) {
+            $out['MUSIC_FADES'][] = array('VALUE' => $fade, 'TITLE' => $fade ? str_replace('%s', $fade, messagesLang('MESSAGES_MUSIC_FADE_SEC')) : messagesLang('MESSAGES_MUSIC_FADE_OFF'),
+                'SELECTED' => $fade == messagesMusicFade($this->config) ? 1 : 0);
+        }
         // unread counters: object names for scenes and scripts
         messagesUnreadUpdate();
         $out['UNREAD'] = array();

@@ -40,6 +40,18 @@ function messagesMusicAccess($config)
     return in_array($access, array('users', 'admins', 'off'), true) ? $access : '';
 }
 
+// Crossfade of the player of the page, seconds: 0 - off
+function messagesMusicFades()
+{
+    return array(0, 3, 5, 8, 12);
+}
+
+function messagesMusicFade($config)
+{
+    $fade = isset($config['MESSAGES_MUSIC_FADE']) && $config['MESSAGES_MUSIC_FADE'] !== '' ? (int)$config['MESSAGES_MUSIC_FADE'] : 5;
+    return in_array($fade, messagesMusicFades(), true) ? $fade : 5;
+}
+
 function messagesMusicAllowed($config, $user_id, $is_admin)
 {
     $access = messagesMusicAccess($config);

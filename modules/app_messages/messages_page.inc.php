@@ -248,6 +248,7 @@ if ($lock != '') {
     $out['USER_BY_KEY'] = 0;
     $out['WS_EXTERNAL_JSON'] = '""';
     $out['CAM_VIEWER_JS'] = '';
+    $out['MUSIC_FADE'] = '0';
     $out['CAM_VIEWER_TEXTS'] = '';
     $out['WS_PORT'] = '';
     $out['MAX_MEDIA_MB'] = 15;
@@ -1649,6 +1650,7 @@ $out['WS_PORT'] = (defined('WEBSOCKETS_PORT') && !(defined('DISABLE_WEBSOCKETS')
 $this->getConfig();
 $out['WS_EXTERNAL_JSON'] = json_encode(isset($this->config['MESSAGES_WS_EXTERNAL']) ? messagesWsUrl($this->config['MESSAGES_WS_EXTERNAL']) : '', $flags);
 // shared camera viewer of the go2rtc module
+$out['MUSIC_FADE'] = (string)messagesMusicFade($this->config);
 $out['CAM_VIEWER_JS'] = messagesCamViewerReady() ? go2rtcJs('viewer.js') : '';
 $out['CAM_VIEWER_TEXTS'] = messagesCamViewerReady() ? go2rtcUiScript() : '';
 $finish_session();
