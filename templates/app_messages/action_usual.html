@@ -494,6 +494,8 @@
 	.tg-viewer { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.96); display: none; flex-direction: column; }
 	.tg-viewer.tg-show { display: flex; }
 	.tg-viewer-bar { display: flex; justify-content: flex-end; gap: 6px; padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top)); flex: none; }
+	/* the Android app keeps the place of the status bar itself */
+	.tg-in-app .tg-viewer-bar { padding-top: 8px; }
 	.tg-viewer-btn { width: 42px; height: 42px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: rgba(255,255,255,.12);
 		color: #fff; display: flex; align-items: center; justify-content: center; text-decoration: none; }
 	.tg-viewer-btn:hover { background: rgba(255,255,255,.22); color: #fff; }
@@ -972,6 +974,7 @@
 		document.documentElement.classList.add('tg-no-toasts');
 		document.documentElement.style.overflow = 'hidden';
 	}
+	if (window.MajordomoApp) document.documentElement.classList.add('tg-in-app');
 	var tmForm = document.getElementById('tm_form');
 	var tmCurrent = '';
 	var tmText = {
@@ -5864,6 +5867,9 @@
 		var height = mode == 'turn' ? w : mode == 'fit' ? Math.min(h, Math.max(width * 9 / 16, Math.min(320, width * 0.85))) : h;
 		frame.style.width = Math.round(width) + 'px';
 		frame.style.height = Math.round(height) + 'px';
+		// the middle of the screen, not of the place under the bar, but never over the bar
+		var bar = tmViewerEl.querySelector('.tg-viewer-bar').offsetHeight;
+		frame.style.transform = mode == 'fit' ? 'translateY(' + -Math.round(Math.min(bar, h - height) / 2) + 'px)' : '';
 		btn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + tmChartModes[then] + '</svg>';
 		btn.title = {fit: tmText.chartFit, turn: tmText.chartTurn, fill: tmText.chartFill}[then];
 	}
