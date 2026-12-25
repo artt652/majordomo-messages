@@ -22,6 +22,7 @@ include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_app.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_push.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_pins.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_outbox.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_telegram.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reactions.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_stickers.inc.php');
@@ -129,7 +130,7 @@ class app_messages extends module
     function admin(&$out)
     {
         $this->getConfig();
-        if (!messagesForwardedReady() || !messagesMusicReady() || !messagesPlayerReady() || !messagesLoginReady() || !messagesPushReady() || !messagesPinsReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
+        if (!messagesForwardedReady() || !messagesMusicReady() || !messagesPlayerReady() || !messagesLoginReady() || !messagesPushReady() || !messagesPinsReady() || !messagesSentReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
             $this->dbInstall(''); // files were updated without reinstalling the module
             if (messagesTelegramEnabled() || messagesPushEnabled()) {
                 setGlobal('cycle_app_messagesControl', 'restart');
@@ -737,6 +738,7 @@ class app_messages extends module
         SQLDropTable('messages_logins');
         SQLDropTable('messages_push');
         SQLDropTable('messages_pins');
+        SQLDropTable('messages_sent');
         SQLDropTable('messages_colors');
         SQLDropTable('messages_tokens');
         SQLDropTable('messages_reactions');
@@ -806,6 +808,12 @@ class app_messages extends module
  messages_pins: OWNER varchar(50) NOT NULL DEFAULT ''
  messages_pins: CHAT_KEY varchar(255) NOT NULL DEFAULT ''
  messages_pins: INDEX (OWNER)
+
+ messages_sent: ID int(10) unsigned NOT NULL auto_increment
+ messages_sent: CLIENT_ID varchar(32) NOT NULL DEFAULT ''
+ messages_sent: DONE int(3) NOT NULL DEFAULT '0'
+ messages_sent: ADDED int(10) NOT NULL DEFAULT '0'
+ messages_sent: INDEX (CLIENT_ID)
 
  messages_push: ID int(10) unsigned NOT NULL auto_increment
  messages_push: TOKEN text
