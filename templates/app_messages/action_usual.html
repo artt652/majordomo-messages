@@ -833,7 +833,7 @@
 	var tmCurrent = '';
 	var tmText = {
 		you: '<#LANG_MESSAGES_YOU#>', photo: '<#LANG_MESSAGES_PHOTO#>', voice: '<#LANG_MESSAGES_VOICE_MESSAGE#>',
-		noMessages: '<#LANG_MESSAGES_NO_MESSAGES#>', newGroup: '<#LANG_MESSAGES_NEW_GROUP#>', editGroup: '<#LANG_MESSAGES_EDIT_GROUP#>',
+		appSettings: '<#LANG_MESSAGES_APP_SETTINGS#>', noMessages: '<#LANG_MESSAGES_NO_MESSAGES#>', newGroup: '<#LANG_MESSAGES_NEW_GROUP#>', editGroup: '<#LANG_MESSAGES_EDIT_GROUP#>',
 		confirmDelete: '<#LANG_MESSAGES_DELETE_GROUP_CONFIRM#>', members: '<#LANG_MESSAGES_GROUP_MEMBERS#>',
 		chooseThis: '<#LANG_MESSAGES_CHOOSE_THIS#>', sending: '<#LANG_MESSAGES_SENDING#>', notSent: '<#LANG_MESSAGES_NOT_SENT#>',
 		sendError: '<#LANG_MESSAGES_SEND_ERROR#>', file: '<#LANG_MESSAGES_FILE#>', gone: '<#LANG_MESSAGES_FILE_GONE#>', video: '<#LANG_MESSAGES_VIDEO#>', send: '<#LANG_MESSAGES_SEND#>',
@@ -4535,6 +4535,18 @@
 		out.appendChild(btn);
 		out.appendChild(tmEl('div', 'tg-note', who ? tmText.logoutUserNote : tmText.logoutNote));
 	}
+	// settings of the Android app (majordomo-messenger 1.6.0): on the own card and on the page that asks for a key
+	function tmAppButton(box) {
+		if (!window.MajordomoApp || !window.MajordomoApp.openSettings) return;
+		var btn = tmEl('button', 'tg-btn', tmText.appSettings);
+		btn.type = 'button';
+		btn.addEventListener('click', function () { tmInfoClose(); window.MajordomoApp.openSettings(); });
+		box.appendChild(btn);
+	}
+	function tmInfoApp(key) {
+		if (window.MajordomoApp && window.MajordomoApp.openSettings && key == (tmMeUser || 'term:' + tmMe())) tmAppButton(tmInfoSection(''));
+	}
+	if (document.querySelector('.tg-lock-box')) tmAppButton(document.querySelector('.tg-lock-box'));
 	function tmInfoClose() { tmInfoModal.classList.remove('tg-show'); tmInfoKey = ''; }
 	function tmInfo(key) {
 		var chat = tmChat(key);
@@ -4553,6 +4565,7 @@
 			var name = key.substr(5);
 			status.textContent = tmStatusText(name);
 			status.classList.toggle('tg-online-text', !!(tmStatus[name] && tmStatus[name].online));
+			tmInfoApp(key);
 			var wait = tmInfoSection('');
 			wait.appendChild(tmEl('div', 'tg-note', tmText.loading));
 			fetch(tmUrl('ajax=1&info=' + encodeURIComponent(name)), {credentials: 'same-origin'})
@@ -4560,6 +4573,7 @@
 				.then(function (info) {
 					if (tmInfoKey != key || !info || !info.name) return;
 					body.innerHTML = '';
+					tmInfoApp(key);
 					var main = tmInfoSection('');
 					tmInfoRow(main, tmText.name, info.name);
 					if (info.host) tmInfoRow(main, tmText.host, info.host);
@@ -4594,6 +4608,7 @@
 		} else if (chat.type == 'user') {
 			// пользователь MajorDoMo: имя, логин; сообщения ему видны там, где он вошёл на сайт
 			status.textContent = tmText.userSub;
+			tmInfoApp(key);
 			var us = tmInfoSection('');
 			tmInfoRow(us, tmText.name, chat.title);
 			if (chat.username) tmInfoRow(us, tmText.username, chat.username);
@@ -4652,7 +4667,7 @@
 	}
 	document.getElementById('tm_chat_avatar').addEventListener('click', function () { tmInfo(tmCurrent); });
 	document.getElementById('tm_chat_head').addEventListener('click', function () { tmInfo(tmCurrent); });
-	document.getElementById('tm_me_title').addEventListener('click', function () { if (tmMeUser) tmInfo(tmMeUser); else if (tmMe()) tmInfo('term:' + tmMe()); });
+	document.getElementById('tm_me_title').addEventListener('click', function () { if (tmMeUser) tmInfo(tmMeUser); else if (tmMe()) tmInfo('term:' + tmMe()); else if (window.MajordomoApp && window.MajordomoApp.openSettings) window.MajordomoApp.openSettings(); });
 	document.getElementById('tm_info_close').addEventListener('click', tmInfoClose);
 	tmInfoModal.addEventListener('click', function (e) { if (e.target == tmInfoModal) tmInfoClose(); });
 	document.addEventListener('keydown', function (e) { if (e.key == 'Escape') tmInfoClose(); });
