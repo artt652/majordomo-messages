@@ -38,6 +38,14 @@ function messagesRefIds($refs)
 // Текст (и картинка, отправитель) на терминал; $silent — без озвучки. Прежние «Терминалы» берут только текст и уровень
 function messagesTerminalSay($terminal_rec, $message, $level, $image = '', $sender = '', $message_id = 0, $silent = false)
 {
+    if ($silent) {
+        // a device that only speaks (ownVoice() of the add-on) would read the text aloud: the message stays on the page
+        $tts = messagesAddon($terminal_rec);
+        if (is_object($tts) && method_exists($tts, 'ownVoice') && $tts->ownVoice()) {
+            DebMes('messagesSend to ' . $terminal_rec['TITLE'] . ': no voice, page only', 'app_messages');
+            return false;
+        }
+    }
     $terminals = new terminals();
     if (messagesHasApi()) {
         return $terminals->terminalSay($terminal_rec, $message, $level, $image, $sender, messagesRef($message_id), $silent);
