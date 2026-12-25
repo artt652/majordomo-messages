@@ -114,6 +114,10 @@
 	.tg-pop button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--tg-text); padding: 10px 16px; font-size: 14px; cursor: pointer; }
 	.tg-pop button:hover { background: var(--tg-hover); }
 	.tg-pop button.tg-danger { color: #e53935; }
+	.tg-list-pop { position: fixed; right: auto; z-index: 40; min-width: 170px; }
+	.tg-chats .tg-chat { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+	.tg-pin { color: var(--tg-muted); flex: none; display: flex; }
+	.tg-chat.tg-active .tg-pin { color: rgba(255,255,255,.8); }
 	.tg-look { position: absolute; top: 52px; right: 8px; z-index: 15; background: var(--tg-panel); border: 1px solid var(--tg-border); border-radius: 12px;
 		box-shadow: 0 6px 24px rgba(0,0,0,.25); padding: 10px 12px; width: 250px; display: none; }
 	.tg-look.tg-show { display: block; }
@@ -569,6 +573,8 @@
 		</div>
 		<div class="tg-search"><input type="text" id="tm_search" placeholder="<#LANG_MESSAGES_SEARCH#>" autocomplete="off"></div>
 		<div class="tg-chats" id="tm_chats"></div>
+		<!-- a long press or the right button on a chat -->
+		<div class="tg-pop tg-list-pop" id="tm_list_menu"><button type="button" id="tm_list_pin"></button></div>
 	</div>
 
 	<!-- открытый чат -->
@@ -586,6 +592,7 @@
 				<button type="button" class="tg-icon" id="tm_chat_menu_btn" title="<#LANG_MESSAGES_MENU#>"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button>
 				<!-- меню чата (⋮): очистить историю — у себя; из панели управления — ещё у всех участников -->
 				<div class="tg-pop" id="tm_chat_menu">
+					<button type="button" id="tm_pin"></button>
 					<button type="button" id="tm_clear_history"><#LANG_MESSAGES_CLEAR_HISTORY#></button>
 					[#if AS_ADMIN="1"#]<button type="button" class="tg-danger" id="tm_clear_history_all"><#LANG_MESSAGES_CLEAR_HISTORY_ALL#></button>[#endif AS_ADMIN#]
 				</div>
@@ -779,6 +786,8 @@
 	var tmStatus = [#STATUS_JSON#];
 	var tmColorsMap = [#COLORS_JSON#];
 	var tmEmojiMap = [#EMOJIS_JSON#];
+	var tmPins = [#PINS_JSON#], tmCanPin = [#if CAN_PIN="1"#]true[#else CAN_PIN#]false[#endif CAN_PIN#], tmPinning = 0;
+	if (!Array.isArray(tmPins)) tmPins = [];
 	var tmReactionList = [#REACTIONS_JSON#];
 	var tmUserName = [#USER_NAME_JSON#];
 	var tmApp = document.getElementById('tg_app');
@@ -823,6 +832,7 @@
 		userSub: '<#LANG_MESSAGES_USER_SUB#>', username: '<#LANG_MESSAGES_USERNAME#>', usersSection: '<#LANG_MESSAGES_USERS#>',
 		thisUser: '<#LANG_MESSAGES_THIS_USER#>', descUser: '<#LANG_MESSAGES_DESC_USER#>',
 		systemReadonly: '<#LANG_MESSAGES_SYSTEM_READONLY#>',
+		pin: '<#LANG_MESSAGES_PIN#>', unpin: '<#LANG_MESSAGES_UNPIN#>',
 		clearConfirm: '<#LANG_MESSAGES_CLEAR_HISTORY_CONFIRM#>', clearAllConfirm: '<#LANG_MESSAGES_CLEAR_HISTORY_ALL_CONFIRM#>', showEarlier: '<#LANG_MESSAGES_SHOW_EARLIER#>',
 		logout: '<#LANG_MESSAGES_LOGOUT#>', logoutConfirm: '<#LANG_MESSAGES_LOGOUT_CONFIRM#>', logoutNote: '<#LANG_MESSAGES_LOGOUT_NOTE#>',
 		fullscreen: '<#LANG_MESSAGES_FULLSCREEN#>',
@@ -1203,6 +1213,7 @@
 		else if (el && tmMe()) tmAvatar(el, {key: 'term:' + tmMe(), type: 'term', title: tmTitle(tmMe())});
 	}
 	// список чатов: с перепиской — по последнему сообщению, остальные — в исходном порядке
+	var tmPinSvg = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3l6 6-3.5 1-4 4-.5 4.5L5.500 11l4.500-.5 4-4z" fill="currentColor"/><path d="M9 15l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 	function tmRenderChats() {
 		tmMeAvatar();
 		var box = document.getElementById('tm_chats');
@@ -1213,6 +1224,8 @@
 		tmConversation.forEach(function (m) { if (!last[m.chat] || later(m, last[m.chat])) last[m.chat] = m; });
 		var list = tmChats.map(function (c, i) { return {chat: c, last: last[c.key], order: i}; });
 		list.sort(function (a, b) {
+			var p = tmPins.indexOf(a.chat.key), r = tmPins.indexOf(b.chat.key);
+			if (p >= 0 || r >= 0) return p >= 0 && r >= 0 ? p - r : (p >= 0 ? -1 : 1);
 			if (a.last && b.last) return later(a.last, b.last) ? -1 : 1;
 			if (a.last || b.last) return a.last ? -1 : 1;
 			return a.order - b.order;
@@ -1222,9 +1235,10 @@
 			var c = item.chat;
 			if (q && (c.title || '').toLowerCase().indexOf(q) < 0) return;
 			// комнаты без терминалов — по галочке в меню «Тема и фон» (открытую не прячем)
-			if (tmHideEmpty() && c.type == 'room' && !c.terminals && !item.last && c.key != tmCurrent) return;
+			if (tmHideEmpty() && c.type == 'room' && !c.terminals && !item.last && c.key != tmCurrent && tmPins.indexOf(c.key) < 0) return;
 			var row = document.createElement('div');
 			row.className = 'tg-chat' + (c.key == tmCurrent ? ' tg-active' : '');
+			row.setAttribute('data-key', c.key);
 			var av = document.createElement('div');
 			av.className = 'tg-avatar';
 			tmAvatar(av, c);
@@ -1257,15 +1271,90 @@
 				badge.className = 'tg-badge';
 				badge.textContent = unread;
 				bottom.appendChild(badge);
+			} else if (tmPins.indexOf(c.key) >= 0) {
+				var pin = document.createElement('div');
+				pin.className = 'tg-pin';
+				pin.innerHTML = tmPinSvg;
+				bottom.appendChild(pin);
 			}
 			body.appendChild(bottom);
 			row.appendChild(body);
-			row.addEventListener('click', function () { tmOpen(c.key); });
+			row.addEventListener('click', function () { if (!tmListPressed) tmOpen(c.key); });
 			box.appendChild(row);
 		});
 		tmUpdateTitle();
 	}
 	document.getElementById('tm_search').addEventListener('input', tmRenderChats);
+
+	// Pinned chats: kept on the server for this user or terminal
+	function tmPin(key) {
+		var on = tmPins.indexOf(key) < 0;
+		tmPins = tmPins.filter(function (k) { return k != key; });
+		if (on) tmPins.unshift(key);
+		tmRenderChats();
+		tmPinning++;
+		var done = function (res) {
+			tmPinning--;
+			if (res && res.pins && !tmPinning) tmPins = res.pins;
+			tmRenderChats();
+		};
+		tmGroupPost({mode: 'pin', chat: key, on: on ? 1 : 0}, done, function () { done(); tmRefresh(); });
+	}
+	function tmPinText(key) { return tmPins.indexOf(key) < 0 ? tmText.pin : tmText.unpin; }
+	// Menu of a chat in the list. The list is drawn anew at any moment, so the handlers are on the box
+	var tmListMenu = document.getElementById('tm_list_menu'), tmListKey = '', tmListTimer = null, tmListPressed = false;
+	function tmListMenuShow(target, x, y) {
+		var row = target.closest ? target.closest('.tg-chat') : null;
+		if (!row || !tmCanPin) return false;
+		tmListKey = row.getAttribute('data-key');
+		document.getElementById('tm_list_pin').textContent = tmPinText(tmListKey);
+		tmListMenu.style.left = tmListMenu.style.top = '0px';
+		tmListMenu.classList.add('tg-show');
+		// the page may be zoomed: find out what a pixel of the style is
+		var zero = tmListMenu.getBoundingClientRect(), scale = zero.width / tmListMenu.offsetWidth || 1;
+		tmListMenu.style.left = (Math.max(4, Math.min(x, window.innerWidth - zero.width - 8)) - zero.left) / scale + 'px';
+		tmListMenu.style.top = (Math.max(4, Math.min(y, window.innerHeight - zero.height - 8)) - zero.top) / scale + 'px';
+		return true;
+	}
+	function tmListMenuHide() { tmListMenu.classList.remove('tg-show'); }
+	(function (box) {
+		box.addEventListener('contextmenu', function (e) {
+			if (tmListMenu.classList.contains('tg-show') && tmListPressed) { e.preventDefault(); return; }
+			if (tmListMenuShow(e.target, e.clientX, e.clientY)) e.preventDefault();
+		});
+		// iPhone has no contextmenu event. The list may be drawn anew while the finger is down:
+		// only the touched element itself, already out of the page, gets the rest of the touch
+		box.addEventListener('touchstart', function (e) {
+			clearTimeout(tmListTimer);
+			tmListPressed = false;
+			if (e.touches.length != 1) return;
+			var t = e.touches[0], target = e.target, x = t.clientX, y = t.clientY;
+			tmListTimer = setTimeout(function () {
+				var now = box.contains(target) ? target : document.elementFromPoint(x, y);
+				if (now && box.contains(now) && tmListMenuShow(now, x, y)) tmListPressed = true;
+			}, 500);
+			var move = function (e) {
+				var t = e.touches[0];
+				if (Math.abs(t.clientX - x) + Math.abs(t.clientY - y) > 12) clearTimeout(tmListTimer);
+			};
+			var end = function (e) {
+				clearTimeout(tmListTimer);
+				target.removeEventListener('touchmove', move);
+				target.removeEventListener('touchend', end);
+				target.removeEventListener('touchcancel', end);
+				if (!tmListPressed) return;
+				if (e.cancelable) e.preventDefault(); // no click: it would open the chat or close the menu
+				setTimeout(function () { tmListPressed = false; }, 50);
+			};
+			target.addEventListener('touchmove', move, {passive: true});
+			target.addEventListener('touchend', end);
+			target.addEventListener('touchcancel', end);
+		}, {passive: true});
+		box.addEventListener('scroll', tmListMenuHide, {passive: true});
+	})(document.getElementById('tm_chats'));
+	document.getElementById('tm_list_pin').addEventListener('click', function () { tmListMenuHide(); tmPin(tmListKey); });
+	document.addEventListener('click', function (e) { if (!tmListMenu.contains(e.target)) tmListMenuHide(); });
+	document.addEventListener('keydown', function (e) { if (e.key == 'Escape') tmListMenuHide(); });
 
 	// заголовок страницы (вкладки браузера): «(3) Сообщения» — сколько всего непрочитанных.
 	// A chat counts until its messages have been seen (tmMarkRead)
@@ -1398,7 +1487,12 @@
 		tmSendIcon();
 		document.getElementById('tm_edit_group').style.display = (chat.type == 'group' && tmWho()) ? '' : 'none';
 		// меню ⋮ — у чатов терминалов (общий чат MajorDoMo и его комнаты ведёт ядро)
-		document.getElementById('tm_chat_menu_btn').style.display = (!tmShoutChat(key) && chat.type != 'cameras' && chat.type != 'music' && tmWho()) ? '' : 'none';
+		var clears = !tmShoutChat(key) && chat.type != 'cameras' && chat.type != 'music' && tmWho();
+		document.getElementById('tm_chat_menu_btn').style.display = (clears || tmCanPin) ? '' : 'none';
+		['tm_clear_history', 'tm_clear_history_all'].forEach(function (id) {
+			if (document.getElementById(id)) document.getElementById(id).style.display = clears ? '' : 'none';
+		});
+		document.getElementById('tm_pin').style.display = tmCanPin ? '' : 'none';
 		document.getElementById('tm_chat_menu').classList.remove('tg-show');
 		document.getElementById('tm_status').textContent = '';
 		tmRender(!keep);
@@ -2120,7 +2214,9 @@
 			.then(function (res) {
 				if (!res || !res.messages) return;
 				if (res.theme !== undefined && res.theme != tmMdServer) { tmMdServer = res.theme; tmApplyLook(); tmPaintWalls(); }
-				var changed = JSON.stringify(tmMergeOlder(res.messages)) != JSON.stringify(tmConversation) || JSON.stringify(res.chats) != JSON.stringify(tmChats);
+				var changed = JSON.stringify(tmMergeOlder(res.messages)) != JSON.stringify(tmConversation) || JSON.stringify(res.chats) != JSON.stringify(tmChats)
+					|| (res.pins && !tmPinning && JSON.stringify(res.pins) != JSON.stringify(tmPins));
+				if (res.pins && !tmPinning) tmPins = res.pins;
 				tmConversation = tmMergeOlder(res.messages);
 				if (res.more) tmMore = Array.isArray(res.more) ? {} : res.more;
 				tmChats = res.chats;
@@ -2299,8 +2395,10 @@
 	var tmChatMenu = document.getElementById('tm_chat_menu');
 	document.getElementById('tm_chat_menu_btn').addEventListener('click', function (e) {
 		e.stopPropagation();
+		document.getElementById('tm_pin').textContent = tmPinText(tmCurrent);
 		tmChatMenu.classList.toggle('tg-show');
 	});
+	document.getElementById('tm_pin').addEventListener('click', function () { tmChatMenu.classList.remove('tg-show'); tmPin(tmCurrent); });
 	document.addEventListener('click', function (e) { if (!tmChatMenu.contains(e.target)) tmChatMenu.classList.remove('tg-show'); });
 	function tmClearHistory(all) {
 		var key = tmCurrent;

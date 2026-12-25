@@ -258,7 +258,7 @@ if ($lock != '') {
     foreach (array('CONVERSATION_JSON', 'CHATS_JSON') as $k) {
         $out[$k] = '[]';
     }
-    foreach (array('TITLES_JSON', 'STATUS_JSON', 'COLORS_JSON', 'EMOJIS_JSON', 'REACTIONS_JSON', 'MORE_JSON', 'AVATARS_JSON') as $k) {
+    foreach (array('TITLES_JSON', 'STATUS_JSON', 'COLORS_JSON', 'EMOJIS_JSON', 'REACTIONS_JSON', 'MORE_JSON', 'AVATARS_JSON', 'PINS_JSON') as $k) {
         $out[$k] = '{}';
     }
     $out['USER_NAME_JSON'] = '""';
@@ -638,6 +638,18 @@ if (gr('mode') == 'browser_code') {
     $json_out(array('code' => ($user_by_key && $_SERVER['REQUEST_METHOD'] == 'POST') ? messagesLoginCreate($user_id) : '', 'ttl' => MESSAGES_LOGIN_TTL));
 }
 
+// pin a chat to the top of the list or unpin it
+$pin_owner = ($me_name != '') ? 'terminal:' . $me_id : $me_user_key;
+if (gr('mode') == 'pin') {
+    $key = (string)gr('chat');
+    $ok = $can_write && $_SERVER['REQUEST_METHOD'] == 'POST' && $find_chat($key) && messagesPinSet($pin_owner, $key, gr('on', 'int'));
+    if ($ok) {
+        // other devices with the same key
+        messagesNotify($me_name != '' ? $me_name : $me_user_key, array());
+    }
+    $json_out(array('ok' => $ok ? 1 : 0, 'pins' => messagesPins($pin_owner)));
+}
+
 // аватарка чата: цвет и/или эмодзи — меняется то, что передано (пусто — по умолчанию)
 if (gr('mode') == 'set_color') {
     $key = (string)gr('chat');
@@ -728,6 +740,7 @@ if (gr('mode') == 'group_delete' && $can_write) {
     $ok = 0;
     if (!empty($group['ID']) && $is_member($group_members($group))) {
         SQLExec("DELETE FROM messages_groups WHERE ID=" . (int)$group['ID']);
+        messagesPinsRename('group:' . (int)$group['ID'], '');
         $ok = 1;
     }
     $json_out(array('ok' => $ok));
@@ -1666,7 +1679,7 @@ foreach ($shout_chats as $room_id => $chat_key) {
 $conversation = $add_reactions($conversation);
 
 if (gr('ajax') && gr('list')) {
-    $json_out(array('theme' => $md_theme, 'messages' => $conversation, 'more' => (object)$more, 'chats' => $chats, 'status' => $statuses, 'colors' => $colors, 'emojis' => $emojis));
+    $json_out(array('theme' => $md_theme, 'messages' => $conversation, 'more' => (object)$more, 'chats' => $chats, 'status' => $statuses, 'colors' => $colors, 'emojis' => $emojis, 'pins' => messagesPins($pin_owner)));
 }
 
 $out['ME_NAME'] = $me_name;
@@ -1708,6 +1721,8 @@ $out['COLORS_JSON'] = json_encode((object)$colors, $flags);
 $out['HAS_STICKERS'] = ($can_write && messagesStickersExist()) ? 1 : 0;
 $out['REACTIONS_JSON'] = json_encode(($can_write && messagesReactionsReady()) ? messagesReactionList() : array(), $flags);
 $out['EMOJIS_JSON'] = json_encode((object)$emojis, $flags);
+$out['PINS_JSON'] = json_encode(messagesPins($pin_owner), $flags);
+$out['CAN_PIN'] = ($can_write && messagesPinsReady()) ? 1 : 0;
 // пользователь этой страницы — для карточки общего чата и заголовка без терминала
 $user_name = $user_id ? $titles['user:' . $user_id] : '';
 $out['USER_NAME_JSON'] = json_encode($user_name, $flags);

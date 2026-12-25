@@ -440,6 +440,7 @@ function messagesTerminalRenamed($old, $new, $id)
             SQLUpdate('messages_groups', $group);
         }
     }
+    messagesPinsRename('term:' . $old, 'term:' . $new);
     SQLExec("DELETE FROM messages_colors WHERE CHAT_KEY='" . DBSafe('term:' . $new) . "'");
     SQLExec("UPDATE messages_colors SET CHAT_KEY='" . DBSafe('term:' . $new) . "' WHERE CHAT_KEY='" . DBSafe('term:' . $old) . "'");
     SQLExec("UPDATE messages_history SET TO_NAME='" . DBSafe($new) . "' WHERE TO_ID=" . (int)$id);
