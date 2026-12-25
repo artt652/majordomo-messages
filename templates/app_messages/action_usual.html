@@ -1055,18 +1055,25 @@
 		try { document.execCommand('copy'); } catch (e) {}
 		document.body.removeChild(area);
 	}
-	// Music chat: a red note on orange
-	var tmMusicIcon = 'center / cover no-repeat url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#ffae1a"/>' +
-		'<g fill="#e3260f"><path d="M18 14.500l17-3.500v6l-17 3.500z"/><path d="M18 15h3v18h-3zM32 12h3v18h-3z"/><ellipse cx="16.500" cy="33" rx="4.700" ry="3.800"/><ellipse cx="30.500" cy="30" rx="4.700" ry="3.800"/></g></svg>') + '")';
+	// Default icons of the music and camera chats; a chosen color replaces only the background
+	var tmDrawnIcons = {
+		music: {color: '#ffae1a', svg: '<g fill="#e3260f"><path d="M18 14.500l17-3.500v6l-17 3.500z"/><path d="M18 15h3v18h-3zM32 12h3v18h-3z"/><ellipse cx="16.500" cy="33" rx="4.700" ry="3.800"/><ellipse cx="30.500" cy="30" rx="4.700" ry="3.800"/></g>'},
+		cameras: {color: '#0b0b0b', svg: '<rect x="8" y="15" width="22" height="18" rx="4" fill="#fff"/><path d="M32 21.500l8-5v15l-8-5z" fill="#fff"/><circle cx="19" cy="24" r="5" fill="#e0101f"/>'}
+	};
+	function tmDrawnIcon(chat) {
+		var icon = tmDrawnIcons[chat.type];
+		return (tmColorsMap[chat.key] || icon.color) + ' center / cover no-repeat url("data:image/svg+xml,' +
+			encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' + icon.svg + '</svg>') + '")';
+	}
 	function tmAvatar(el, chat) {
-		var icons = {everyone: '🌐', all: '📢', room: '🏠', group: '👥', house: '💬', shoutroom: '🗨️', system: '⚙️', cameras: '📹'};
+		var icons = {everyone: '🌐', all: '📢', room: '🏠', group: '👥', house: '💬', shoutroom: '🗨️', system: '⚙️'};
 		var emoji = tmEmojiMap[chat.key] || '';
 		var photo = !emoji && tmUserAvatars[chat.key];
 		el.textContent = photo ? '' : (emoji || icons[chat.type] || (chat.title || '?').trim().charAt(0).toUpperCase());
 		el.classList.toggle('tg-emoji', !!emoji);
-		if (chat.type == 'music' && !emoji) {
+		if (tmDrawnIcons[chat.type] && !emoji) {
 			el.textContent = '';
-			el.style.background = tmMusicIcon;
+			el.style.background = tmDrawnIcon(chat);
 		} else el.style.background = photo ? 'center / cover no-repeat url("' + photo + '")' : tmColor(chat.key);
 		// личный чат: зелёная точка, если терминал в сети
 		var name = (chat.type == 'term') ? chat.key.substr(5) : '';
@@ -2624,8 +2631,8 @@
 	}
 	// эмодзи-аватарка (терминалы, свои группы, чаты MajorDoMo) и цвет — общие для всех устройств
 	var tmEmojiList = ['🏠', '🍳', '🛋️', '🛏️', '🚪', '🛁', '🧸', '💻', '📺', '📱', '🖥️', '🔊', '🎵', '📻', '🎧', '🤖', '💡', '🌡️',
-		'🌿', '🌞', '🌙', '⭐', '❤️', '🔔', '📢', '🎮', '📷', '🚗', '🏡', '👪', '👶', '👵', '🐱', '🐶', '☕', '🍽️', '🧺', '🔧', '🛡️', '🎉'];
-	function tmEmojiAllowed(key) { return /^(term:.+|user:\d+|room:\d+|group:\d+|house|shout:\d+)$/.test(key); }
+		'📹', '👁️', '🎬', '🎸', '🌿', '🌞', '🌙', '⭐', '❤️', '🔔', '📢', '🎮', '📷', '🚗', '🏡', '👪', '👶', '👵', '🐱', '🐶', '☕', '🍽️', '🧺', '🔧', '🛡️', '🎉'];
+	function tmEmojiAllowed(key) { return /^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|shout:\d+)$/.test(key); }
 	function tmInfoPalette(key) {
 		if (tmEmojiAllowed(key)) {
 			var esec = tmInfoSection(tmText.emoji);
@@ -4276,7 +4283,6 @@
 		if (!chat && key == 'term:' + tmMe()) chat = {key: key, type: 'term', title: tmTitle(tmMe()), members: [tmMe()]};
 		if (!chat && tmMeUser && key == tmMeUser) chat = {key: key, type: 'user', title: tmTitle(key), members: [key]};
 		if (!chat) return;
-		if (chat.type == 'music') return;
 		tmInfoKey = key;
 		tmAvatar(document.getElementById('tm_info_avatar'), chat);
 		document.getElementById('tm_info_title').textContent = chat.title;
@@ -4359,6 +4365,9 @@
 				sec.appendChild(tmEl('div', 'tg-note', tmText.created + ': ' + [chat.created_by, chat.created].filter(Boolean).join(', ')));
 			}
 			sec.appendChild(tmEl('div', 'tg-note', tmUserName ? tmText.loggedAs.replace('%s', tmUserName) : tmText.notLogged));
+			tmInfoPalette(key);
+		} else if (chat.type == 'cameras' || chat.type == 'music') {
+			status.textContent = chat.type == 'music' ? tmText.musSub : tmText.camerasSub + ': ' + (chat.cameras || []).length;
 			tmInfoPalette(key);
 		} else {
 			status.textContent = tmText.members + ': ' + chat.members.length;

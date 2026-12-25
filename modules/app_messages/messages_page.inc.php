@@ -609,7 +609,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
