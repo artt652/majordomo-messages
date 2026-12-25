@@ -1001,7 +1001,11 @@ if (gr('mode') == 'chart_send') {
 
 // Yandex devices: the list with states, a command to a device, a command to a station
 if (gr('mode') == 'yandex') {
-    $json_out($yandex_on ? array('devices' => messagesYandexDevices()) + messagesYandexState() : array('error' => 'no_access'));
+    $json_out($yandex_on ? array('devices' => messagesYandexDevices(), 'types' => messagesYandexTypes(), 'view' => messagesYandexView($pin_owner)) + messagesYandexState() : array('error' => 'no_access'));
+}
+if (gr('mode') == 'yandex_view') {
+    $ok = $yandex_on && $_SERVER['REQUEST_METHOD'] == 'POST' && messagesYandexViewSave($pin_owner, isset($_POST['data']) ? $_POST['data'] : '');
+    $json_out(array('ok' => $ok ? 1 : 0));
 }
 if (gr('mode') == 'yandex_history') {
     $json_out($yandex_on ? messagesYandexHistory(gr('id', 'int'), gr('hours', 'int')) : array('error' => 'no_access'));

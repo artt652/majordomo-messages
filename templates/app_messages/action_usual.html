@@ -344,6 +344,9 @@
 	#tm_viewer.tg-chart-view iframe { width: 100%; height: 100%; border: 0; background: #fff; }
 	#tm_viewer.tg-chart-view .tg-viewer-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	/* "RSS": news as cards */
+	/* the place of the scrollbar is always kept: nothing moves when it appears */
+	.tg-list { scrollbar-gutter: stable; }
+	@supports not (scrollbar-gutter: stable) { .tg-list { overflow-y: scroll; } }
 	.tg-rss { width: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
 	.tg-rss-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 	.tg-rss-tabs button { border: 0; border-radius: 14px; padding: 5px 12px; font-size: 13px; background: var(--tg-panel); color: var(--tg-text); box-shadow: var(--tg-shadow); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -399,6 +402,16 @@
 	.tg-ya-chart svg { display: block; width: 100%; height: 100%; }
 	.tg-ya-chart text { font-size: 11px; fill: var(--tg-muted); }
 	.tg-ya-tip { position: absolute; top: 0; padding: 4px 8px; border-radius: 8px; background: var(--tg-text); color: var(--tg-panel); font-size: 12px; white-space: nowrap; pointer-events: none; }
+	.tg-ya-order { display: flex; align-items: center; gap: 10px; background: var(--tg-panel); border-radius: 10px; padding: 4px 4px 4px 12px; margin-top: 6px; box-shadow: var(--tg-shadow); }
+	.tg-ya-order .tg-ya-icon { font-size: 18px; }
+	.tg-ya-order.tg-drag { outline: 2px solid var(--tg-accent); position: relative; z-index: 1; }
+	.tg-ya-order button { border: 0; background: none; color: var(--tg-muted); padding: 9px 12px; cursor: grab; touch-action: none; line-height: 0; flex: none; }
+	.tg-ya-group { display: flex; align-items: center; gap: 4px; }
+	.tg-ya-group .tg-ya-room { margin: 0 auto 0 0; }
+	.tg-ya-group button { border: 0; border-radius: 50%; width: 34px; height: 34px; padding: 0; background: var(--tg-panel); color: var(--tg-accent); box-shadow: var(--tg-shadow); cursor: pointer; line-height: 0; flex: none; }
+	.tg-ya-group button:disabled { opacity: .4; cursor: default; }
+	.tg-ya-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; }
+	.tg-ya-bar span { flex: 1; min-width: 0; }
 	.tg-ya-export { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 16px; }
 	.tg-ya-export:empty { display: none; }
 	.tg-ya-history { border: 0; background: none; padding: 6px; margin: 0 -4px 0 0; color: var(--tg-accent); cursor: pointer; flex: none; line-height: 0; }
@@ -910,6 +923,8 @@
 		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', react: '<#LANG_MESSAGES_REACT#>', sticker: '<#LANG_MESSAGES_STICKER#>', recent: '<#LANG_MESSAGES_EMOJI_RECENT#>', reactMore: '<#LANG_MESSAGES_REACT_MORE#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
 		yaAll: '<#LANG_MESSAGES_RSS_ALL#>', yaNoRoom: '<#LANG_MESSAGES_YANDEX_NO_ROOM#>', yaSub: '<#LANG_MESSAGES_YANDEX_SUB#>', yaOn: '<#LANG_MESSAGES_YANDEX_ON#>', yaOff: '<#LANG_MESSAGES_YANDEX_OFF#>',
 		yaChart: '<#LANG_MESSAGES_YANDEX_CHART#>', yaDay: '<#LANG_MESSAGES_YANDEX_DAY#>', yaWeek: '<#LANG_MESSAGES_YANDEX_WEEK#>', yaMonth: '<#LANG_MESSAGES_YANDEX_MONTH#>', yaMin: '<#LANG_MESSAGES_YANDEX_MIN#>', yaMax: '<#LANG_MESSAGES_YANDEX_MAX#>', yaTimes: '<#LANG_MESSAGES_YANDEX_TIMES#>', yaHour: '<#LANG_MESSAGES_YANDEX_HOUR#>', yaMinute: '<#LANG_MESSAGES_YANDEX_MINUTE#>', yaPicture: '<#LANG_MESSAGES_YANDEX_PICTURE#>', yaTable: '<#LANG_MESSAGES_YANDEX_TABLE#>',
+		yaView: '<#LANG_MESSAGES_YANDEX_VIEW#>', yaGroup: '<#LANG_MESSAGES_YANDEX_GROUP#>', yaByRoom: '<#LANG_MESSAGES_YANDEX_GROUP_ROOM#>', yaByType: '<#LANG_MESSAGES_YANDEX_GROUP_TYPE#>', yaByNone: '<#LANG_MESSAGES_YANDEX_GROUP_NONE#>', yaSort: '<#LANG_MESSAGES_YANDEX_SORT#>', yaSortName: '<#LANG_MESSAGES_YANDEX_SORT_NAME#>', yaSortOn: '<#LANG_MESSAGES_YANDEX_SORT_ON#>', yaSortOwn: '<#LANG_MESSAGES_YANDEX_SORT_OWN#>',
+		yaOrder: '<#LANG_MESSAGES_YANDEX_ORDER#>', yaOrderHelp: '<#LANG_MESSAGES_YANDEX_ORDER_HELP#>', yaOrderDone: '<#LANG_MESSAGES_YANDEX_ORDER_DONE#>', yaOrderReset: '<#LANG_MESSAGES_YANDEX_ORDER_RESET#>', yaOrderFailed: '<#LANG_MESSAGES_YANDEX_ORDER_FAILED#>', yaUp: '<#LANG_MESSAGES_YANDEX_UP#>', yaDown: '<#LANG_MESSAGES_YANDEX_DOWN#>',
 		yaNoHistory: '<#LANG_MESSAGES_YANDEX_NO_HISTORY#>', yaEmpty: '<#LANG_MESSAGES_YANDEX_EMPTY#>',
 		yaMore: '<#LANG_MESSAGES_YANDEX_MORE#>', yaText: '<#LANG_MESSAGES_YANDEX_TEXT#>', yaSay: '<#LANG_MESSAGES_YANDEX_SAY#>', yaDo: '<#LANG_MESSAGES_YANDEX_DO#>',
 		yaOffline: '<#LANG_MESSAGES_YANDEX_OFFLINE#>', yaNoAuth: '<#LANG_MESSAGES_YANDEX_NO_AUTH#>', yaNoCycle: '<#LANG_MESSAGES_YANDEX_NO_CYCLE#>', yaFailed: '<#LANG_MESSAGES_YANDEX_FAILED#>', yaStation: '<#LANG_MESSAGES_YANDEX_STATION#>',
@@ -4223,13 +4238,17 @@
 		}, 4000);
 	}
 	// "Yandex devices": the list is asked every 4 seconds while the chat is on the screen
-	var tmYa = {devices: null, room: '', open: {}, wait: {}, text: {}, say: {}, live: 1, auth: 1, seq: 0, sig: ''};
+	var tmYa = {devices: null, room: '', open: {}, wait: {}, text: {}, say: {}, live: 1, auth: 1, seq: 0, sig: '',
+		types: [], view: null, reload: false, rank: null, setup: false, edit: false};
 	function tmRenderYa() {
 		var list = document.getElementById('tm_list');
 		if (list.querySelector('.tg-ya')) return;
 		list.innerHTML = '';
 		list.appendChild(tmEl('div', 'tg-rss tg-ya'));
 		tmYa.sig = '';
+		tmYa.edit = false;
+		tmYa.rank = null;
+		tmYa.reload = true;
 		if (tmYa.devices) tmYaDraw();
 		tmYaLoad();
 	}
@@ -4240,6 +4259,13 @@
 			tmYa.devices = res.devices;
 			tmYa.live = res.live;
 			tmYa.auth = res.auth;
+			tmYa.types = res.types || [];
+			// later only this page changes the view
+			if (tmYa.reload && res.view) {
+				if (JSON.stringify(res.view) != JSON.stringify(tmYa.view)) tmYa.rank = null;
+				tmYa.view = res.view;
+				tmYa.reload = false;
+			}
 			tmYaDraw();
 		}).catch(function () {});
 	}
@@ -4278,19 +4304,213 @@
 		});
 	}
 	function tmYaRoom(d) { return d.house + '|' + d.room; }
-	// only the changed cards are drawn anew, a card with a field in use - never
-	function tmYaDraw() {
-		var box = document.querySelector('#tm_list .tg-ya');
-		if (!box || !tmYa.devices) return;
-		var houses = {}, rooms = [], seen = {};
+	// The own order first, what is not in it - after it, as it was
+	function tmYaRank(list, order, key) {
+		var at = {};
+		order.forEach(function (k, n) { at[k] = n; });
+		return list.map(function (x, n) { return {x: x, n: n, at: key(x) in at ? at[key(x)] : order.length}; })
+			.sort(function (a, b) { return a.at - b.at || a.n - b.n; }).map(function (o) { return o.x; });
+	}
+	function tmYaRooms() {
+		var houses = {}, seen = {}, rooms = [];
 		tmYa.devices.forEach(function (d) {
 			houses[d.house] = 1;
 			if (!seen[tmYaRoom(d)]) { seen[tmYaRoom(d)] = 1; rooms.push({key: tmYaRoom(d), house: d.house, room: d.room}); }
 		});
 		rooms.forEach(function (r) { r.title = (r.room || tmText.yaNoRoom) + (Object.keys(houses).length > 1 && r.house ? ' · ' + r.house : ''); });
-		if (!seen[tmYa.room]) tmYa.room = '';
-		var show = tmYa.devices.filter(function (d) { return !tmYa.room || tmYaRoom(d) == tmYa.room; });
-		var sig = JSON.stringify([rooms, tmYa.room, tmYa.live, tmYa.auth, show.map(function (d) { return d.id; })]);
+		return tmYaRank(rooms, tmYa.view.groups.room, function (r) { return r.key; });
+	}
+	// Tabs: rooms or types; without groups rooms are only a filter
+	function tmYaGroups() {
+		if (tmYa.view.group != 'type') return tmYaRooms();
+		var used = {};
+		tmYa.devices.forEach(function (d) { used[d.type] = 1; });
+		return tmYaRank(tmYa.types.filter(function (r) { return used[r.key]; }), tmYa.view.groups.type, function (r) { return r.key; });
+	}
+	function tmYaKey(d) { return tmYa.view.group == 'type' ? d.type : tmYaRoom(d); }
+	// The order is counted when the chat is opened, a tab or the view is changed: cards do not jump when something is switched on
+	function tmYaSorted() {
+		if (!tmYa.rank) {
+			var list = tmYa.devices.slice().sort(function (a, b) { return a.title.localeCompare(b.title, undefined, {numeric: true}) || a.id - b.id; });
+			var on = function (d) { return d.online && (d.on ? d.on.value == 1 : (d.station && d.station.playing == 1)) ? 0 : 1; };
+			if (tmYa.view.sort == 'on') list = list.map(function (d, n) { return {d: d, n: n}; }).sort(function (a, b) { return on(a.d) - on(b.d) || a.n - b.n; }).map(function (o) { return o.d; });
+			if (tmYa.view.sort == 'own') list = tmYaRank(list, tmYa.view.devices, function (d) { return d.id; });
+			tmYa.rank = list.map(function (d) { return d.id; });
+		}
+		return tmYaRank(tmYa.devices, tmYa.rank, function (d) { return d.id; });
+	}
+	function tmYaViewSave() {
+		tmYa.rank = null;
+		tmYa.reload = false;
+		var fail = function () { document.getElementById('tm_status').textContent = tmText.yaOrderFailed; };
+		tmGroupPost({mode: 'yandex_view', data: JSON.stringify(tmYa.view)}, function (res) { if (!res.ok) fail(); }, fail);
+	}
+	function tmYaSetup(box) {
+		var card = tmEl('div', 'tg-ya-card');
+		[['group', tmText.yaGroup, [['room', tmText.yaByRoom], ['type', tmText.yaByType], ['none', tmText.yaByNone]]],
+			['sort', tmText.yaSort, [['name', tmText.yaSortName], ['on', tmText.yaSortOn], ['own', tmText.yaSortOwn]]]].forEach(function (f) {
+			var row = tmEl('label', 'tg-ya-row'), select = document.createElement('select');
+			row.style.fontWeight = 'normal';
+			row.appendChild(tmEl('span', '', f[1]));
+			f[2].forEach(function (o) { var option = tmEl('option', '', o[1]); option.value = o[0]; select.appendChild(option); });
+			select.value = tmYa.view[f[0]];
+			select.addEventListener('change', function () {
+				tmYa.view[f[0]] = select.value;
+				if (f[0] == 'group') tmYa.room = '';
+				tmYaViewSave();
+				tmYaDraw();
+			});
+			row.appendChild(select);
+			card.appendChild(row);
+		});
+		var foot = tmEl('div', 'tg-ya-row');
+		foot.appendChild(tmYaButton(tmText.yaOrder, function () {
+			// starts from what is on the screen
+			tmYa.view.devices = tmYaSorted().map(function (d) { return d.id; });
+			tmYa.view.sort = 'own';
+			tmYa.rank = null;
+			tmYa.edit = true;
+			tmYa.sig = '';
+			tmYaDraw();
+			document.getElementById('tm_list').scrollTop = 0;
+		}));
+		if (tmYa.view.devices.length || tmYa.view.groups.room.length || tmYa.view.groups.type.length) foot.appendChild(tmYaButton(tmText.yaOrderReset, function () {
+			tmYa.view.devices = [];
+			tmYa.view.groups = {room: [], type: []};
+			if (tmYa.view.sort == 'own') tmYa.view.sort = 'name';
+			tmYaViewSave();
+			tmYaDraw();
+		}));
+		card.appendChild(foot);
+		box.appendChild(card);
+	}
+	// Own order: devices are dragged by the handle inside their group (or moved with the arrow keys), groups have buttons
+	function tmYaEdit(box) {
+		var list = document.getElementById('tm_list'), blocks = tmEl('div', 'tg-ya-blocks'), groups = tmYa.view.group == 'none' ? [{key: '', title: ''}] : tmYaGroups(), sorted = tmYaSorted();
+		blocks.style.cssText = 'display:flex;flex-direction:column;gap:14px';
+		var save = function () {
+			var keys = [];
+			Array.prototype.forEach.call(blocks.children, function (b) { keys.push(b.tmKey); });
+			if (tmYa.view.group != 'none') tmYa.view.groups[tmYa.view.group] = keys;
+			tmYa.view.devices = Array.prototype.map.call(blocks.querySelectorAll('.tg-ya-order'), function (row) { return row.tmId; });
+			tmYaViewSave();
+		};
+		var arrows = function () {
+			Array.prototype.forEach.call(blocks.children, function (b) {
+				var buttons = b.querySelectorAll('.tg-ya-group button');
+				if (buttons.length) { buttons[0].disabled = !b.previousSibling; buttons[1].disabled = !b.nextSibling; }
+			});
+		};
+		var bar = tmEl('div', 'tg-ya-note tg-ya-bar');
+		bar.appendChild(tmEl('span', '', tmText.yaOrderHelp));
+		bar.appendChild(tmYaButton(tmText.yaOrderDone, function () { tmYa.edit = false; tmYa.sig = ''; save(); tmYaDraw(); }));
+		box.appendChild(bar);
+		groups.forEach(function (g) {
+			var block = tmEl('div'), rows = tmEl('div');
+			block.tmKey = g.key;
+			if (g.title) {
+				var head = tmEl('div', 'tg-ya-group');
+				head.appendChild(tmEl('div', 'tg-ya-room', g.title));
+				[[tmText.yaUp, 'M12 19V5M5 12l7-7 7 7', -1], [tmText.yaDown, 'M12 5v14M5 12l7 7 7-7', 1]].forEach(function (a) {
+					var b = tmEl('button');
+					b.type = 'button';
+					b.title = a[0];
+					b.setAttribute('aria-label', a[0] + ': ' + g.title);
+					b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="' + a[1] + '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+					b.addEventListener('click', function () {
+						var y = b.getBoundingClientRect().top;
+						if (a[2] < 0 && block.previousSibling) blocks.insertBefore(block.previousSibling, block.nextSibling);
+						if (a[2] > 0 && block.nextSibling) blocks.insertBefore(block.nextSibling, block);
+						list.scrollTop += b.getBoundingClientRect().top - y; // the button stays under the finger
+						arrows();
+						save();
+					});
+					head.appendChild(b);
+				});
+				block.appendChild(head);
+			}
+			sorted.forEach(function (d) {
+				if (tmYa.view.group != 'none' && tmYaKey(d) != g.key) return;
+				var row = tmEl('div', 'tg-ya-order'), name = tmEl('div', 'tg-ya-name'), handle = tmEl('button');
+				row.tmId = d.id;
+				row.appendChild(tmEl('div', 'tg-ya-icon', d.icon));
+				name.appendChild(tmEl('div', '', d.title));
+				if (tmYa.view.group != 'room' && d.room) name.appendChild(tmEl('span', '', d.room));
+				row.appendChild(name);
+				handle.type = 'button';
+				handle.title = tmText.yaOrder;
+				handle.setAttribute('aria-label', tmText.yaOrder + ': ' + d.title);
+				handle.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+				tmYaDrag(handle, row, list, save);
+				row.appendChild(handle);
+				rows.appendChild(row);
+			});
+			block.appendChild(rows);
+			blocks.appendChild(block);
+		});
+		arrows();
+		box.appendChild(blocks);
+	}
+	// The neighbours are moved, not the row itself: it keeps the pointer
+	function tmYaDrag(handle, row, list, done) {
+		var timer = 0, at = 0, moved = false;
+		var place = function () {
+			for (var n = 0; n < 500; n++) {
+				var prev = row.previousSibling, next = row.nextSibling, p = prev && prev.getBoundingClientRect(), q = next && next.getBoundingClientRect();
+				if (p && at < p.top + p.height / 2) row.parentNode.insertBefore(prev, next);
+				else if (q && at > q.top + q.height / 2) row.parentNode.insertBefore(next, row);
+				else return;
+				moved = true;
+			}
+		};
+		var stop = function () {
+			if (!timer) return;
+			clearInterval(timer);
+			timer = 0;
+			row.classList.remove('tg-drag');
+			if (moved) done();
+		};
+		handle.addEventListener('pointerdown', function (e) {
+			if (e.button) return;
+			e.preventDefault();
+			handle.focus({preventScroll: true});
+			handle.setPointerCapture(e.pointerId);
+			at = e.clientY;
+			moved = false;
+			row.classList.add('tg-drag');
+			clearInterval(timer);
+			timer = setInterval(function () {
+				var r = list.getBoundingClientRect(), by = at < r.top + 70 ? -9 : (at > r.bottom - 50 ? 9 : 0), was = list.scrollTop;
+				if (by) list.scrollTop += by;
+				if (list.scrollTop != was) place();
+			}, 20);
+		});
+		handle.addEventListener('pointermove', function (e) { if (timer) { at = e.clientY; place(); } });
+		handle.addEventListener('pointerup', stop);
+		handle.addEventListener('pointercancel', stop);
+		handle.addEventListener('keydown', function (e) {
+			if (e.key == 'ArrowUp' && row.previousSibling) row.parentNode.insertBefore(row.previousSibling, row.nextSibling);
+			else if (e.key == 'ArrowDown' && row.nextSibling) row.parentNode.insertBefore(row.nextSibling, row);
+			else return;
+			e.preventDefault();
+			done();
+		});
+	}
+	// only the changed cards are drawn anew, a card with a field in use - never
+	function tmYaDraw() {
+		var box = document.querySelector('#tm_list .tg-ya');
+		if (!box || !tmYa.devices || !tmYa.view) return;
+		if (tmYa.edit) {
+			if (tmYa.sig == 'edit') return;
+			tmYa.sig = 'edit';
+			box.innerHTML = '';
+			tmYaEdit(box);
+			return;
+		}
+		var groups = tmYaGroups();
+		if (!groups.some(function (r) { return r.key == tmYa.room; })) tmYa.room = '';
+		var show = tmYaSorted().filter(function (d) { return !tmYa.room || tmYaKey(d) == tmYa.room; });
+		var sig = JSON.stringify([groups, tmYa.room, tmYa.live, tmYa.auth, tmYa.setup, tmYa.view, show.map(function (d) { return d.id; })]);
 		if (sig == tmYa.sig) {
 			show.forEach(function (d) {
 				var old = box.querySelector('[data-ya="' + d.id + '"]'), use = document.activeElement;
@@ -4304,20 +4524,25 @@
 		box.innerHTML = '';
 		if (!tmYa.auth) box.appendChild(tmEl('div', 'tg-ya-note', tmText.yaNoAuth));
 		else if (!tmYa.live) box.appendChild(tmEl('div', 'tg-ya-note', tmText.yaNoCycle));
-		if (rooms.length > 1) {
-			var tabs = tmEl('div', 'tg-rss-tabs');
-			[{key: '', title: tmText.yaAll}].concat(rooms).forEach(function (r) {
-				var b = tmEl('button', r.key == tmYa.room ? 'tg-sel' : '', r.title);
-				b.type = 'button';
-				b.addEventListener('click', function () { tmYa.room = r.key; tmYaDraw(); document.getElementById('tm_list').scrollTop = 0; });
-				tabs.appendChild(b);
-			});
-			box.appendChild(tabs);
-		}
-		rooms.forEach(function (r) {
-			var mine = show.filter(function (d) { return tmYaRoom(d) == r.key; });
+		var tabs = tmEl('div', 'tg-rss-tabs');
+		(groups.length > 1 ? [{key: '', title: tmText.yaAll}].concat(groups) : []).forEach(function (r) {
+			var b = tmEl('button', r.key == tmYa.room ? 'tg-sel' : '', r.title);
+			b.type = 'button';
+			b.addEventListener('click', function () { tmYa.room = r.key; tmYa.rank = null; tmYaDraw(); document.getElementById('tm_list').scrollTop = 0; });
+			tabs.appendChild(b);
+		});
+		var setup = tmEl('button', '', '⇅ ' + tmText.yaView);
+		setup.type = 'button';
+		setup.style.color = 'var(--tg-accent)';
+		setup.setAttribute('aria-expanded', tmYa.setup ? 'true' : 'false');
+		setup.addEventListener('click', function () { tmYa.setup = !tmYa.setup; tmYaDraw(); });
+		tabs.appendChild(setup);
+		box.appendChild(tabs);
+		if (tmYa.setup) tmYaSetup(box);
+		(tmYa.view.group == 'none' ? [{key: '', title: ''}] : groups).forEach(function (r) {
+			var mine = tmYa.view.group == 'none' ? show : show.filter(function (d) { return tmYaKey(d) == r.key; });
 			if (!mine.length) return;
-			if (!tmYa.room && rooms.length > 1) box.appendChild(tmEl('div', 'tg-ya-room', r.title));
+			if (!tmYa.room && groups.length > 1 && r.title) box.appendChild(tmEl('div', 'tg-ya-room', r.title));
 			var grid = tmEl('div', 'tg-ya-grid');
 			mine.forEach(function (d) { grid.appendChild(tmYaCard(d)); });
 			box.appendChild(grid);

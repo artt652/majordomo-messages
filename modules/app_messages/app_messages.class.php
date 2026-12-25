@@ -749,6 +749,7 @@ class app_messages extends module
         SQLDropTable('messages_pins');
         SQLDropTable('messages_sent');
         SQLDropTable('messages_yandex_history');
+        SQLDropTable('messages_yandex_view');
         SQLDropTable('messages_colors');
         SQLDropTable('messages_tokens');
         SQLDropTable('messages_reactions');
@@ -830,6 +831,10 @@ class app_messages extends module
  messages_yandex_history: VALUE float NOT NULL DEFAULT '0'
  messages_yandex_history: ADDED int(10) NOT NULL DEFAULT '0'
  messages_yandex_history: INDEX (CAP_ID, ADDED)
+ messages_yandex_view: ID int(10) unsigned NOT NULL auto_increment
+ messages_yandex_view: OWNER varchar(50) NOT NULL DEFAULT ''
+ messages_yandex_view: DATA text
+ messages_yandex_view: INDEX (OWNER)
 
  messages_push: ID int(10) unsigned NOT NULL auto_increment
  messages_push: TOKEN text
