@@ -29,6 +29,7 @@
 	<li><a href="#tab_terminals" data-tab="tab_terminals"><#LANG_MESSAGES_TERMINALS_TAB#></a></li>
 	<li><a href="#tab_cameras" data-tab="tab_cameras"><#LANG_MESSAGES_CAMERAS#></a></li>
 	<li><a href="#tab_music" data-tab="tab_music"><#LANG_MESSAGES_MUSIC#></a></li>
+	<li><a href="#tab_charts" data-tab="tab_charts"><#LANG_MESSAGES_CHARTS#></a></li>
 	<li><a href="#tab_telegram" data-tab="tab_telegram">Telegram</a></li>
 	<li><a href="#tab_push" data-tab="tab_push">Android</a></li>
 </ul>
@@ -192,6 +193,32 @@
 <input type="hidden" name="tab" value="music">
 </form>
 [#endif MUSIC_ENABLED#]
+</div>
+<div class="tab-pane" id="tab_charts">
+[#if SAVED="charts"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
+<p class="help-block">[#if CHARTS_ENABLED="1"#]<#LANG_MESSAGES_CHARTS_MODULE#> <a href="?(panel:{action=charts})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else CHARTS_ENABLED#]<#LANG_MESSAGES_CHARTS_NO_MODULE#> <a href="https://github.com/artt652/majordomo-charts" target="_blank">artt652/majordomo-charts</a>[#endif CHARTS_ENABLED#]</p>
+[#if CHARTS_ENABLED="1"#]
+[#if CHARTS_DRAW!="1"#]<div class="alert alert-warning"><#LANG_MESSAGES_CHARTS_NO_DRAW#> <a href="https://github.com/artt652/majordomo-charts" target="_blank">artt652/majordomo-charts</a></div>[#endif CHARTS_DRAW#]
+<form action="?" method="post" class="form-horizontal">
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_CHARTS_ACCESS#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="charts_access" class="form-control">
+			<option value=""><#LANG_MESSAGES_MUSIC_ACCESS_ALL#></option>
+			<option value="users"[#if CHARTS_ACCESS="users"#] selected[#endif CHARTS_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_USERS#></option>
+			<option value="admins"[#if CHARTS_ACCESS="admins"#] selected[#endif CHARTS_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_ADMINS#></option>
+			<option value="off"[#if CHARTS_ACCESS="off"#] selected[#endif CHARTS_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
+		</select>
+		<p class="help-block"><#LANG_MESSAGES_CHARTS_ACCESS_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button></div>
+</div>
+<input type="hidden" name="charts_save" value="1">
+<input type="hidden" name="tab" value="charts">
+</form>
+[#endif CHARTS_ENABLED#]
 </div>
 <div class="tab-pane" id="tab_push">
 [#if PUSH_SAVED="1"#]<div class="alert alert-success"><#LANG_MESSAGES_PUSH_SAVED#></div>[#endif PUSH_SAVED#]
