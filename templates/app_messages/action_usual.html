@@ -1122,8 +1122,11 @@
 	}
 	// PHP gives an empty array for a message without music
 	function tmHasMusic(m) { return !!(m.music && m.music.type); }
+	function tmMessageText(m) {
+		return m.sticker ? (m.text + ' ' + tmText.sticker).trim() : m.text || (tmHasMusic(m) ? '🎵 ' + tmMusName(m.music) : '') || (m.image ? '📷 ' + tmText.photo : (m.video ? '🎬 ' + tmText.video : (m.sound ? '🎤 ' + tmText.voice : (m.file ? '📄 ' + (m.file_name || tmText.file) : ((m.gone || []).length ? tmGoneText(m, m.gone[0]) : '')))));
+	}
 	function tmPreview(m, chat) {
-		var text = m.sticker ? (m.text + ' ' + tmText.sticker).trim() : m.text || (tmHasMusic(m) ? '🎵 ' + tmMusName(m.music) : '') || (m.image ? '📷 ' + tmText.photo : (m.video ? '🎬 ' + tmText.video : (m.sound ? '🎤 ' + tmText.voice : (m.file ? '📄 ' + (m.file_name || tmText.file) : ((m.gone || []).length ? tmGoneText(m, m.gone[0]) : '')))));
+		var text = tmMessageText(m);
 		if (!m.incoming) return tmText.you + ': ' + text;
 		if (chat.type != 'term') return m.other_title + ': ' + text;
 		return text;
@@ -1274,6 +1277,76 @@
 		tmChats.forEach(function (c) { n += tmUnread(c.key); });
 		var title = (n ? '(' + (n > 99 ? '99+' : n) + ') ' : '') + tmBaseTitle;
 		if (document.title != title) document.title = title;
+		tmAppUnread();
+	}
+	// The Android app (majordomo-messenger) shows the unread chats in its notifications.
+	// The app may be older and know nothing about them, then it takes the number from the title
+	var tmAppLast = null;
+	function tmAppHas() { return !!(window.MajordomoApp && window.MajordomoApp.unread); }
+	// the chat on the screen is about to be marked as read: no notification
+	function tmAppSeen(key) {
+		return key == tmCurrent && tmActive() && document.visibilityState != 'hidden' && (!tmNarrow() || tmApp.classList.contains('tg-open'));
+	}
+	function tmAppUnread() {
+		if (!tmAppHas()) return;
+		var chats = [];
+		tmChats.forEach(function (c) {
+			var n = tmUnread(c.key);
+			if (!n || tmAppSeen(c.key)) return;
+			var read = parseInt(tmStore('read_' + tmWho() + '_' + c.key) || '0', 10), shout = tmShoutChat(c.key), avatar = document.createElement('div');
+			tmAvatar(avatar, c);
+			chats.push({
+				key: c.key, title: c.title, count: n, group: c.type != 'term' && c.type != 'user', reply: !c.readonly,
+				icon: avatar.textContent, color: tmColor(c.key),
+				messages: tmConversation.filter(function (m) { return m.chat == c.key && m.incoming && (shout ? m.id > read : !m.read); })
+					.sort(function (a, b) { return a.id - b.id; }).slice(-6).map(function (m) {
+						return {id: m.id, from: m.other_title || c.title, text: tmMessageText(m).slice(0, 500), time: (m.ts || 0) * 1000};
+					})
+			});
+		});
+		var json = JSON.stringify({chats: chats});
+		if (json == tmAppLast) return;
+		tmAppLast = json;
+		window.MajordomoApp.unread(json);
+	}
+	// Buttons of the notifications: {id, action: read | reply | open, chat, text}; read without a chat - all of them
+	function tmAppCommand(cmd) {
+		var done = function (ok) { window.MajordomoApp.unreadDone(String(cmd.id), !!ok); };
+		var read = function (then) {
+			var keys = tmChats.map(function (c) { return c.key; }).filter(function (key) { return (!cmd.chat || key == cmd.chat) && tmUnread(key); });
+			var left = keys.length, good = true;
+			var ready = function (ok) {
+				good = good && ok;
+				if (--left > 0) return;
+				tmRenderChats();
+				then(good);
+			};
+			if (!left) { tmUpdateTitle(); then(true); return; }
+			keys.forEach(function (key) {
+				var list = tmConversation.filter(function (m) { return m.chat == key && m.incoming; });
+				if (tmShoutChat(key)) {
+					tmStore('read_' + tmWho() + '_' + key, String(Math.max.apply(null, list.map(function (m) { return m.id; }))));
+					ready(true);
+					return;
+				}
+				tmGroupPost({mode: 'mark_read', chat: key}, function (res) {
+					if (res.ok) list.forEach(function (m) { m.read = 1; });
+					ready(!!res.ok);
+				}, function () { ready(false); });
+			});
+		};
+		if (cmd.action == 'read') read(done);
+		if (cmd.action == 'open' && tmChat(cmd.chat)) { tmActiveAt = Date.now(); tmOpen(cmd.chat); done(true); }
+		if (cmd.action == 'reply') {
+			tmGroupPost({mode: 'send_message', chat: cmd.chat, message: cmd.text, voice: document.getElementById('tm_voice_value').value}, function (res) {
+				done(res.sent);
+				if (res.sent) read(function () { tmRefresh(); });
+			}, function () { done(false); });
+		}
+	}
+	// the app talks to the main frame, the page may be in a frame of a home page
+	if (tmAppHas()) {
+		try { window.top.tmAppCommand = tmAppCommand; } catch (e) { window.tmAppCommand = tmAppCommand; }
 	}
 	document.addEventListener('visibilitychange', tmUpdateTitle);
 
@@ -2208,7 +2281,7 @@
 		document.getElementById('tm_group_title').focus();
 	}
 	function tmGroupClose() { tmModal.classList.remove('tg-show'); }
-	function tmGroupPost(params, done) {
+	function tmGroupPost(params, done, fail) {
 		var data = new FormData();
 		data.append('from', tmMe());
 		Object.keys(params).forEach(function (k) {
@@ -2217,7 +2290,7 @@
 		fetch(location.pathname, {method: 'POST', body: data, credentials: 'same-origin'})
 			.then(function (r) { return r.json(); })
 			.then(done)
-			.catch(function () {});
+			.catch(function () { if (fail) fail(); });
 	}
 	document.getElementById('tm_new_group').addEventListener('click', function () { tmGroupDialog(null); });
 	document.getElementById('tm_edit_group').addEventListener('click', function () { tmGroupDialog(tmChat(tmCurrent)); });
