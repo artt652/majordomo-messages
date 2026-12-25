@@ -5,6 +5,9 @@
 		.tm-pair > div + div { margin-top: 6px; }
 	}
 	.tm-num { max-width: 140px; }
+	.tm-help { max-width: 820px; margin-bottom: 20px; }
+	.tm-help ol, .tm-help ul { margin: 12px 0; padding-left: 22px; }
+	.tm-help li { margin-bottom: 8px; overflow-wrap: anywhere; }
 	.tm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
 	.tm-row .btn, .tm-row .form-control { margin: 0; }
 	.tm-row select.form-control, .tm-row input[type=text].form-control { flex: 0 1 320px; width: auto; min-width: 0; }
@@ -197,6 +200,27 @@
 <p class="help-block"><#LANG_MESSAGES_PUSH_INTRO#></p>
 [#if PUSH_ENABLED="1"#]<p><#LANG_MESSAGES_PUSH_PROJECT#>: <b>[#PUSH_PROJECT#]</b> [#if PUSH_CYCLE="1"#]<span class="label label-success"><#LANG_MESSAGES_TG_RUNNING#></span>[#else PUSH_CYCLE#]<span class="label label-warning"><#LANG_MESSAGES_TG_STOPPED#></span>[#endif PUSH_CYCLE#]</p>
 [#if PUSH_CYCLE!="1"#]<p class="help-block"><#LANG_MESSAGES_PUSH_STOPPED_HELP#></p>[#endif PUSH_CYCLE#][#endif PUSH_ENABLED#]
+<details class="tm-help"[#if PUSH_ENABLED!="1"#] open[#endif PUSH_ENABLED#]>
+<summary class="btn btn-default"><#LANG_MESSAGES_PUSH_HELP#></summary>
+<ol>
+	<li><#LANG_MESSAGES_PUSH_STEP1#> <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">console.firebase.google.com</a></li>
+	<li><#LANG_MESSAGES_PUSH_STEP2#> <code>[#PUSH_PACKAGE#]</code></li>
+	<li><#LANG_MESSAGES_PUSH_STEP3#></li>
+	<li><#LANG_MESSAGES_PUSH_STEP4#></li>
+	<li><#LANG_MESSAGES_PUSH_STEP5#></li>
+	<li><#LANG_MESSAGES_PUSH_STEP6#></li>
+	<li><#LANG_MESSAGES_PUSH_STEP7#></li>
+</ol>
+<p><b><#LANG_MESSAGES_PUSH_TROUBLE#></b></p>
+<ul>
+	<li><#LANG_MESSAGES_PUSH_TROUBLE1#></li>
+	<li><#LANG_MESSAGES_PUSH_TROUBLE2#></li>
+	<li><#LANG_MESSAGES_PUSH_TROUBLE3#></li>
+	<li><#LANG_MESSAGES_PUSH_TROUBLE4#></li>
+	<li><#LANG_MESSAGES_PUSH_TROUBLE5#></li>
+	<li><#LANG_MESSAGES_PUSH_TROUBLE6#></li>
+</ul>
+</details>
 <form action="?" method="post" enctype="multipart/form-data" class="form-horizontal">
 <div class="form-group">
 	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_PUSH_APP#>:</label>
