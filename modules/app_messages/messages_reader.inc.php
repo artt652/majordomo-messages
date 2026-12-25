@@ -6,6 +6,7 @@
  */
 
 include_once(DIR_MODULES . 'app_messages/messages_reader_books.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_reader_cast.inc.php');
 
 define('MESSAGES_READER_DIR', 'cms/cached/reader');
 define('MESSAGES_READER_CACHE_MAX', 209715200); // 200 MB of sound
@@ -49,13 +50,16 @@ function messagesReaderReady()
     if (!$ready) {
         SQLExec("CREATE TABLE IF NOT EXISTS messages_books (ID int(10) unsigned NOT NULL auto_increment, OWNER varchar(50) NOT NULL DEFAULT '',"
             . " TITLE varchar(255) NOT NULL DEFAULT '', AUTHOR varchar(255) NOT NULL DEFAULT '', LANG varchar(5) NOT NULL DEFAULT '', CHARS int(10) NOT NULL DEFAULT '0',"
-            . " SHARED int(3) NOT NULL DEFAULT '0', ADDED int(10) NOT NULL DEFAULT '0', PRIMARY KEY (ID), KEY OWNER (OWNER))");
+            . " SHARED int(3) NOT NULL DEFAULT '0', TEMP int(3) NOT NULL DEFAULT '0', ADDED int(10) NOT NULL DEFAULT '0', PRIMARY KEY (ID), KEY OWNER (OWNER))");
         SQLExec("CREATE TABLE IF NOT EXISTS messages_book_chapters (ID int(10) unsigned NOT NULL auto_increment, BOOK_ID int(10) NOT NULL DEFAULT '0',"
             . " NUM int(10) NOT NULL DEFAULT '0', TITLE varchar(255) NOT NULL DEFAULT '', CHARS int(10) NOT NULL DEFAULT '0', FRAGMENTS int(10) NOT NULL DEFAULT '0',"
             . " BODY mediumtext, PRIMARY KEY (ID), KEY BOOK_ID (BOOK_ID, NUM))");
         SQLExec("CREATE TABLE IF NOT EXISTS messages_book_places (ID int(10) unsigned NOT NULL auto_increment, OWNER varchar(50) NOT NULL DEFAULT '',"
             . " BOOK_ID int(10) NOT NULL DEFAULT '0', CHAPTER int(10) NOT NULL DEFAULT '0', FRAGMENT int(10) NOT NULL DEFAULT '0', PERCENT float NOT NULL DEFAULT '0',"
             . " VOICE varchar(150) NOT NULL DEFAULT '', SPEED float NOT NULL DEFAULT '1', UPDATED int(10) NOT NULL DEFAULT '0', PRIMARY KEY (ID), KEY OWNER (OWNER, BOOK_ID))");
+        if (!SQLSelectOne("SHOW COLUMNS FROM messages_books LIKE 'TEMP'")) {
+            SQLExec("ALTER TABLE messages_books ADD TEMP int(3) NOT NULL DEFAULT '0'");
+        }
         $ready = true;
     }
 }
@@ -63,7 +67,7 @@ function messagesReaderReady()
 function messagesReaderCount($owner)
 {
     messagesReaderReady();
-    $row = SQLSelectOne("SELECT COUNT(*) AS N FROM messages_books WHERE OWNER='" . DBSafe($owner) . "' OR SHARED=1");
+    $row = SQLSelectOne("SELECT COUNT(*) AS N FROM messages_books WHERE TEMP=0 AND (OWNER='" . DBSafe($owner) . "' OR SHARED=1)");
     return (int)$row['N'];
 }
 
@@ -71,14 +75,16 @@ function messagesReaderCount($owner)
 function messagesReaderList($owner)
 {
     messagesReaderReady();
+    $casts = messagesReaderCasts($owner);
     $places = array();
     foreach (SQLSelect("SELECT BOOK_ID, PERCENT, UPDATED FROM messages_book_places WHERE OWNER='" . DBSafe($owner) . "'") as $row) {
         $places[(int)$row['BOOK_ID']] = $row;
     }
     $books = array();
-    foreach (SQLSelect("SELECT * FROM messages_books WHERE OWNER='" . DBSafe($owner) . "' OR SHARED=1") as $row) {
+    foreach (SQLSelect("SELECT * FROM messages_books WHERE TEMP=0 AND (OWNER='" . DBSafe($owner) . "' OR SHARED=1)") as $row) {
         $id = (int)$row['ID'];
         $books[] = array('id' => $id, 'title' => $row['TITLE'], 'author' => $row['AUTHOR'], 'own' => $row['OWNER'] == $owner ? 1 : 0, 'shared' => (int)$row['SHARED'],
+            'on' => isset($casts[$id]) ? $casts[$id]['title'] : '',
             'percent' => isset($places[$id]) ? round($places[$id]['PERCENT'], 1) : -1, 'time' => max((int)$row['ADDED'], isset($places[$id]) ? (int)$places[$id]['UPDATED'] : 0));
     }
     usort($books, function ($a, $b) {
@@ -126,7 +132,8 @@ function messagesReaderOpen($owner, $id)
     if (!empty($place['ID']) || !empty($last['SPEED'])) {
         $speed = (float)(!empty($place['ID']) ? $place['SPEED'] : $last['SPEED']);
     }
-    return array('id' => (int)$id, 'title' => $book['TITLE'], 'author' => $book['AUTHOR'], 'lang' => $book['LANG'], 'chapters' => $chapters, 'voices' => $voices, 'voice' => $voice,
+    $casts = messagesReaderCasts($owner);
+    return array('id' => (int)$id, 'temp' => (int)$book['TEMP'], 'cast' => isset($casts[(int)$id]) ? $casts[(int)$id] : null, 'title' => $book['TITLE'], 'author' => $book['AUTHOR'], 'lang' => $book['LANG'], 'chapters' => $chapters, 'voices' => $voices, 'voice' => $voice,
         'speed' => $speed, 'chapter' => !empty($place['ID']) ? (int)$place['CHAPTER'] : 0, 'fragment' => !empty($place['ID']) ? (int)$place['FRAGMENT'] : 0);
 }
 
@@ -140,12 +147,17 @@ function messagesReaderText($owner, $id, $chapter)
     return is_array($body) ? array('body' => $body) : array('error' => 'not_found');
 }
 
-function messagesReaderAdd($owner, $data, $name, $title = '')
+// $temp - a text to be read now: it is kept until the next one
+function messagesReaderAdd($owner, $data, $name, $title = '', $temp = false)
 {
     messagesReaderReady();
-    $count = SQLSelectOne("SELECT COUNT(*) AS N FROM messages_books WHERE OWNER='" . DBSafe($owner) . "'");
-    if ($owner == '' || $count['N'] >= MESSAGES_READER_BOOKS_MAX) {
+    messagesReaderCastReady();
+    $count = SQLSelectOne("SELECT COUNT(*) AS N FROM messages_books WHERE TEMP=0 AND OWNER='" . DBSafe($owner) . "'");
+    if ($owner == '' || (!$temp && $count['N'] >= MESSAGES_READER_BOOKS_MAX)) {
         return array('error' => 'many');
+    }
+    if ($temp) {
+        $data = preg_replace('#\bhttps?://\S+#iu', ' ', mb_convert_encoding($data, 'UTF-8', 'UTF-8'));
     }
     @set_time_limit(300);
     $book = messagesReaderParse($data, $name);
@@ -159,7 +171,13 @@ function messagesReaderAdd($owner, $data, $name, $title = '')
     if ($title == '') { // a pasted text: its first words
         $title = mb_substr($book['chapters'][0]['body'][0][1][0], 0, 60, 'UTF-8');
     }
-    $rec = array('OWNER' => $owner, 'TITLE' => $title, 'AUTHOR' => $book['author'], 'LANG' => $book['lang'], 'CHARS' => $book['chars'], 'SHARED' => 0, 'ADDED' => time());
+    if ($temp) {
+        // the one that is being read on a terminal stays
+        foreach (SQLSelect("SELECT ID FROM messages_books WHERE TEMP=1 AND OWNER='" . DBSafe($owner) . "' AND ID NOT IN (SELECT BOOK_ID FROM messages_reader_casts)") as $row) {
+            messagesReaderDelete($owner, $row['ID']);
+        }
+    }
+    $rec = array('OWNER' => $owner, 'TITLE' => $title, 'AUTHOR' => $book['author'], 'LANG' => $book['lang'], 'CHARS' => $book['chars'], 'SHARED' => 0, 'TEMP' => $temp ? 1 : 0, 'ADDED' => time());
     $rec['ID'] = SQLInsert('messages_books', $rec);
     if (!$rec['ID']) {
         return array('error' => 'disk');
@@ -181,6 +199,10 @@ function messagesReaderDelete($owner, $id)
     $book = messagesReaderBook($owner, $id);
     if (!$book || $book['OWNER'] != $owner) {
         return false;
+    }
+    messagesReaderCastReady();
+    foreach (SQLSelect("SELECT RUN FROM messages_reader_casts WHERE BOOK_ID=$id") as $row) {
+        messagesReaderCastStop($row['RUN']);
     }
     foreach (array('messages_books' => 'ID', 'messages_book_chapters' => 'BOOK_ID', 'messages_book_places' => 'BOOK_ID') as $table => $field) {
         SQLExec("DELETE FROM $table WHERE $field=$id");
@@ -256,8 +278,19 @@ function messagesReaderVoices()
     return $voices;
 }
 
-// The sound of a fragment: array('url'), array('skip') when there is nothing to say, or array('error')
+// The sound of a fragment for the page: array('url'), array('skip') when there is nothing to say, or array('error')
 function messagesReaderSound($owner, $id, $chapter, $fragment, $voice)
+{
+    $sound = messagesReaderSoundFile($owner, $id, $chapter, $fragment, $voice);
+    return !empty($sound['file']) ? array('url' => ROOTHTML . MESSAGES_READER_DIR . '/' . basename($sound['file']), 'type' => $sound['type']) : $sound;
+}
+
+function messagesReaderFfmpeg()
+{
+    return defined('PATH_TO_FFMPEG') ? PATH_TO_FFMPEG : (IsWindowsOS() ? SERVER_ROOT . '/apps/ffmpeg/ffmpeg.exe' : 'ffmpeg');
+}
+
+function messagesReaderSoundFile($owner, $id, $chapter, $fragment, $voice)
 {
     $text = messagesReaderText($owner, $id, $chapter);
     if (!empty($text['error'])) {
@@ -303,7 +336,7 @@ function messagesReaderSound($owner, $id, $chapter, $fragment, $voice)
         foreach (array('mp3', 'wav') as $ext) {
             if (is_file("$dir/$key.$ext")) {
                 @touch("$dir/$key.$ext");
-                return array('url' => ROOTHTML . MESSAGES_READER_DIR . "/$key.$ext", 'type' => $ext == 'mp3' ? 'audio/mpeg' : 'audio/wav');
+                return array('file' => "$dir/$key.$ext", 'type' => $ext == 'mp3' ? 'audio/mpeg' : 'audio/wav');
             }
         }
         return array();
@@ -332,7 +365,7 @@ function messagesReaderSound($owner, $id, $chapter, $fragment, $voice)
             $output = array();
             $code = 1;
             if (function_exists('exec') && strtolower(substr($file, -4)) == '.wav') {
-                @exec((defined('PATH_TO_FFMPEG') ? PATH_TO_FFMPEG : 'ffmpeg') . ' -y -v error -i ' . escapeshellarg($file) . ' -ac 1 -b:a 64k ' . escapeshellarg($mp3) . ' 2>&1', $output, $code);
+                @exec(messagesReaderFfmpeg() . ' -y -v error -i ' . escapeshellarg($file) . ' -ac 1 -b:a 64k ' . escapeshellarg($mp3) . ' 2>&1', $output, $code);
             }
             if ($code === 0 && @filesize($mp3) > 100) {
                 @rename($mp3, "$dir/$key.mp3");

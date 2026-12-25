@@ -176,13 +176,18 @@ function messagesPlayerStatus($rec, $known = '')
     $out['length'] = isset($data['length']) ? max(0, (int)$data['length']) : 0;
     $out['track'] = $out['state'] == 'stopped' ? 'stopped' : (isset($data['track_id']) ? (int)$data['track_id'] : 0) . '/' . $out['length'];
     if ($out['track'] !== (string)$known) {
-        $out['title'] = '';
+        $out['title'] = $name = $file = '';
         if ($out['state'] != 'stopped') {
             list($file, $name) = in_array('pl_get', $features) ? messagesPlayerTrack($rec, isset($data['track_id']) ? $data['track_id'] : -1) : array('', '');
             $song = messagesPlayerSong($file);
             // some players give the address instead of the name
             $name = preg_match('#^[a-z]+://#i', $name) ? basename((string)parse_url($name, PHP_URL_PATH)) : $name;
             $out['title'] = !empty($song) ? messagesMusicTitle($song) : ($name != 'pl.php' && $name != 'm3u.php' ? $name : '');
+        }
+        if (strpos((string)$name, 'cast_') === 0 || (isset($file) && strpos($file, '/' . MESSAGES_READER_DIR . '/') !== false)) {
+            $cast = messagesReaderCastOf($rec['ID']);
+            $book = $cast ? SQLSelectOne("SELECT TITLE FROM messages_books WHERE ID=" . (int)$cast['BOOK_ID']) : array();
+            $out['title'] = isset($book['TITLE']) ? $book['TITLE'] : messagesLang('MESSAGES_READER');
         }
         if ($out['title'] == '' && !empty($item) && ($out['state'] == 'stopped' || empty($file) || strpos($file, '/yamusic/') !== false)) {
             $out['title'] = messagesMusicTitle($item);
@@ -218,6 +223,10 @@ function messagesPlayerCommand($terminal, $command, $value = '')
     }
     if (!messagesPlayerReachable($rec)) {
         return 'offline';
+    }
+    // a book is being read there
+    if ($command != 'volume' && ($cast = messagesReaderCastOf($rec['ID']))) {
+        return messagesReaderCastCommand($cast['RUN'], $command);
     }
     $item = messagesPlayerItem($rec['ID']);
     if ($command == 'pause' && !empty($item)) {

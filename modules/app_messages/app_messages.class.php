@@ -94,6 +94,11 @@ class app_messages extends module
             echo json_encode($result);
             exit;
         }
+        // the next portion of a book for a terminal: a background request of this server, RUN is known only to it
+        if (gr('reader_make')) {
+            messagesReaderCastMade((string)gr('reader_make'));
+            exit;
+        }
         if (gr('tgapp') == '1') {
             $p = new parser(DIR_TEMPLATES . $this->name . '/miniapp.html', $out, $this);
             header('Cache-Control: no-store');
@@ -702,6 +707,7 @@ class app_messages extends module
                 messagesUnreadDelete('terminal:' . (int)$details['terminal_id']);
             }
         } elseif ($event == 'MINUTELY') {
+            messagesReaderCastWatch();
             // переписка: чистка раз в сутки (ссылки камер чистит модуль go2rtc)
             $this->getConfig();
             if (!isset($this->config['CLEANUP_DAY']) || $this->config['CLEANUP_DAY'] != date('Y-m-d')) {
@@ -761,6 +767,7 @@ class app_messages extends module
         SQLDropTable('messages_books');
         SQLDropTable('messages_book_chapters');
         SQLDropTable('messages_book_places');
+        SQLDropTable('messages_reader_casts');
         SQLDropTable('messages_colors');
         SQLDropTable('messages_tokens');
         SQLDropTable('messages_reactions');
@@ -854,6 +861,7 @@ class app_messages extends module
  messages_books: LANG varchar(5) NOT NULL DEFAULT ''
  messages_books: CHARS int(10) NOT NULL DEFAULT '0'
  messages_books: SHARED int(3) NOT NULL DEFAULT '0'
+ messages_books: TEMP int(3) NOT NULL DEFAULT '0'
  messages_books: ADDED int(10) NOT NULL DEFAULT '0'
  messages_books: INDEX (OWNER)
  messages_book_chapters: ID int(10) unsigned NOT NULL auto_increment
@@ -874,6 +882,15 @@ class app_messages extends module
  messages_book_places: SPEED float NOT NULL DEFAULT '1'
  messages_book_places: UPDATED int(10) NOT NULL DEFAULT '0'
  messages_book_places: INDEX (OWNER, BOOK_ID)
+ messages_reader_casts: ID int(10) unsigned NOT NULL auto_increment
+ messages_reader_casts: RUN varchar(32) NOT NULL DEFAULT ''
+ messages_reader_casts: TERMINAL_ID int(10) NOT NULL DEFAULT '0'
+ messages_reader_casts: OWNER varchar(50) NOT NULL DEFAULT ''
+ messages_reader_casts: BOOK_ID int(10) NOT NULL DEFAULT '0'
+ messages_reader_casts: CHECK_AT int(10) NOT NULL DEFAULT '0'
+ messages_reader_casts: DATA mediumtext
+ messages_reader_casts: INDEX (RUN)
+ messages_reader_casts: INDEX (TERMINAL_ID)
 
  messages_push: ID int(10) unsigned NOT NULL auto_increment
  messages_push: TOKEN text

@@ -566,7 +566,7 @@ if ($yandex_on) {
 $reader_on = $can_write && messagesReaderAllowed($this->config, $user_id, $cam_admin);
 if ($reader_on) {
     $chats[] = array('key' => 'reader', 'type' => 'reader', 'title' => messagesLang('MESSAGES_READER'), 'members' => array(), 'readonly' => 1,
-        'total' => messagesReaderCount(($me_name != '') ? 'terminal:' . $me_id : $me_user_key));
+        'total' => messagesReaderCount(($me_name != '') ? 'terminal:' . $me_id : $me_user_key), 'terminals' => messagesMusicTerminals());
 }
 // rooms: the terminals of the room and all users
 $rooms = SQLSelect("SELECT ID, TITLE FROM locations ORDER BY PRIORITY DESC, TITLE");
@@ -1017,6 +1017,9 @@ if (strpos((string)gr('mode'), 'reader') === 0) {
     if ($mode == 'reader_book') {
         $json_out(messagesReaderOpen($pin_owner, gr('id', 'int')));
     }
+    if ($mode == 'reader_casts') {
+        $json_out(array('casts' => (object)messagesReaderCasts($pin_owner)));
+    }
     if ($mode == 'reader_text') {
         $json_out(messagesReaderText($pin_owner, gr('id', 'int'), gr('chapter', 'int')));
     }
@@ -1031,13 +1034,26 @@ if (strpos((string)gr('mode'), 'reader') === 0) {
         $finish_session();
         $file = isset($_FILES['book']) ? $_FILES['book'] : array();
         if (empty($file)) {
-            $json_out(messagesReaderAdd($pin_owner, isset($_POST['text']) ? (string)$_POST['text'] : '', '', isset($_POST['title']) ? (string)$_POST['title'] : ''));
+            $json_out(messagesReaderAdd($pin_owner, isset($_POST['text']) ? (string)$_POST['text'] : '', '', isset($_POST['title']) ? (string)$_POST['title'] : '', (bool)gr('temp', 'int')));
         }
         if (is_array($file['name']) || !empty($file['error']) || !is_uploaded_file($file['tmp_name'])) {
             $json_out(array('error' => in_array($file['error'], array(1, 2), true) ? 'big' : 'disk'));
         }
         $json_out($file['size'] > MESSAGES_READER_FILE_MAX ? array('error' => 'big')
             : messagesReaderAdd($pin_owner, (string)file_get_contents($file['tmp_name']), (string)$file['name']));
+    }
+    if ($mode == 'reader_cast' || $mode == 'reader_command') {
+        $finish_session();
+        if ($mode == 'reader_cast') {
+            $error = messagesReaderCastStart($pin_owner, gr('id', 'int'), (string)gr('terminal'), gr('chapter', 'int'), gr('fragment', 'int'), (string)gr('voice'), max(0.5, min(2, (float)gr('speed'))),
+                gr('sleep') === 'end' ? 'end' : gr('sleep', 'int'));
+        } else {
+            $cast = messagesReaderCastRow("OWNER='" . DBSafe($pin_owner) . "' AND BOOK_ID=" . gr('id', 'int'));
+            $error = $cast ? messagesReaderCastCommand($cast['RUN'], (string)gr('command'), (string)gr('value')) : 'not_found';
+        }
+        $casts = messagesReaderCasts($pin_owner);
+        $id = gr('id', 'int');
+        $json_out(array('error' => $error, 'cast' => isset($casts[$id]) ? $casts[$id] : null));
     }
     $ok = false;
     if ($mode == 'reader_delete') {
