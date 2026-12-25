@@ -922,7 +922,7 @@
 		record: '<#LANG_MESSAGES_RECORD_VOICE#>', tooBig: '<#LANG_MESSAGES_FILE_TOO_BIG#>', badType: '<#LANG_MESSAGES_FILE_TYPE#>',
 		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', react: '<#LANG_MESSAGES_REACT#>', sticker: '<#LANG_MESSAGES_STICKER#>', recent: '<#LANG_MESSAGES_EMOJI_RECENT#>', reactMore: '<#LANG_MESSAGES_REACT_MORE#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
 		yaAll: '<#LANG_MESSAGES_RSS_ALL#>', yaNoRoom: '<#LANG_MESSAGES_YANDEX_NO_ROOM#>', yaSub: '<#LANG_MESSAGES_YANDEX_SUB#>', yaOn: '<#LANG_MESSAGES_YANDEX_ON#>', yaOff: '<#LANG_MESSAGES_YANDEX_OFF#>',
-		yaChart: '<#LANG_MESSAGES_YANDEX_CHART#>', yaDay: '<#LANG_MESSAGES_YANDEX_DAY#>', yaWeek: '<#LANG_MESSAGES_YANDEX_WEEK#>', yaMonth: '<#LANG_MESSAGES_YANDEX_MONTH#>', yaMin: '<#LANG_MESSAGES_YANDEX_MIN#>', yaMax: '<#LANG_MESSAGES_YANDEX_MAX#>', yaTimes: '<#LANG_MESSAGES_YANDEX_TIMES#>', yaHour: '<#LANG_MESSAGES_YANDEX_HOUR#>', yaMinute: '<#LANG_MESSAGES_YANDEX_MINUTE#>', yaPicture: '<#LANG_MESSAGES_YANDEX_PICTURE#>', yaTable: '<#LANG_MESSAGES_YANDEX_TABLE#>',
+		yaChart: '<#LANG_MESSAGES_YANDEX_CHART#>', yaDay: '<#LANG_MESSAGES_YANDEX_DAY#>', yaWeek: '<#LANG_MESSAGES_YANDEX_WEEK#>', yaMonth: '<#LANG_MESSAGES_YANDEX_MONTH#>', yaDays3: '<#LANG_MESSAGES_YANDEX_DAYS_3#>', yaWeeks2: '<#LANG_MESSAGES_YANDEX_WEEKS_2#>', yaMin: '<#LANG_MESSAGES_YANDEX_MIN#>', yaMax: '<#LANG_MESSAGES_YANDEX_MAX#>', yaTimes: '<#LANG_MESSAGES_YANDEX_TIMES#>', yaHour: '<#LANG_MESSAGES_YANDEX_HOUR#>', yaMinute: '<#LANG_MESSAGES_YANDEX_MINUTE#>', yaPicture: '<#LANG_MESSAGES_YANDEX_PICTURE#>', yaTable: '<#LANG_MESSAGES_YANDEX_TABLE#>',
 		yaView: '<#LANG_MESSAGES_YANDEX_VIEW#>', yaGroup: '<#LANG_MESSAGES_YANDEX_GROUP#>', yaByRoom: '<#LANG_MESSAGES_YANDEX_GROUP_ROOM#>', yaByType: '<#LANG_MESSAGES_YANDEX_GROUP_TYPE#>', yaByNone: '<#LANG_MESSAGES_YANDEX_GROUP_NONE#>', yaSort: '<#LANG_MESSAGES_YANDEX_SORT#>', yaSortName: '<#LANG_MESSAGES_YANDEX_SORT_NAME#>', yaSortOn: '<#LANG_MESSAGES_YANDEX_SORT_ON#>', yaSortOwn: '<#LANG_MESSAGES_YANDEX_SORT_OWN#>',
 		yaOrder: '<#LANG_MESSAGES_YANDEX_ORDER#>', yaOrderHelp: '<#LANG_MESSAGES_YANDEX_ORDER_HELP#>', yaOrderDone: '<#LANG_MESSAGES_YANDEX_ORDER_DONE#>', yaOrderReset: '<#LANG_MESSAGES_YANDEX_ORDER_RESET#>', yaOrderFailed: '<#LANG_MESSAGES_YANDEX_ORDER_FAILED#>', yaUp: '<#LANG_MESSAGES_YANDEX_UP#>', yaDown: '<#LANG_MESSAGES_YANDEX_DOWN#>',
 		yaNoHistory: '<#LANG_MESSAGES_YANDEX_NO_HISTORY#>', yaEmpty: '<#LANG_MESSAGES_YANDEX_EMPTY#>',
@@ -4677,7 +4677,7 @@
 		tabs.innerHTML = box.innerHTML = document.getElementById('tm_ya_export').innerHTML = '';
 		stat.textContent = '…';
 		tmYaChart.data = null;
-		[[24, tmText.yaDay], [168, tmText.yaWeek], [720, tmText.yaMonth]].forEach(function (p) {
+		[1, 3, 6, 12].map(function (n) { return [n, n + ' ' + tmText.yaHour]; }).concat([[24, tmText.yaDay], [72, tmText.yaDays3], [168, tmText.yaWeek], [336, tmText.yaWeeks2], [720, tmText.yaMonth]]).forEach(function (p) {
 			var b = tmEl('button', p[0] == tmYaChart.hours ? 'tg-sel' : '', p[1]);
 			b.type = 'button';
 			b.addEventListener('click', function () { tmYaChart.hours = p[0]; tmYaChartLoad(); });
@@ -4720,23 +4720,23 @@
 		ticks.forEach(function (t) {
 			svg += '<line x1="' + left + '" x2="' + (w - right) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="' + c.grid + '"/><text x="' + (left - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + tmYaEscape(label(t)) + '</text>';
 		});
-		var marks = Math.max(2, Math.min(6, Math.floor((w - left) / 90))), at = new Date(d.from * 1000), hours = period / marks;
-		hours = period == 24 ? [2, 3, 4, 6, 8, 12].filter(function (n) { return n >= hours; })[0] || 12 : Math.ceil(hours / 24) * 24;
-		at.setMinutes(0, 0, 0);
-		at.setHours(hours >= 24 ? 0 : Math.floor(at.getHours() / hours) * hours);
+		// time marks: round steps from midnight, a mark at midnight has the date
+		var marks = Math.max(2, Math.min(6, Math.floor((w - left) / 90))), at = new Date(d.from * 1000), step = period * 60 / marks;
+		step = [5, 10, 15, 20, 30, 60, 120, 180, 240, 360, 480, 720].filter(function (n) { return n >= step; })[0] || Math.ceil(step / 1440) * 1440;
+		at.setHours(0, step >= 1440 ? 0 : Math.floor((at.getHours() * 60 + at.getMinutes()) / step) * step, 0, 0);
 		for (var n = 0; n < 40 && at.getTime() / 1000 <= d.to; n++) {
 			var tx = x(at.getTime() / 1000);
-			if (tx > left + 14 && tx < w - right - 14) svg += '<text x="' + tx + '" y="' + (h - 6) + '" text-anchor="middle">' + (hours >= 24 ? tmYaDate(at) : tmYaClock(at)) + '</text>';
-			at.setHours(at.getHours() + hours);
+			if (tx > left + 14 && tx < w - right - 14) svg += '<text x="' + tx + '" y="' + (h - 6) + '" text-anchor="middle">' + (step >= 1440 || (period > 24 && !at.getHours() && !at.getMinutes()) ? tmYaDate(at) : tmYaClock(at)) + '</text>';
+			at.setMinutes(at.getMinutes() + step);
 		}
 		var line = '', fill = '', start = null, prev = null;
 		var close = function () { if (prev) fill += 'H' + x(prev[0]) + 'V' + y(low) + 'H' + start + 'Z'; prev = null; };
 		d.points.forEach(function (p) {
 			if (p[1] === null) { if (prev) { line += 'H' + x(p[0]); fill += 'H' + x(p[0]); prev = [p[0], prev[1]]; close(); } return; }
-			var step = prev ? 'H' + x(p[0]) + 'V' + y(p[1]) : 'M' + x(p[0]) + ' ' + y(p[1]);
+			var part = prev ? 'H' + x(p[0]) + 'V' + y(p[1]) : 'M' + x(p[0]) + ' ' + y(p[1]);
 			if (!prev) start = x(p[0]);
-			line += step;
-			fill += step;
+			line += part;
+			fill += part;
 			prev = p;
 		});
 		close();
@@ -4773,9 +4773,21 @@
 		document.getElementById('tm_ya_stat').textContent = tmYaStat(d);
 	}
 	// Export: a picture to a chat, a picture or a table to a file
+	// Colors of the page theme: a picture knows nothing about the CSS variables
+	function tmYaColors() {
+		var probe = tmEl('i'), res = {};
+		probe.style.display = 'none';
+		tmYaModal.firstElementChild.appendChild(probe);
+		[['back', '--tg-panel'], ['text', '--tg-text'], ['muted', '--tg-muted'], ['grid', '--tg-border'], ['line', '--tg-accent']].forEach(function (c) {
+			probe.style.color = 'var(' + c[1] + ')';
+			res[c[0]] = getComputedStyle(probe).color;
+		});
+		probe.remove();
+		return res;
+	}
 	function tmYaPicture(done) {
-		var d = tmYaChart.data, w = 800, h = d.states ? 220 : 340, head = 62, k = 2, title = tmYaChart.title;
-		var period = tmYaStamp(d.from) + ' – ' + tmYaStamp(d.to), plot = tmYaPlot(d, tmYaChart.hours, w - 24, h, {grid: '#e3e7ea', line: '#3390ec'});
+		var d = tmYaChart.data, w = 800, h = d.states ? 220 : 340, head = 62, k = 2, title = tmYaChart.title, c = tmYaColors();
+		var period = tmYaStamp(d.from) + ' – ' + tmYaStamp(d.to), plot = tmYaPlot(d, tmYaChart.hours, w - 24, h, c);
 		// the title in one line
 		var pen = document.createElement('canvas').getContext('2d');
 		pen.font = '600 18px sans-serif';
@@ -4784,9 +4796,9 @@
 			title += '…';
 		}
 		var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w * k + '" height="' + (h + head + 12) * k + '" viewBox="0 0 ' + w + ' ' + (h + head + 12) + '" font-family="sans-serif">' +
-			'<rect width="100%" height="100%" fill="#fff"/><text x="20" y="32" font-size="18" font-weight="600" fill="#111">' + tmYaEscape(title) + '</text>' +
-			'<text x="20" y="54" font-size="13" fill="#6b7780">' + tmYaEscape(period + ' · ' + tmYaStat(d)) + '</text>' +
-			'<g transform="translate(12 ' + head + ')" font-size="11" fill="#6b7780">' + plot.svg + '</g></svg>';
+			'<rect width="100%" height="100%" fill="' + c.back + '"/><text x="20" y="32" font-size="18" font-weight="600" fill="' + c.text + '">' + tmYaEscape(title) + '</text>' +
+			'<text x="20" y="54" font-size="13" fill="' + c.muted + '">' + tmYaEscape(period + ' · ' + tmYaStat(d)) + '</text>' +
+			'<g transform="translate(12 ' + head + ')" font-size="11" fill="' + c.muted + '">' + plot.svg + '</g></svg>';
 		var img = new Image(), fail = function () { done(null); };
 		img.onload = function () {
 			var canvas = document.createElement('canvas');
