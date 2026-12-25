@@ -3,6 +3,11 @@
  * Cycle of the "Messages" module: Telegram account (modules/app_messages/account). While the account is off it exits at once.
  * MajorDoMo starts it with any PHP; it continues in a suitable one, see account/runtime.inc.php. Must stay valid for PHP 7.1.
  */
+// not from a browser: some systems start cycles with php-cgi, so the request is checked too
+if (PHP_SAPI != 'cli' && !empty($_SERVER['REQUEST_METHOD'])) {
+    http_response_code(404);
+    exit;
+}
 chdir(dirname(__FILE__) . '/../');
 include_once("./config.php");
 include_once("./lib/loader.php");

@@ -55,7 +55,7 @@ $upload_error = '';
 //    от пользователя, без терминала; терминал — только если выбран под стрелкой у имени (from). Пользователь
 //    не узнан (панель без пользователей) — как раньше: узнанный терминал, иначе MAIN.
 // 3) Как прежде: выбранный на странице (from), из сессии (ядро пишет в неё ?terminal=) или по адресу
-//    устройства; не узнан — выбирается на странице. Терминал с галочкой «Только по ключу» так не открывается
+//    устройства; не узнан — страница закрыта, выбрать можно только терминал без «Только по ключу». Терминал с галочкой «Только по ключу» так не открывается
 //    и в выборе его нет — это закрывает подмену по адресу (обратный прокси), сессии и ?terminal=.
 // Затем «Контроль доступа» (правила безопасности) своего терминала: не пускает — страница закрыта.
 // Пользователь — пишет от своего имени:
@@ -228,6 +228,19 @@ if (!empty($me['ID']) && is_object($session)) {
         }
     }
 }
+// Nobody is recognized (no key, no sign-in, an unknown address): the page is closed. Terminals without
+// "Only with the key" can be chosen, no chats are shown before that
+$choose = array();
+if ($lock == '' && !$as_admin && empty($me['ID']) && empty($me_user['ID'])) {
+    foreach (SQLSelect("SELECT t.ID, t.NAME, t.TITLE FROM terminals t JOIN messages_tokens k ON k.TERMINAL_ID=t.ID WHERE k.REQUIRED=0 ORDER BY t.TITLE") as $t) {
+        $query = $_GET;
+        unset($query['token']);
+        $query['from'] = $t['NAME'];
+        $choose[] = array('URL' => htmlspecialchars(strtok((string)$_SERVER['REQUEST_URI'], '?') . '?' . http_build_query($query), ENT_QUOTES, 'UTF-8'),
+            'TITLE' => htmlspecialchars($t['TITLE'] != '' ? $t['TITLE'] : $t['NAME'], ENT_QUOTES, 'UTF-8'));
+    }
+    $lock = count($choose) ? 'choose' : 'unknown';
+}
 // выход с устройства (who=user — пользователя): ключ из cookie — убрать; дальше страница узнаёт как без ключа
 if (gr('mode') == 'logout') {
     if (gr('who') == 'user') {
@@ -250,7 +263,8 @@ if ($lock != '') {
         exit;
     }
     $out['LOCK'] = $lock;
-    $out['LOCK_USER_NOTE'] = ($lock == 'need_key' && $site_user_no_password != '')
+    $out['LOCK_CHOOSE'] = $choose;
+    $out['LOCK_USER_NOTE'] = (in_array($lock, array('need_key', 'choose', 'unknown'), true) && $site_user_no_password != '')
         ? sprintf(messagesLang('MESSAGES_LOCK_NO_PASSWORD'), htmlspecialchars($site_user_no_password, ENT_QUOTES, 'UTF-8')) : '';
     $out['ME_NAME'] = '';
     $out['ME_TITLE'] = '';

@@ -352,6 +352,8 @@
 	.tg-rss-foot { display: flex; align-items: center; gap: 8px; margin-top: 2px; font-size: 12px; color: var(--tg-muted); clear: both; }
 	.tg-rss-foot span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.tg-rss .tg-more { align-self: center; }
+	.tg-lock-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+	.tg-lock-list a { padding: 8px 14px; border-radius: 16px; background: var(--tg-accent); color: #fff; text-decoration: none; }
 	.tg-share-kinds { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 18px 8px; }
 	.tg-share-kinds button { flex: 1 1 auto; border: 1px solid var(--tg-border, rgba(127,127,127,.35)); background: none; color: var(--tg-text); border-radius: 16px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
 	.tg-share-kinds button.tg-on { background: var(--tg-accent); border-color: var(--tg-accent); color: #fff; }
@@ -676,6 +678,9 @@
 	<div class="tg-lock">
 		<div class="tg-lock-box">
 			<div class="tg-lock-icon">🔒</div>
+			[#if LOCK="unknown"#]<div><#LANG_MESSAGES_LOCK_UNKNOWN#></div>[#endif#]
+			[#if LOCK="choose"#]<div><#LANG_MESSAGES_LOCK_CHOOSE#></div>
+			<div class="tg-lock-list">[#begin LOCK_CHOOSE#]<a href="[#URL#]">[#TITLE#]</a>[#end LOCK_CHOOSE#]</div>[#endif#]
 			[#if LOCK="need_key"#]<div><#LANG_MESSAGES_LOCK_NEED_KEY#></div>[#endif#]
 			[#if LOCK_USER_NOTE!=""#]<div style="margin-top:10px">[#LOCK_USER_NOTE#]</div>[#endif LOCK_USER_NOTE#]
 			[#if LOCK="bad_key"#]<div><#LANG_MESSAGES_LOCK_BAD_KEY#></div>[#endif#]

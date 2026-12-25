@@ -3,6 +3,11 @@
  * Cycle of the "Messages" module: Telegram bot (messages_telegram.inc.php) and Google notifications of the Android app
  * (messages_push.inc.php). Without both it exits at once.
  */
+// not from a browser: some systems start cycles with php-cgi, so the request is checked too
+if (PHP_SAPI != 'cli' && !empty($_SERVER['REQUEST_METHOD'])) {
+    http_response_code(404);
+    exit;
+}
 chdir(dirname(__FILE__) . '/../');
 include_once("./config.php");
 include_once("./lib/loader.php");
