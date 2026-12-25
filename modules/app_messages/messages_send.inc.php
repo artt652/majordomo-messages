@@ -489,6 +489,7 @@ function messagesCleanup($days)
     }
     // ключи удалённых пользователей
     SQLExec("DELETE FROM messages_tokens WHERE TERMINAL_ID=0 AND USER_ID>0 AND USER_ID NOT IN (SELECT ID FROM users)");
+    messagesSentCleanup();
     $dir = ROOT . 'cms/cached/terminals';
     if (!is_dir($dir)) {
         return;

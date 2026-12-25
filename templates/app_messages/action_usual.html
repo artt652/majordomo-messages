@@ -241,6 +241,14 @@
 	.tg-msg.tg-sticker .tg-reacts button:not(.tg-mine) { background: var(--tg-glass); }
 	.tg-fwd-from { font-size: 13px; color: var(--tg-accent); margin-bottom: 2px; white-space: normal; }
 	.tg-fwd-from b { font-weight: 600; }
+	/* messages waiting for the connection */
+	.tg-clock { display: inline-block; vertical-align: -1px; margin-left: 3px; }
+	.tg-out-late .tg-clock { color: #e53935; }
+	.tg-out-note { font-size: 12px; color: var(--tg-muted); white-space: normal; clear: both; }
+	.tg-out-late .tg-out-note { color: #e53935; }
+	.tg-out-acts { display: none; gap: 4px; justify-content: flex-end; clear: both; }
+	.tg-out-acts .tg-btn { padding: 6px 8px; font-size: 12px; }
+	.tg-out-late .tg-out-acts, .tg-actions .tg-out-acts { display: flex; }
 	.tg-gone { font-size: 13px; color: var(--tg-muted); font-style: italic; white-space: normal; }
 	.tg-fwd-link { cursor: pointer; }
 	.tg-fwd-link:hover, .tg-fwd-link:focus-visible { text-decoration: underline; }
@@ -838,7 +846,7 @@
 	var tmCurrent = '';
 	var tmText = {
 		you: '<#LANG_MESSAGES_YOU#>', photo: '<#LANG_MESSAGES_PHOTO#>', voice: '<#LANG_MESSAGES_VOICE_MESSAGE#>',
-		appSettings: '<#LANG_MESSAGES_APP_SETTINGS#>', noMessages: '<#LANG_MESSAGES_NO_MESSAGES#>', newGroup: '<#LANG_MESSAGES_NEW_GROUP#>', editGroup: '<#LANG_MESSAGES_EDIT_GROUP#>',
+		appSettings: '<#LANG_MESSAGES_APP_SETTINGS#>', outWait: '<#LANG_MESSAGES_OUT_WAIT#>', outHouse: '<#LANG_MESSAGES_OUT_HOUSE#>', outSend: '<#LANG_MESSAGES_OUT_SEND#>', outDelete: '<#LANG_MESSAGES_OUT_DELETE#>', noMessages: '<#LANG_MESSAGES_NO_MESSAGES#>', newGroup: '<#LANG_MESSAGES_NEW_GROUP#>', editGroup: '<#LANG_MESSAGES_EDIT_GROUP#>',
 		confirmDelete: '<#LANG_MESSAGES_DELETE_GROUP_CONFIRM#>', members: '<#LANG_MESSAGES_GROUP_MEMBERS#>',
 		chooseThis: '<#LANG_MESSAGES_CHOOSE_THIS#>', sending: '<#LANG_MESSAGES_SENDING#>', notSent: '<#LANG_MESSAGES_NOT_SENT#>',
 		sendError: '<#LANG_MESSAGES_SEND_ERROR#>', file: '<#LANG_MESSAGES_FILE#>', gone: '<#LANG_MESSAGES_FILE_GONE#>', video: '<#LANG_MESSAGES_VIDEO#>', send: '<#LANG_MESSAGES_SEND#>',
@@ -1275,6 +1283,7 @@
 		// последнее сообщение чата — по времени, внутри секунды — по номеру
 		function later(a, b) { return (a.ts || 0) != (b.ts || 0) ? (a.ts || 0) > (b.ts || 0) : a.id > b.id; }
 		tmConversation.forEach(function (m) { if (!last[m.chat] || later(m, last[m.chat])) last[m.chat] = m; });
+		tmOutList().forEach(function (o) { last[o.chat] = tmOutMessage(o); });
 		var list = tmChats.map(function (c, i) { return {chat: c, last: last[c.key], order: i}; });
 		list.sort(function (a, b) {
 			var p = tmPins.indexOf(a.chat.key), r = tmPins.indexOf(b.chat.key);
@@ -1307,7 +1316,8 @@
 			if (item.last) {
 				var time = document.createElement('div');
 				time.className = 'tg-chat-time';
-				if (!item.last.incoming && item.last.status) time.appendChild(tmTicks(item.last.status));
+				if (item.last.out) time.appendChild(tmClock());
+				else if (!item.last.incoming && item.last.status) time.appendChild(tmTicks(item.last.status));
 				time.appendChild(document.createTextNode(' ' + ((item.last.time || '').split(' ')[1] || '')));
 				top.appendChild(time);
 			}
@@ -1780,10 +1790,22 @@
 		tmStore('sticker_recent', [id].concat(tmStickerRecent().filter(function (x) { return x != id; })).slice(0, 20).join(' '));
 		tmEmojiPanel.classList.remove('tg-show');
 		status.textContent = tmText.sending;
-		tmGroupPost({ajax: 1, mode: 'send_message', chat: key, voice: 0, sticker: id}, function (res) {
+		var data = new FormData(), later = function () {
+			var src = '';
+			(tmStickerSets || []).forEach(function (set) { set.items.forEach(function (x) { if (x[0] == id) src = x[1]; }); });
+			tmOutAdd(key, [data], src);
+			status.textContent = '';
+			tmOpen(tmCurrent, true);
+			if (tmCurrent == key) tmScrollEnd();
+			tmRefresh();
+		};
+		[['from', tmMe()], ['mode', 'send_message'], ['chat', key], ['voice', 0], ['sticker', id], ['client_id', tmOutId()]].forEach(function (f) { data.append(f[0], f[1]); });
+		if (tmOffline || navigator.onLine === false || tmOutList(key).some(function (o) { return !o.error; })) { later(); return; }
+		tmPostPart(data).then(function (res) {
+			if (res.error == 'busy') { later(); return; }
 			status.textContent = res.sent ? '' : (res.error == 'login' ? tmText.login : tmText.notSent);
 			if (res.sent) tmRefresh(function () { tmOpen(tmCurrent, true); if (tmCurrent == key) tmScrollEnd(); });
-		});
+		}).catch(function (e) { if (e && e.tmBad) status.textContent = tmText.sendError; else later(); });
 	}
 	function tmPanelShow(kind) {
 		tmStore('panel_kind', kind);
@@ -1940,7 +1962,8 @@
 			moreBtn.addEventListener('click', function () { tmLoadOlder(moreKey, moreBtn); });
 			box.appendChild(moreBtn);
 		}
-		if (!items.length) {
+		var waiting = tmOutList(tmCurrent);
+		if (!items.length && !waiting.length) {
 			var empty = document.createElement('div');
 			empty.className = 'tg-empty';
 			empty.textContent = tmText.noMessages;
@@ -2178,6 +2201,7 @@
 			});
 			box.appendChild(div);
 		});
+		waiting.forEach(function (o) { box.appendChild(tmOutBubble(o)); });
 		box.scrollTop = (toBottom || nearBottom) ? box.scrollHeight : prevTop;
 		tmMusMark();
 		tmMarkRead(tmCurrent);
@@ -2266,12 +2290,16 @@
 
 	function tmRefresh(then) {
 		if (!tmWho() || !window.fetch) return;
-		fetch(tmUrl('ajax=1&list=1'), {credentials: 'same-origin'})
+		var asked = Date.now();
+		tmFetch(tmUrl('ajax=1&list=1'), {}, 30000)
 			.then(function (r) { return r.json(); })
 			.then(function (res) {
+				tmOffline = false;
 				if (!res || !res.messages) return;
+				var arrived = tmOutArrived(asked);
+				tmOutFlush();
 				if (res.theme !== undefined && res.theme != tmMdServer) { tmMdServer = res.theme; tmApplyLook(); tmPaintWalls(); }
-				var changed = JSON.stringify(tmMergeOlder(res.messages)) != JSON.stringify(tmConversation) || JSON.stringify(res.chats) != JSON.stringify(tmChats)
+				var changed = arrived || JSON.stringify(tmMergeOlder(res.messages)) != JSON.stringify(tmConversation) || JSON.stringify(res.chats) != JSON.stringify(tmChats)
 					|| (res.pins && !tmPinning && JSON.stringify(res.pins) != JSON.stringify(tmPins));
 				if (res.pins && !tmPinning) tmPins = res.pins;
 				tmConversation = tmMergeOlder(res.messages);
@@ -2290,7 +2318,7 @@
 					if (tmCurrent) tmOpen(tmCurrent, true); else tmRenderChats();
 				}
 			})
-			.catch(function () {});
+			.catch(function () { tmOffline = true; });
 	}
 
 	tmForm.addEventListener('submit', function (e) {
@@ -2348,6 +2376,7 @@
 			if (posterBlob) data.append('video_poster', posterBlob, 'poster.jpg');
 			if (audioSec) data.append('audio_duration', audioSec.toFixed(2));
 			if (videoSec) data.append('video_duration', videoSec.toFixed(2));
+			data.append('client_id', tmOutId());
 			parts.push(data);
 		}
 		tmEmojiPanel.classList.remove('tg-show');
@@ -2359,7 +2388,14 @@
 		tmGrow();
 		tmScrollEnd();
 		var errors = {too_big: tmText.tooBig.replace('%s', tmMaxFile), type: tmText.badType, upload: tmText.uploadError, text_only: tmText.fwdTextOnly, login: tmText.login};
-		var sent = 0;
+		var sent = 0, chatKey = tmCurrent;
+		var later = function () {
+			tmOutAdd(chatKey, parts.slice(sent));
+			sent = parts.length;
+			finish('');
+			tmOpen(tmCurrent, true);
+			tmScrollEnd();
+		};
 		var finish = function (error) {
 			status.textContent = error;
 			if (!sent && !tmInput.value) { tmInput.value = sentText; tmGrow(); }
@@ -2382,17 +2418,197 @@
 		};
 		var next = function () {
 			if (sent >= parts.length) { finish(''); return; }
+			// earlier messages of the chat are still waiting: keep the order
+			if (tmOffline || navigator.onLine === false || tmOutList(chatKey).some(function (o) { return !o.error; })) { later(); return; }
 			status.textContent = tmText.sending + (parts.length > 1 ? ' ' + (sent + 1) + '/' + parts.length : '');
-			fetch(location.pathname, {method: 'POST', body: parts[sent], credentials: 'same-origin'})
-				.then(function (r) { return r.json(); })
+			tmPostPart(parts[sent])
 				.then(function (res) {
 					if (res.sent) { sent++; next(); return; }
+					if (res.error == 'busy') { later(); return; }
 					finish(res.error == 'login' ? tmText.login : (errors[res.error] || tmText.notSent));
 				})
-				.catch(function () { finish(tmText.sendError); });
+				.catch(function (e) { if (e && e.tmBad) finish(tmText.sendError); else later(); });
 		};
 		next();
 	}
+
+	// --- Messages written without a connection ---
+	// Kept in IndexedDB (files too) until the server has taken them; client_id: the server takes each one once
+	var tmOutbox = [], tmOffline = false, tmOutBusy = false, tmOutUrls = {}, tmOutDb = null;
+	var tmOutHouseMs = 300000; // an old command must not surprise the house
+	function tmOutId() {
+		var id = '', bytes = new Uint8Array(16);
+		(window.crypto || window.msCrypto).getRandomValues(bytes);
+		for (var i = 0; i < 16; i++) id += ('0' + bytes[i].toString(16)).slice(-2);
+		return id;
+	}
+	function tmFetch(url, options, timeout) {
+		var stop = window.AbortController && timeout ? new AbortController() : null, timer = null;
+		options.credentials = 'same-origin';
+		if (stop) { options.signal = stop.signal; timer = setTimeout(function () { stop.abort(); }, timeout); }
+		return fetch(url, options).then(function (r) { clearTimeout(timer); return r; }, function (e) { clearTimeout(timer); throw e; });
+	}
+	// tmBad: the server is there, but its answer is wrong
+	function tmPostPart(data) {
+		var files = false;
+		data.forEach(function (v) { if (typeof v != 'string') files = true; });
+		data.set('ajax', '1');
+		return tmFetch(location.pathname, {method: 'POST', body: data}, files ? 0 : 15000).then(function (r) {
+			if (r.status >= 502 && r.status <= 504) throw new Error('offline');
+			return r.json().catch(function (e) { e.tmBad = true; throw e; });
+		});
+	}
+	function tmOutStore(run) {
+		if (!window.indexedDB) return Promise.resolve(null);
+		if (!tmOutDb) tmOutDb = new Promise(function (done, fail) {
+			var open = indexedDB.open('app_messages', 1);
+			open.onupgradeneeded = function () { open.result.createObjectStore('outbox', {keyPath: 'id'}); };
+			open.onsuccess = function () { done(open.result); };
+			open.onerror = fail;
+		});
+		return tmOutDb.then(function (db) {
+			return new Promise(function (done, fail) {
+				var t = db.transaction('outbox', 'readwrite'), req = run(t.objectStore('outbox'));
+				t.oncomplete = function () { done(req.result); };
+				t.onerror = t.onabort = fail;
+			});
+		}).catch(function () { return null; }); // no storage: the message lives while the page is open
+	}
+	function tmOutSave(o) { return tmOutStore(function (s) { return s.put({id: o.id, who: o.who, chat: o.chat, ts: o.ts, fields: o.fields, image: o.image, error: o.error, tries: o.tries, confirmed: o.confirmed}); }); }
+	function tmOutList(key) {
+		return tmOutbox.filter(function (o) { return o.who == tmWho() && (!key || o.chat == key); });
+	}
+	function tmOutAdd(key, parts, image) {
+		parts.forEach(function (data, i) {
+			var fields = [];
+			data.forEach(function (v, name) {
+				if (typeof v == 'string') fields.push([name, v]);
+				else if (v.size) fields.push([name, v, v.name]);
+			});
+			var o = {id: data.get('client_id'), who: tmWho(), chat: key, ts: Date.now() + i, fields: fields, image: image || '', error: '', tries: 0};
+			tmOutbox.push(o);
+			tmOutSave(o);
+		});
+	}
+	function tmOutRemove(o) {
+		tmOutbox = tmOutbox.filter(function (x) { return x !== o; });
+		(tmOutUrls[o.id] || []).forEach(function (u) { URL.revokeObjectURL(u); });
+		delete tmOutUrls[o.id];
+		return tmOutStore(function (s) { return s.delete(o.id); });
+	}
+	function tmOutRedraw() { if (tmCurrent) tmRender(false); tmRenderChats(); }
+	// sent ones stay on the screen until the list with them has come
+	function tmOutArrived(asked) {
+		var done = tmOutbox.filter(function (o) { return o.sent && o.sent <= asked; });
+		done.forEach(tmOutRemove);
+		return done.length > 0;
+	}
+	function tmOutFlush() {
+		if (tmOutBusy || tmOffline || !tmWho()) return;
+		var count = 0, end = function () {
+			tmOutBusy = false;
+			tmOutRedraw();
+			if (count) tmRefresh();
+		};
+		var next = function () {
+			var o = tmOutList().filter(function (x) { return !x.sent && !x.error; }).sort(function (a, b) { return a.ts - b.ts; })[0];
+			if (!o) { end(); return; }
+			if (o.chat == 'house' && !o.confirmed && Date.now() - o.ts > tmOutHouseMs) { o.error = 'house'; tmOutSave(o); next(); return; }
+			var data = new FormData();
+			o.fields.forEach(function (f) { if (f.length > 2) data.append(f[0], f[1], f[2]); else data.append(f[0], f[1]); });
+			tmPostPart(data).then(function (res) {
+				if (res.sent) {
+					o.sent = Date.now();
+					count++;
+					tmOutStore(function (s) { return s.delete(o.id); });
+				} else if (res.error == 'busy' || res.error == 'key' || res.error == 'rules') {
+					end();
+					return;
+				} else {
+					o.error = res.error || 'failed';
+					tmOutSave(o);
+				}
+				next();
+			}).catch(function (e) {
+				if (e && e.tmBad) {
+					if (++o.tries >= 3) o.error = 'failed';
+					tmOutSave(o);
+				} else {
+					tmOffline = true;
+				}
+				end();
+			});
+		};
+		if (!tmOutList().some(function (x) { return !x.sent && !x.error; })) return;
+		tmOutBusy = true;
+		next();
+	}
+	// the same fields as a message of the conversation has
+	function tmOutMessage(o) {
+		var m = {out: 1, id: 0, ts: Math.floor(o.ts / 1000), incoming: false, text: '', image: o.image, sticker: o.image ? 1 : 0, gone: []};
+		var d = new Date(o.ts), two = function (n) { return ('0' + n).slice(-2); };
+		m.time = two(d.getDate()) + '.' + two(d.getMonth() + 1) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
+		o.fields.forEach(function (f) {
+			var kind = {image: 'image', image_camera: 'image', audio: 'sound', video: 'video', video_camera: 'video', file: 'file'}[f[0]];
+			if (f[0] == 'message') m.text = f[1];
+			if (kind && f.length > 2) { m[kind] = f[1]; m.file_name = f[2]; }
+			if (f[0] == 'video_poster') m.poster = f[1];
+		});
+		return m;
+	}
+	function tmClock() {
+		var span = tmEl('span', 'tg-clock');
+		span.title = tmText.outWait;
+		span.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 3v3.200l2 1.300" fill="none" stroke="currentColor" stroke-width="1.300" stroke-linecap="round"/><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.300"/></svg>';
+		return span;
+	}
+	function tmOutBubble(o) {
+		var m = tmOutMessage(o), div = tmEl('div', 'tg-msg tg-out' + (o.error ? ' tg-out-late' : '') + (m.sticker ? ' tg-sticker' : ''));
+		var pic = m.image || m.poster;
+		if (pic) {
+			var img = document.createElement('img');
+			img.alt = '';
+			if (typeof pic == 'string') img.src = pic;
+			else {
+				if (!tmOutUrls[o.id]) tmOutUrls[o.id] = [URL.createObjectURL(pic)];
+				img.src = tmOutUrls[o.id][0];
+			}
+			div.appendChild(img);
+		}
+		if (m.video || m.sound || m.file) div.appendChild(tmEl('div', '', tmMessageText(Object.assign({}, m, {text: ''}))));
+		var t = tmEl('span', 'tg-time', m.time.split(' ')[1]);
+		t.appendChild(tmClock());
+		div.appendChild(t);
+		if (m.text && !m.sticker) tmAppendText(div, m.text);
+		if (o.error) div.appendChild(tmEl('div', 'tg-out-note', o.error == 'house' ? tmText.outHouse
+			: ({login: tmText.login, too_big: tmText.tooBig.replace('%s', tmMaxFile), type: tmText.badType, upload: tmText.uploadError, text_only: tmText.fwdTextOnly}[o.error] || tmText.notSent)));
+		if (o.sent) return div;
+		var acts = tmEl('div', 'tg-out-acts');
+		var act = function (text, run, cls) {
+			var b = tmEl('button', 'tg-btn' + (cls || ''), text);
+			b.type = 'button';
+			b.addEventListener('click', function (e) { e.stopPropagation(); run(); });
+			acts.appendChild(b);
+		};
+		act(tmText.outDelete, function () { tmOutRemove(o); tmOutRedraw(); }, ' tg-danger');
+		act(tmText.outSend, function () {
+			o.error = '';
+			o.tries = 0;
+			o.confirmed = true;
+			tmOutSave(o);
+			tmOutRedraw();
+			if (tmOffline) tmRefresh(); else tmOutFlush();
+		});
+		div.appendChild(acts);
+		div.addEventListener('click', function () { div.classList.toggle('tg-actions'); });
+		return div;
+	}
+	window.addEventListener('online', function () { tmOffline = false; tmRefresh(); });
+	tmOutStore(function (s) { return s.getAll(); }).then(function (list) {
+		(list || []).forEach(function (o) { if (!tmOutbox.some(function (x) { return x.id == o.id; })) tmOutbox.push(o); });
+		tmOutbox.sort(function (a, b) { return a.ts - b.ts; });
+		if (tmOutList().length) { tmOutRedraw(); tmRefresh(); }
+	});
 
 	// своя группа: диалог создания и изменения
 	var tmModal = document.getElementById('tm_modal'), tmEditing = null;

@@ -1190,6 +1190,15 @@ if (gr('mode') == 'cam_share' || gr('mode') == 'cam_unshare') {
 
 // отправка: в чат (chat=everyone|all|room:ID|group:ID|term:ИМЯ — получатели все участники, кроме себя)
 if ($this->mode == 'send_message' || gr('mode') == 'send_message') {
+    $client_id = (string)gr('client_id');
+    $claim = messagesSentClaim($client_id);
+    if ($claim != 'new') {
+        $json_out(array('sent' => ($claim == 'done') ? 1 : 0, 'error' => ($claim == 'done') ? '' : 'busy'));
+    }
+    $sent_out = function ($sent, $error) use ($client_id, $json_out) {
+        messagesSentFinish($client_id, $sent > 0);
+        $json_out(array('sent' => $sent, 'error' => $error));
+    };
     $chat_key = (string)gr('chat');
     $chat = ($chat_key != '') ? $find_chat($chat_key) : array();
     $to = !empty($chat['key']) ? array_values(array_diff($chat['members'], array($me_name, $me_user_key))) : array();
@@ -1197,7 +1206,7 @@ if ($this->mode == 'send_message' || gr('mode') == 'send_message') {
     $sticker = gr('sticker', 'int') ? messagesStickerGet(gr('sticker', 'int')) : array();
     if (gr('sticker', 'int')) {
         if (!count($sticker)) {
-            $json_out(array('sent' => 0, 'error' => 'upload'));
+            $sent_out(0, 'upload');
         }
         $text = $sticker['emoji'];
     }
@@ -1205,17 +1214,20 @@ if ($this->mode == 'send_message' || gr('mode') == 'send_message') {
         // общий чат MajorDoMo и комнаты: текст и фото (что умеет ядро); голосовые, видео, файлы — нет
         foreach (array('audio', 'file', 'video', 'video_camera') as $field) {
             if (!empty($_FILES[$field]['name']) && (!isset($_FILES[$field]['error']) || $_FILES[$field]['error'] != UPLOAD_ERR_NO_FILE)) {
-                $json_out(array('sent' => 0, 'error' => 'text_only'));
+                $sent_out(0, 'text_only');
             }
         }
         if (!$user_id) {
-            $json_out(array('sent' => 0, 'error' => 'login'));
+            $sent_out(0, 'login');
         }
         $image = count($sticker) ? $sticker['image'] : $save_upload('image', $image_ext, $max_media);
         if ($image == '' && $upload_error == '') {
             $image = $save_upload('image_camera', $image_ext, $max_media);
         }
-        $json_out(array('sent' => ($upload_error == '') ? $send_to_shouts($chat, $text, $image) : 0, 'error' => $upload_error));
+        if ($upload_error == '') {
+            messagesSentFinish($client_id, true); // a command must not run twice, even if a scenario breaks the request
+        }
+        $sent_out(($upload_error == '') ? $send_to_shouts($chat, $text, $image) : 0, $upload_error);
     }
     $image = count($sticker) ? $sticker['image'] : $save_upload('image', $image_ext, $max_media);
     if ($image == '') {
@@ -1246,16 +1258,23 @@ if ($this->mode == 'send_message' || gr('mode') == 'send_message') {
             $value = (float)str_replace(',', '.', (string)gr($name));
             return ($value > 0 && $value <= 600) ? round($value, 2) : 0;
         };
+        $answer = $answer_after_record();
+        $recorded = function ($sent) use ($answer, $client_id) {
+            if ($sent > 0) {
+                messagesSentFinish($client_id, true); // before the page gets the answer
+            }
+            $answer($sent);
+        };
         $sent = $send_to_terminals($chat, $to, $text, array('image' => $image, 'sound' => $sound, 'file' => $file,
             'file_name' => ($file != '') ? $upload_name('file') : '', 'video' => $video,
             'sound_duration' => ($sound != '') ? $browser_seconds('audio_duration') : 0,
-            'video_duration' => ($video != '') ? $browser_seconds('video_duration') : 0), gr('voice', 'int'), '', $answer_after_record());
+            'video_duration' => ($video != '') ? $browser_seconds('video_duration') : 0), gr('voice', 'int'), '', $recorded);
     }
     if ($responded) {
         $finish_session();
         exit;
     }
-    $json_out(array('sent' => $sent, 'error' => $upload_error));
+    $sent_out($sent, $upload_error);
 }
 
 // переслать сообщение в другой чат: kind=msg (переписка терминалов, только своя) или shout (общий чат
