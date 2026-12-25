@@ -17,6 +17,7 @@ include_once(DIR_MODULES . 'app_messages/messages_cameras.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_music.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_player.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_app.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_telegram.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reactions.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_stickers.inc.php');

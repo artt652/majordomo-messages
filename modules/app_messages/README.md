@@ -38,6 +38,7 @@
 | `modules/app_messages/messages_cameras.inc.php` | Связь с модулем go2rtc (камеры) |
 | `modules/app_messages/messages_music.inc.php` | Связь с модулем «Яндекс.Музыка» (yamusic) |
 | `modules/app_messages/messages_player.inc.php` | Пульт плееров терминалов |
+| `modules/app_messages/messages_app.inc.php` | Непрочитанные чаты для закрытого приложения Android |
 | `modules/app_messages/messages_unread.inc.php` | Счётчики непрочитанных — свойства объектов |
 | `modules/app_messages/messages_telegram.inc.php` | Telegram: встроенный бот (Bot API), очередь отправки, приём ответов |
 | `modules/app_messages/messages_account.inc.php` | Telegram: аккаунт вместо бота — состояние, настройки, отметки о прочтении |
@@ -68,7 +69,7 @@ messagesSend('Кухня', 'Ужин готов', array('from' => 'Гостин�
 
 ## Приложение для Android
 
-[majordomo-messenger](https://github.com/artt652/majordomo-messenger) 1.3.0 и новее показывает непрочитанные чаты уведомлениями: «Ответить», «Прочитано», нажатие открывает чат. Список чатов приложению передаёт страница, поэтому уведомления работают, пока приложение открыто или свёрнуто.
+[majordomo-messenger](https://github.com/artt652/majordomo-messenger) 1.3.0 и новее показывает непрочитанные чаты уведомлениями: «Ответить», «Прочитано», нажатие открывает чат. Список чатов приложению передаёт страница, пока приложение открыто или свёрнуто. С версии 1.4.0 на его стартовой странице есть «Уведомления после закрытия» (по умолчанию выключено): приложение само спрашивает сервер (`mode=app_unread`, `messages_app.inc.php`) и ждёт событий вебсокета. Без вебсокета — опрос раз в минуту по Wi-Fi и раз в 5 минут в мобильной сети; для мгновенных уведомлений вне дома нужен «Адрес вебсокета для внешнего доступа».
 
 ## Музыка
 

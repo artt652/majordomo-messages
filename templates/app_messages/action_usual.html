@@ -1304,7 +1304,8 @@
 					})
 			});
 		});
-		var json = JSON.stringify({chats: chats});
+		// url: the app asks it for the unread chats itself while the page is closed (mode=app_unread)
+		var json = JSON.stringify({chats: chats, url: location.origin + location.pathname, from: tmMe(), voice: document.getElementById('tm_voice_value').value});
 		if (json == tmAppLast) return;
 		tmAppLast = json;
 		window.MajordomoApp.unread(json);
