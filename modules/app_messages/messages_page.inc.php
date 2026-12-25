@@ -1003,6 +1003,9 @@ if (gr('mode') == 'chart_send') {
 if (gr('mode') == 'yandex') {
     $json_out($yandex_on ? array('devices' => messagesYandexDevices()) + messagesYandexState() : array('error' => 'no_access'));
 }
+if (gr('mode') == 'yandex_history') {
+    $json_out($yandex_on ? messagesYandexHistory(gr('id', 'int'), gr('hours', 'int')) : array('error' => 'no_access'));
+}
 if (gr('mode') == 'yandex_set' || gr('mode') == 'yandex_station') {
     $finish_session(); // Yandex may answer for several seconds
     $error = 'no_access';

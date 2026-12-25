@@ -10,7 +10,7 @@ function messagesYandexEnabled()
     static $enabled = null;
     if ($enabled === null) {
         $enabled = is_file(DIR_MODULES . 'yadevices/yadevices.class.php') && SQLSelectOne("SHOW TABLES LIKE 'yadevices_capabilities'")
-            && SQLSelectOne("SHOW TABLES LIKE 'yadevices'") && SQLSelectOne("SELECT ID FROM yadevices LIMIT 1");
+            && SQLSelectOne("SHOW TABLES LIKE 'yadevices'") && SQLSelectOne("SHOW TABLES LIKE 'yastations'") && messagesYandexCount();
     }
     return $enabled;
 }
@@ -30,7 +30,7 @@ function messagesYandexAllowed($config, $user_id, $is_admin)
 
 function messagesYandexCount()
 {
-    $row = SQLSelectOne("SELECT COUNT(*) AS TOTAL FROM yadevices");
+    $row = SQLSelectOne("SELECT (SELECT COUNT(*) FROM yadevices) + (SELECT COUNT(*) FROM yastations WHERE IOT_ID NOT IN (SELECT IOT_ID FROM yadevices)) AS TOTAL");
     return (int)$row['TOTAL'];
 }
 
@@ -161,6 +161,19 @@ function messagesYandexControl($cap)
     return count($items) ? array_merge($control, array('type' => 'list', 'items' => $items)) : array();
 }
 
+// What can only be seen: read only (a lock, for example) or the module does not know the allowed values
+function messagesYandexInfo($cap)
+{
+    $value = (string)$cap['VALUE'];
+    if ($value === '' || mb_strlen($value, 'UTF-8') > 40 || strpos('{[', $value[0]) !== false
+        || !preg_match('/^devices\.capabilities\.(\w+)(?:\.(.+))?$/', $cap['TITLE'], $m) || (isset($m[2]) && ($m[2] == 'hsv' || $m[2] == 'rgb'))) {
+        return array();
+    }
+    $words = messagesYandexWords('MESSAGES_YANDEX_NAMES');
+    $instance = (!isset($m[2]) || $m[2] == 'unknown' || isset($words[$m[1]])) ? $m[1] : $m[2];
+    return array('name' => messagesYandexName($instance), 'text' => messagesYandexValue($instance, $value));
+}
+
 function messagesYandexStation($station)
 {
     $cover = str_replace('%%', '', (string)$station['COVER']);
@@ -184,7 +197,12 @@ function messagesYandexDevices()
     foreach (SQLSelect("SELECT ID, YADEVICE_ID, TITLE, VALUE, READONLY, ALLOWPARAMS FROM yadevices_capabilities ORDER BY ID") as $row) {
         $caps[$row['YADEVICE_ID']][] = $row;
     }
-    foreach (SQLSelect("SELECT * FROM yadevices ORDER BY HOUSE, ROOM='', ROOM, TITLE, ID") as $row) {
+    $devices = SQLSelect("SELECT * FROM yadevices ORDER BY HOUSE, ROOM='', ROOM, TITLE, ID");
+    // stations that the module has not in the common list: the ID is negative
+    foreach (array_diff_key($stations, array_flip(array_column($devices, 'IOT_ID'))) as $row) {
+        $devices[] = array('ID' => -$row['ID'], 'IOT_ID' => $row['IOT_ID'], 'TITLE' => $row['TITLE'], 'ROOM' => '', 'HOUSE' => count($devices) ? $devices[0]['HOUSE'] : '', 'DEVICE_TYPE' => 'station');
+    }
+    foreach ($devices as $row) {
         $station = isset($stations[$row['IOT_ID']]) ? $stations[$row['IOT_ID']] : array();
         $device = array('id' => (int)$row['ID'], 'title' => (string)$row['TITLE'], 'room' => (string)$row['ROOM'], 'house' => (string)$row['HOUSE'],
             'icon' => messagesYandexIcon(!empty($station) ? 'station' : (string)$row['DEVICE_TYPE']), 'online' => !empty($station['IS_ONLINE']) ? 1 : 0,
@@ -194,7 +212,8 @@ function messagesYandexDevices()
                 $device['online'] = ($device['online'] || $cap['VALUE'] == 1) ? 1 : 0;
             } elseif (preg_match('/^devices\.properties\.\w+\.(.+)$/', $cap['TITLE'], $m)) {
                 if ((string)$cap['VALUE'] !== '' && $m[1] != 'unknown') {
-                    $device['sensors'][] = array('name' => messagesYandexName($m[1]), 'text' => messagesYandexValue($m[1], $cap['VALUE']));
+                    $device['sensors'][] = array('name' => messagesYandexName($m[1]), 'text' => messagesYandexValue($m[1], $cap['VALUE']),
+                        'chart' => (strpos($cap['TITLE'], '.float.') && is_numeric($cap['VALUE'])) ? (int)$cap['ID'] : 0);
                 }
             } elseif ($control = messagesYandexControl($cap)) {
                 if ($control['type'] == 'on_off') {
@@ -202,6 +221,8 @@ function messagesYandexDevices()
                 } else {
                     $device['controls'][] = $control;
                 }
+            } elseif ($info = messagesYandexInfo($cap)) {
+                $device['sensors'][] = $info + array('chart' => 0);
             }
         }
         if (!empty($station)) {
@@ -266,7 +287,8 @@ function messagesYandexSet($id, $value)
 // play, stop, next, prev, setVolume (0-10), text - to say, command - to do; returns '' or an error
 function messagesYandexCommand($id, $command, $value = '')
 {
-    $station = SQLSelectOne("SELECT s.* FROM yastations s JOIN yadevices d ON d.IOT_ID=s.IOT_ID WHERE d.ID=" . (int)$id);
+    $station = (int)$id < 0 ? SQLSelectOne("SELECT * FROM yastations WHERE ID=" . -(int)$id)
+        : SQLSelectOne("SELECT s.* FROM yastations s JOIN yadevices d ON d.IOT_ID=s.IOT_ID WHERE d.ID=" . (int)$id);
     if (empty($station['ID']) || !in_array($command, array('play', 'stop', 'next', 'prev', 'setVolume', 'text', 'command'), true)) {
         return 'not_found';
     }
@@ -305,4 +327,124 @@ function messagesYandexCommand($id, $command, $value = '')
     }
     DebMes('Yandex: ' . $station['TITLE'] . ', ' . $command . ($command == 'setVolume' ? ' = ' . $value : '') . ($ok ? '' : ': failed'), 'app_messages');
     return $ok ? '' : 'station';
+}
+
+// The yadevices module keeps no history: values of the sensors are written here every 5 minutes.
+// Only changes and one record an hour; nothing while the device or the cycle of the module is off
+define('MESSAGES_YANDEX_STEP', 300);
+define('MESSAGES_YANDEX_BEAT', 3600);
+define('MESSAGES_YANDEX_DAYS', 30);
+
+function messagesYandexHistoryReady()
+{
+    static $ready = false;
+    if (!$ready) {
+        SQLExec("CREATE TABLE IF NOT EXISTS messages_yandex_history (ID int(10) unsigned NOT NULL auto_increment, CAP_ID int(10) NOT NULL DEFAULT '0',"
+            . " VALUE float NOT NULL DEFAULT '0', ADDED int(10) NOT NULL DEFAULT '0', PRIMARY KEY (ID), KEY CAP_ID (CAP_ID, ADDED))");
+        $ready = true;
+    }
+    return $ready;
+}
+
+// Every minute from processSubscription()
+function messagesYandexRecord($config)
+{
+    if (messagesYandexAccess($config) == 'off' || (int)date('i') % (MESSAGES_YANDEX_STEP / 60) || !messagesYandexEnabled()) {
+        return;
+    }
+    $state = messagesYandexState();
+    if (!$state['live']) {
+        return;
+    }
+    messagesYandexHistoryReady();
+    $last = array();
+    foreach (SQLSelect("SELECT h.CAP_ID, h.VALUE, h.ADDED FROM messages_yandex_history h JOIN (SELECT CAP_ID, MAX(ADDED) AS ADDED FROM messages_yandex_history"
+        . " GROUP BY CAP_ID) l ON l.CAP_ID=h.CAP_ID AND l.ADDED=h.ADDED") as $row) {
+        $last[$row['CAP_ID']] = $row;
+    }
+    $values = array();
+    foreach (SQLSelect("SELECT c.ID, c.VALUE FROM yadevices_capabilities c LEFT JOIN yadevices_capabilities o ON o.YADEVICE_ID=c.YADEVICE_ID AND o.TITLE='devices.online'"
+        . " WHERE c.TITLE LIKE 'devices.properties.float.%' AND c.VALUE!='' AND (o.ID IS NULL OR o.VALUE!='0')") as $row) {
+        $old = isset($last[$row['ID']]) ? $last[$row['ID']] : array();
+        if (is_numeric($row['VALUE']) && (empty($old) || abs($old['VALUE'] - $row['VALUE']) > 0.0001 * max(1, abs($row['VALUE'])) || time() - $old['ADDED'] >= MESSAGES_YANDEX_BEAT)) {
+            $values[] = '(' . (int)$row['ID'] . ', ' . (float)$row['VALUE'] . ', ' . time() . ')';
+        }
+    }
+    if (count($values)) {
+        SQLExec("INSERT INTO messages_yandex_history (CAP_ID, VALUE, ADDED) VALUES " . implode(', ', $values));
+    }
+}
+
+function messagesYandexCleanup()
+{
+    if (SQLSelectOne("SHOW TABLES LIKE 'messages_yandex_history'")) {
+        SQLExec("DELETE FROM messages_yandex_history WHERE ADDED<" . (time() - MESSAGES_YANDEX_DAYS * 86400));
+    }
+}
+
+// History of the property linked in the module, if MajorDoMo keeps it
+function messagesYandexLinked($cap, $from)
+{
+    $points = array();
+    if ($cap['LINKED_OBJECT'] != '' && $cap['LINKED_PROPERTY'] != '' && getHistoryValueId($cap['LINKED_OBJECT'] . '.' . $cap['LINKED_PROPERTY'])) {
+        foreach (getHistory($cap['LINKED_OBJECT'] . '.' . $cap['LINKED_PROPERTY'], $from) as $row) {
+            if (is_numeric($row['VALUE'])) {
+                $points[] = array(strtotime($row['ADDED']), (float)$row['VALUE']);
+            }
+        }
+    }
+    return $points;
+}
+
+// Points of a sensor for the last hours: [time, value]; breaks in the own records are null values
+function messagesYandexHistory($id, $hours)
+{
+    $hours = in_array($hours, array(24, 168, 720), true) ? $hours : 24;
+    $cap = SQLSelectOne("SELECT * FROM yadevices_capabilities WHERE TITLE LIKE 'devices.properties.float.%' AND ID=" . (int)$id);
+    if (empty($cap['ID'])) {
+        return array('error' => 'not_found');
+    }
+    $now = time();
+    $from = $now - $hours * 3600;
+    $linked = true;
+    $raw = messagesYandexLinked($cap, $from);
+    if (count($raw) < 2) {
+        $linked = false;
+        $raw = array();
+        messagesYandexHistoryReady();
+        foreach (SQLSelect("SELECT ADDED, VALUE FROM messages_yandex_history WHERE CAP_ID=" . (int)$cap['ID'] . " AND ADDED>=$from ORDER BY ADDED") as $row) {
+            $raw[] = array((int)$row['ADDED'], (float)$row['VALUE']);
+        }
+    }
+    $res = array('from' => $from, 'to' => $now, 'points' => array(), 'unit' => messagesYandexUnit(preg_replace('/^.*\.float\./', '', $cap['TITLE'])), 'linked' => $linked ? 1 : 0);
+    if (!count($raw)) {
+        return $res;
+    }
+    $values = array_column($raw, 1);
+    $res += array('min' => round(min($values), 2), 'max' => round(max($values), 2));
+    // not more than 300 points: the average of every part
+    $part = max(1, ($now - $from) / 300);
+    $sum = array();
+    foreach ($raw as $point) {
+        $i = (int)(($point[0] - $from) / $part);
+        if (!isset($sum[$i])) {
+            $sum[$i] = array($point[0], 0, 0);
+        }
+        $sum[$i][1] += $point[1];
+        $sum[$i][2]++;
+    }
+    $gap = MESSAGES_YANDEX_BEAT + 2 * MESSAGES_YANDEX_STEP + $part;
+    $before = 0;
+    foreach ($sum as $s) {
+        if (!$linked && $before && $s[0] - $before > $gap) {
+            $res['points'][] = array($before + MESSAGES_YANDEX_BEAT, null);
+        }
+        $before = $s[0];
+        $res['points'][] = array($s[0], round($s[1] / $s[2], 2));
+    }
+    // the last value still holds
+    if ($linked || $now - $before <= $gap) {
+        $res['points'][] = array($now, round(end($values), 2));
+    }
+    return $res;
 }
