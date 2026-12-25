@@ -372,7 +372,7 @@ $all_terminals = array();
 // его входящие не помечаются доставленными и прочитанными
 $peek = $as_admin && !empty($me['NAME']) && strcasecmp($me['NAME'], 'MAIN') != 0;
 // страница открыта — терминал в сети: отметить активность, как shoutbox и command.php (не чаще раза в минуту)
-if (!$peek && !empty($me['ID']) && (empty($me['LATEST_ACTIVITY']) || strtotime($me['LATEST_ACTIVITY']) < time() - 60)) {
+if (!$peek && gr('mode') != 'app_unread' && !empty($me['ID']) && (empty($me['LATEST_ACTIVITY']) || strtotime($me['LATEST_ACTIVITY']) < time() - 60)) {
     $activity = array('ID' => (int)$me['ID'], 'LATEST_ACTIVITY' => date('Y-m-d H:i:s'), 'IS_ONLINE' => 1);
     SQLUpdate('terminals', $activity);
 }
@@ -1267,6 +1267,13 @@ if (gr('mode') == 'mark_read' && $can_write) {
         $cond = "CHAT='" . DBSafe($key) . "'";
     }
     $count = 0;
+    // the closed Android app: the page itself keeps this mark in the browser
+    $chat = $find_chat($key);
+    if (!empty($chat['key']) && ($chat['type'] == 'house' || $chat['type'] == 'shoutroom')) {
+        $room = ($chat['type'] == 'house') ? 0 : (int)substr($key, 6);
+        $last = SQLSelectOne("SELECT MAX(ID) AS M FROM shouts WHERE ROOM_ID=$room");
+        messagesAppShoutMark($me_name != '' ? $me_name : $me_user_key, $key, $last['M']);
+    }
     if ($cond != '') {
         $rows = SQLSelect("SELECT ID, FROM_ID, FROM_USER, FROM_NAME FROM messages_history WHERE $to_me_sql AND READ_AT=0 AND $cond");
         if (count($rows)) {
@@ -1540,6 +1547,30 @@ $shout_select = function ($room_id, $before, $limit) {
         . " LEFT JOIN users ON shouts.MEMBER_ID=users.ID WHERE shouts.ROOM_ID=" . (int)$room_id
         . ($before > 0 ? " AND shouts.ID<" . (int)$before : '') . " ORDER BY shouts.ID DESC LIMIT " . (int)$limit);
 };
+
+// unread chats for the Android app while its page is closed
+if (gr('ajax') && gr('mode') == 'app_unread') {
+    if (!$can_write || $peek) {
+        $json_out(array('error' => 'key'));
+    }
+    $unread = $build_messages(SQLSelect("SELECT * FROM messages_history WHERE $to_me_sql AND HIDE_TO=0 AND READ_AT=0 ORDER BY ID DESC LIMIT 1000"), $page_first);
+    $who = ($me_name != '') ? $me_name : $me_user_key;
+    foreach ($shout_chats as $room_id => $chat_key) {
+        $read = messagesAppShoutRead($who, $chat_key);
+        foreach ($build_shouts($shout_select($room_id, 0, 50), $chat_key) as $m) {
+            if ($m['id'] > $read) {
+                $unread[] = $m;
+            }
+        }
+    }
+    $unread = array_filter($unread, function ($m) {
+        return $m['incoming'] && empty($m['read']);
+    });
+    $this->getConfig();
+    $json_out(array('chats' => messagesAppChats($unread, $chats, $colors, $emojis), 'me' => array_values(array_filter(array($me_name, $me_user_key))),
+        'ws_port' => (defined('WEBSOCKETS_PORT') && !(defined('DISABLE_WEBSOCKETS') && DISABLE_WEBSOCKETS == 1)) ? (int)WEBSOCKETS_PORT : 0,
+        'ws_external' => isset($this->config['MESSAGES_WS_EXTERNAL']) ? messagesWsUrl($this->config['MESSAGES_WS_EXTERNAL']) : ''));
+}
 
 // строки переписки чата, видимые этому терминалу (личный: между ним и собеседником; групповой: CHAT)
 $chat_sql = function ($chat) use ($mine_sql, $to_me_sql, $from_me_sql, $party_sql) {
