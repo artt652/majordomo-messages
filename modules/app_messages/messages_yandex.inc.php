@@ -107,6 +107,84 @@ function messagesYandexIcon($type)
     return '⚙️';
 }
 
+// Group of the device type, the names and the order are in MESSAGES_YANDEX_TYPES
+function messagesYandexType($type)
+{
+    $groups = array('sensor' => 'sensor|smart_meter', 'station' => 'station|smart_speaker', 'light' => 'light|dimmer', 'socket' => 'socket|switch|module',
+        'climate' => 'thermostat|humidifier|purifier|ventilation', 'openable' => 'openable|curtain', 'media' => 'media_device', 'camera' => 'camera',
+        'appliance' => 'vacuum_cleaner|washing_machine|dishwasher|cooking|iron|refrigerator|pet_');
+    foreach ($groups as $group => $pattern) {
+        if (preg_match('/' . $pattern . '/', $type)) {
+            return $group;
+        }
+    }
+    return 'other';
+}
+
+function messagesYandexTypes()
+{
+    $list = array();
+    foreach (messagesYandexWords('MESSAGES_YANDEX_TYPES') as $key => $words) {
+        $list[] = array('key' => $key, 'title' => $words[0]);
+    }
+    return $list;
+}
+
+function messagesYandexViewReady()
+{
+    static $ready = false;
+    if (!$ready) {
+        SQLExec("CREATE TABLE IF NOT EXISTS messages_yandex_view (ID int(10) unsigned NOT NULL auto_increment, OWNER varchar(50) NOT NULL DEFAULT '',"
+            . " DATA text, PRIMARY KEY (ID), KEY OWNER (OWNER))");
+        $ready = true;
+    }
+}
+
+// Grouping and order of the devices: each user and each terminal has its own, as the pinned chats. $owner: user:ID or terminal:ID
+// group - room, type, none; sort - name, on, own; devices - IDs; groups - keys of rooms and types in the own order
+function messagesYandexViewClean($data)
+{
+    $data = is_array($data) ? $data : array();
+    $view = array('group' => 'room', 'sort' => 'name', 'devices' => array(), 'groups' => array('room' => array(), 'type' => array()));
+    foreach (array('group' => array('room', 'type', 'none'), 'sort' => array('name', 'on', 'own')) as $key => $allowed) {
+        if (isset($data[$key]) && in_array($data[$key], $allowed, true)) {
+            $view[$key] = $data[$key];
+        }
+    }
+    foreach (isset($data['devices']) && is_array($data['devices']) ? array_slice($data['devices'], 0, 2000) : array() as $id) {
+        if (is_int($id)) {
+            $view['devices'][] = $id;
+        }
+    }
+    foreach ($view['groups'] as $key => $list) {
+        foreach (isset($data['groups'][$key]) && is_array($data['groups'][$key]) ? array_slice($data['groups'][$key], 0, 200) : array() as $name) {
+            if (is_string($name)) {
+                $view['groups'][$key][] = mb_substr($name, 0, 250, 'UTF-8');
+            }
+        }
+    }
+    return $view;
+}
+
+function messagesYandexView($owner)
+{
+    messagesYandexViewReady();
+    $row = $owner != '' ? SQLSelectOne("SELECT DATA FROM messages_yandex_view WHERE OWNER='" . DBSafe($owner) . "' ORDER BY ID DESC LIMIT 1") : array();
+    return messagesYandexViewClean(!empty($row['DATA']) ? json_decode($row['DATA'], true) : array());
+}
+
+function messagesYandexViewSave($owner, $json)
+{
+    $data = json_encode(messagesYandexViewClean(json_decode((string)$json, true)));
+    if ($owner == '' || strlen($data) > 60000) {
+        return false;
+    }
+    messagesYandexViewReady();
+    SQLExec("DELETE FROM messages_yandex_view WHERE OWNER='" . DBSafe($owner) . "'");
+    $rec = array('OWNER' => $owner, 'DATA' => $data);
+    return (bool)SQLInsert('messages_yandex_view', $rec);
+}
+
 // Values "no" and "yes" of what has two states: switches and event sensors. Clicks and vibration are moments, not states
 function messagesYandexStates($title)
 {
@@ -234,6 +312,7 @@ function messagesYandexDevices()
     foreach ($devices as $row) {
         $station = isset($stations[$row['IOT_ID']]) ? $stations[$row['IOT_ID']] : array();
         $device = array('id' => (int)$row['ID'], 'title' => (string)$row['TITLE'], 'room' => (string)$row['ROOM'], 'house' => (string)$row['HOUSE'],
+            'type' => messagesYandexType(!empty($station) ? 'station' : (string)$row['DEVICE_TYPE']),
             'icon' => messagesYandexIcon(!empty($station) ? 'station' : (string)$row['DEVICE_TYPE']), 'online' => !empty($station['IS_ONLINE']) ? 1 : 0,
             'controls' => array(), 'sensors' => array());
         foreach (isset($caps[$row['ID']]) ? $caps[$row['ID']] : array() as $cap) {
