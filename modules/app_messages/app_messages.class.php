@@ -17,6 +17,7 @@ include_once(DIR_MODULES . 'app_messages/messages_cameras.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_music.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_charts.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_rss.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_yandex.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_player.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_app.inc.php');
@@ -140,7 +141,7 @@ class app_messages extends module
             return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
         };
         // вкладка, которую открыть после сохранения (у каждой вкладки своя форма)
-        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
+        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
         $this->adminTelegram($out, $h);
         $this->adminPush($out, $h);
         if (gr('ws_save')) {
@@ -165,6 +166,10 @@ class app_messages extends module
             $this->config['MESSAGES_RSS_ACCESS'] = messagesRssAccess(array('MESSAGES_RSS_ACCESS' => gr('rss_access')));
             $this->saveConfig();
             $out['SAVED'] = 'rss';
+        } elseif (gr('yandex_save')) {
+            $this->config['MESSAGES_YANDEX_ACCESS'] = messagesYandexAccess(array('MESSAGES_YANDEX_ACCESS' => gr('yandex_access')));
+            $this->saveConfig();
+            $out['SAVED'] = 'yandex';
         }
         $user_id = gr('user_key_create', 'int');
         if ($user_id && SQLSelectOne("SELECT ID FROM users WHERE ID=" . (int)$user_id)) {
@@ -190,6 +195,8 @@ class app_messages extends module
         $out['CHARTS_DRAW'] = messagesChartsCanDraw() ? 1 : 0;
         $out['CHARTS_ACCESS'] = messagesChartsAccess($this->config);
         $out['RSS_ENABLED'] = messagesRssEnabled() ? 1 : 0;
+        $out['YANDEX_ENABLED'] = messagesYandexEnabled() ? 1 : 0;
+        $out['YANDEX_ACCESS'] = messagesYandexAccess($this->config);
         $out['RSS_ACCESS'] = messagesRssAccess($this->config);
         $out['MUSIC_FADES'] = array();
         foreach (messagesMusicFades() as $fade) {

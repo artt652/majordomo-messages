@@ -31,6 +31,7 @@
 	<li><a href="#tab_music" data-tab="tab_music"><#LANG_MESSAGES_MUSIC#></a></li>
 	<li><a href="#tab_charts" data-tab="tab_charts"><#LANG_MESSAGES_CHARTS#></a></li>
 	<li><a href="#tab_rss" data-tab="tab_rss"><#LANG_MESSAGES_RSS#></a></li>
+	<li><a href="#tab_yandex" data-tab="tab_yandex"><#LANG_MESSAGES_YANDEX#></a></li>
 	<li><a href="#tab_telegram" data-tab="tab_telegram">Telegram</a></li>
 	<li><a href="#tab_push" data-tab="tab_push">Android</a></li>
 </ul>
@@ -245,6 +246,31 @@
 <input type="hidden" name="tab" value="rss">
 </form>
 [#endif RSS_ENABLED#]
+</div>
+<div class="tab-pane" id="tab_yandex">
+[#if SAVED="yandex"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
+<p class="help-block">[#if YANDEX_ENABLED="1"#]<#LANG_MESSAGES_YANDEX_MODULE#> <a href="?(panel:{action=yadevices})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else YANDEX_ENABLED#]<#LANG_MESSAGES_YANDEX_NO_MODULE#> <a href="https://github.com/artt652/majordomo-yadevices" target="_blank">artt652/majordomo-yadevices</a>[#endif YANDEX_ENABLED#]</p>
+[#if YANDEX_ENABLED="1"#]
+<form action="?" method="post" class="form-horizontal">
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_YANDEX_ACCESS#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="yandex_access" class="form-control">
+			<option value="all"[#if YANDEX_ACCESS="all"#] selected[#endif YANDEX_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_ALL#></option>
+			<option value="users"[#if YANDEX_ACCESS="users"#] selected[#endif YANDEX_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_USERS#></option>
+			<option value="admins"[#if YANDEX_ACCESS="admins"#] selected[#endif YANDEX_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_ADMINS#></option>
+			<option value="off"[#if YANDEX_ACCESS="off"#] selected[#endif YANDEX_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
+		</select>
+		<p class="help-block"><#LANG_MESSAGES_YANDEX_ACCESS_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button></div>
+</div>
+<input type="hidden" name="yandex_save" value="1">
+<input type="hidden" name="tab" value="yandex">
+</form>
+[#endif YANDEX_ENABLED#]
 </div>
 <div class="tab-pane" id="tab_push">
 [#if PUSH_SAVED="1"#]<div class="alert alert-success"><#LANG_MESSAGES_PUSH_SAVED#></div>[#endif PUSH_SAVED#]
