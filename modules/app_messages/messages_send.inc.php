@@ -417,6 +417,7 @@ function messagesSend($to, $message, $options = array())
 // Событие вебсокета TERMINAL_MESSAGE для страниц «Сообщения»: FROM — кто, TO — список, кого касается
 function messagesNotify($from, $to)
 {
+    messagesPushMark(array_merge(array($from), (array)$to));
     if (function_exists('postToWebSocketQueue')) {
         postToWebSocketQueue('TERMINAL_MESSAGE', json_encode(array('FROM' => (string)$from, 'TO' => array_values(array_unique((array)$to)),
             'TIME' => time())), 'PostEvent');
