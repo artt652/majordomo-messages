@@ -136,21 +136,23 @@ class app_messages extends module
             return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
         };
         // вкладка, которую открыть после сохранения (у каждой вкладки своя форма)
-        $out['TAB'] = (gr('tab') == 'terminals') ? 'tab_terminals' : (gr('tab') == 'telegram' ? 'tab_telegram' : (gr('tab') == 'push' ? 'tab_push' : ''));
+        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
         $this->adminTelegram($out, $h);
         $this->adminPush($out, $h);
         if (gr('ws_save')) {
             $this->config['MESSAGES_WS_EXTERNAL'] = messagesWsUrl(gr('ws_external'));
             $this->config['MESSAGES_HISTORY_DAYS'] = (string)max(0, min(3650, (int)gr('history_days')));
-            if (gr('cam_link_minutes') !== '') {
-                $this->config['MESSAGES_CAM_LINK_MINUTES'] = (string)max(1, min(1440, (int)gr('cam_link_minutes')));
-            }
-            if (isset($_REQUEST['music_access'])) {
-                $this->config['MESSAGES_MUSIC_ACCESS'] = messagesMusicAccess(array('MESSAGES_MUSIC_ACCESS' => gr('music_access')));
-                $this->config['MESSAGES_MUSIC_FADE'] = (string)messagesMusicFade(array('MESSAGES_MUSIC_FADE' => gr('music_fade')));
-            }
             $this->saveConfig();
-            $out['SAVED'] = 1;
+            $out['SAVED'] = 'general';
+        } elseif (gr('cam_save') && gr('cam_link_minutes') !== '') {
+            $this->config['MESSAGES_CAM_LINK_MINUTES'] = (string)max(1, min(1440, (int)gr('cam_link_minutes')));
+            $this->saveConfig();
+            $out['SAVED'] = 'cameras';
+        } elseif (gr('music_save')) {
+            $this->config['MESSAGES_MUSIC_ACCESS'] = messagesMusicAccess(array('MESSAGES_MUSIC_ACCESS' => gr('music_access')));
+            $this->config['MESSAGES_MUSIC_FADE'] = (string)messagesMusicFade(array('MESSAGES_MUSIC_FADE' => gr('music_fade')));
+            $this->saveConfig();
+            $out['SAVED'] = 'music';
         }
         $user_id = gr('user_key_create', 'int');
         if ($user_id && SQLSelectOne("SELECT ID FROM users WHERE ID=" . (int)$user_id)) {
