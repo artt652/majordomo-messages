@@ -335,9 +335,10 @@ function messagesSend($to, $message, $options = array())
             $who = (!empty($from['ID']) ? 'terminal ' . $from['NAME'] : ($sender != '' ? $sender : '-'));
         }
         $where = (PHP_SAPI != 'cli' && !empty($_SERVER['REMOTE_ADDR'])) ? 'IP ' . $_SERVER['REMOTE_ADDR'] : 'script';
-        DebMes('messagesSend ' . substr($send_id, 0, 8) . " from $who ($where) to " . implode(', ', $recipients) . ': '
-            . messagesLogSafe($message) . ($image != '' ? " (image: $image)" : '') . ($sound != '' ? " (sound: $sound)" : '')
-            . ($video != '' ? " (video: $video)" : '') . ($file != '' ? " (file: $file)" : '') . ($stream != '' ? " (camera: $stream)" : '')
+        // the log may be open over HTTP: no texts and no paths of attachments
+        DebMes('messagesSend ' . substr($send_id, 0, 8) . " from $who ($where) to " . implode(', ', $recipients) . ':'
+            . ($message != '' ? ' text' : '') . ($image != '' ? ' (image)' : '') . ($sound != '' ? ' (sound)' : '')
+            . ($video != '' ? ' (video)' : '') . ($file != '' ? ' (file)' : '') . ($stream != '' ? " (camera: $stream)" : '')
             . (!empty($music) ? ' (music: ' . messagesLogSafe(messagesMusicTitle($music)) . ')' : ''), 'app_messages');
         messagesNotify(!empty($from_user['ID']) ? 'user:' . (int)$from_user['ID'] : $from_name, $recipients);
     }
