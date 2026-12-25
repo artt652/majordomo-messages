@@ -702,11 +702,13 @@ class app_messages extends module
                 messagesCleanup(messagesHistoryDays($this->config));
                 messagesReactionsCleanup();
                 messagesStickersCleanup();
+                messagesYandexCleanup();
                 if (messagesTelegramServes()) {
                     messagesTelegramCleanup(messagesHistoryDays($this->config));
                 }
             }
             messagesUnreadUpdate();
+            messagesYandexRecord($this->config);
             if (messagesPushEnabled() && !messagesTelegramCycleRunning()) {
                 messagesPushProcess();
             }
@@ -746,6 +748,7 @@ class app_messages extends module
         SQLDropTable('messages_push');
         SQLDropTable('messages_pins');
         SQLDropTable('messages_sent');
+        SQLDropTable('messages_yandex_history');
         SQLDropTable('messages_colors');
         SQLDropTable('messages_tokens');
         SQLDropTable('messages_reactions');
@@ -821,6 +824,12 @@ class app_messages extends module
  messages_sent: DONE int(3) NOT NULL DEFAULT '0'
  messages_sent: ADDED int(10) NOT NULL DEFAULT '0'
  messages_sent: INDEX (CLIENT_ID)
+
+ messages_yandex_history: ID int(10) unsigned NOT NULL auto_increment
+ messages_yandex_history: CAP_ID int(10) NOT NULL DEFAULT '0'
+ messages_yandex_history: VALUE float NOT NULL DEFAULT '0'
+ messages_yandex_history: ADDED int(10) NOT NULL DEFAULT '0'
+ messages_yandex_history: INDEX (CAP_ID, ADDED)
 
  messages_push: ID int(10) unsigned NOT NULL auto_increment
  messages_push: TOKEN text
