@@ -27,6 +27,7 @@
  *       'stream_duration' => 60,                // сколько секунд показывать поток (по умолчанию 60)
  *       'music' => '12345',                     // трек Яндекс Музыки (модуль yamusic): ID или array('owner', 'playlist', 'song'),
  *                                               // без song — плейлист; на странице — карточка с плеером, на устройство — название
+ *       'chart' => 5,                           // график модуля charts (ID) — картинкой; без текста — с названием графика
  *       'snapshot' => false,                    // без снимка потока (по умолчанию — снимок в сообщение)
  *       'history' => false,                     // только на устройства, без записи в переписку
  *       'link' => 'id',                         // временный доступ к камере (messagesCamLinkCreate): на странице —
@@ -174,6 +175,16 @@ function messagesSend($to, $message, $options = array())
     $link = (isset($options['link']) && preg_match('/^[0-9a-f]{32}$/', (string)$options['link'])) ? (string)$options['link'] : '';
     if ($stream != '' && $image == '' && (!isset($options['snapshot']) || $options['snapshot'])) {
         $image = messagesGo2rtcSnapshot($stream);
+    }
+    // a chart of the charts module as a picture
+    if (!empty($options['chart']) && $image == '' && messagesChartsEnabled()) {
+        $image = messagesChartFile((int)$options['chart']);
+        if ($image == '') {
+            DebMes('messagesSend: no picture of the chart ' . (int)$options['chart'], 'app_messages');
+        } elseif ($message == '') {
+            $chart = SQLSelectOne("SELECT TITLE FROM charts WHERE ID=" . (int)$options['chart']);
+            $message = (string)$chart['TITLE'];
+        }
     }
     // history => false — только на устройства, в переписку не пишется
     $history = !isset($options['history']) || $options['history'];

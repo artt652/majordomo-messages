@@ -323,6 +323,17 @@
 	.tg-cam-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 5px; color: #fff; font-size: 13px; font-weight: 600;
 		background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.6)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.tg-cam-share { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 10px; }
+	/* "Charts": cards with a picture of the chart, a tap opens the live chart */
+	.tg-charts .tg-cam { aspect-ratio: auto; background: var(--tg-panel); }
+	.tg-charts .tg-cam img, .tg-chart-none { aspect-ratio: 16 / 9; height: auto; }
+	.tg-chart-none { display: none; align-items: center; justify-content: center; padding: 8px; text-align: center; font-size: 12px; color: var(--tg-muted); }
+	.tg-chart-off img { display: none; }
+	.tg-chart-off .tg-chart-none { display: flex; }
+	.tg-chart-foot { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 10px; min-height: 42px; }
+	.tg-chart-foot span { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+	#tm_viewer.tg-chart-view .tg-viewer-bar { position: relative; background: none; }
+	#tm_viewer.tg-chart-view iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+	#tm_viewer.tg-chart-view .tg-viewer-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.tg-share-kinds { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 18px 8px; }
 	.tg-share-kinds button { flex: 1 1 auto; border: 1px solid var(--tg-border, rgba(127,127,127,.35)); background: none; color: var(--tg-text); border-radius: 16px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
 	.tg-share-kinds button.tg-on { background: var(--tg-accent); border-color: var(--tg-accent); color: #fff; }
@@ -810,6 +821,7 @@
 		sendError: '<#LANG_MESSAGES_SEND_ERROR#>', file: '<#LANG_MESSAGES_FILE#>', gone: '<#LANG_MESSAGES_FILE_GONE#>', video: '<#LANG_MESSAGES_VIDEO#>', send: '<#LANG_MESSAGES_SEND#>',
 		record: '<#LANG_MESSAGES_RECORD_VOICE#>', tooBig: '<#LANG_MESSAGES_FILE_TOO_BIG#>', badType: '<#LANG_MESSAGES_FILE_TYPE#>',
 		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', react: '<#LANG_MESSAGES_REACT#>', sticker: '<#LANG_MESSAGES_STICKER#>', recent: '<#LANG_MESSAGES_EMOJI_RECENT#>', reactMore: '<#LANG_MESSAGES_REACT_MORE#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
+		charts: '<#LANG_MESSAGES_CHARTS#>', chartSend: '<#LANG_MESSAGES_CHART_SEND#>', chartFailed: '<#LANG_MESSAGES_CHART_FAILED#>', chartNoPicture: '<#LANG_MESSAGES_CHART_NO_PICTURE#>',
 		musOn: '<#LANG_MESSAGES_MUSIC_ON#>', musSend: '<#LANG_MESSAGES_MUSIC_SEND#>', musPrev: '<#LANG_MESSAGES_MUSIC_PREV#>', musNext: '<#LANG_MESSAGES_MUSIC_NEXT#>', musClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>', musFailed: '<#LANG_MESSAGES_MUSIC_FAILED#>', musSearch: '<#LANG_MESSAGES_MUSIC_SEARCH#>', musEmpty: '<#LANG_MESSAGES_MUSIC_EMPTY#>', musNothing: '<#LANG_MESSAGES_MUSIC_NOTHING#>', musMore: '<#LANG_MESSAGES_MUSIC_MORE#>', musBack: '<#LANG_MESSAGES_MUSIC_BACK#>', musPlaylist: '<#LANG_MESSAGES_MUSIC_PLAYLIST#>', musOpen: '<#LANG_MESSAGES_MUSIC_OPEN#>', musBrowser: '<#LANG_MESSAGES_MUSIC_BROWSER#>', musTracks: '<#LANG_MESSAGES_MUSIC_TRACKS#>', musStop: '<#LANG_MESSAGES_MUSIC_STOP#>', musRemote: '<#LANG_MESSAGES_MUSIC_REMOTE#>', musVolume: '<#LANG_MESSAGES_MUSIC_VOLUME#>', musOffline: '<#LANG_MESSAGES_MUSIC_OFFLINE#>', musIdle: '<#LANG_MESSAGES_MUSIC_IDLE#>', musUnknown: '<#LANG_MESSAGES_MUSIC_UNKNOWN#>', musNoState: '<#LANG_MESSAGES_MUSIC_NO_STATE#>', musLast: '<#LANG_MESSAGES_MUSIC_LAST#>', musUnsupported: '<#LANG_MESSAGES_MUSIC_UNSUPPORTED#>', musQueued: '<#LANG_MESSAGES_MUSIC_QUEUED#>', musStarted: '<#LANG_MESSAGES_MUSIC_STARTED#>', musGone: '<#LANG_MESSAGES_MUSIC_GONE#>', musSub: '<#LANG_MESSAGES_MUSIC_SUB#>',
 		cameras: '<#LANG_MESSAGES_CAMERAS#>', camerasSub: '<#LANG_MESSAGES_CAMERAS_SUB#>', camShow: '<#LANG_MESSAGES_CAM_SHOW#>',
 		camPhoto: '<#LANG_MESSAGES_CAM_PHOTO#>', camShare: '<#LANG_MESSAGES_CAM_SHARE#>', camShared: '<#LANG_MESSAGES_CAM_SHARED#>',
@@ -1058,13 +1070,16 @@
 	// Default icons of the music and camera chats; a chosen color replaces only the background
 	var tmDrawnIcons = {
 		music: {color: '#ffae1a', svg: '<g fill="#e3260f"><path d="M18 14.500l17-3.500v6l-17 3.500z"/><path d="M18 15h3v18h-3zM32 12h3v18h-3z"/><ellipse cx="16.500" cy="33" rx="4.700" ry="3.800"/><ellipse cx="30.500" cy="30" rx="4.700" ry="3.800"/></g>'},
-		cameras: {color: '#0b0b0b', svg: '<rect x="8" y="15" width="22" height="18" rx="4" fill="#fff"/><path d="M32 21.500l8-5v15l-8-5z" fill="#fff"/><circle cx="19" cy="24" r="5" fill="#e0101f"/>'}
+		cameras: {color: '#0b0b0b', svg: '<rect x="8" y="15" width="22" height="18" rx="4" fill="#fff"/><path d="M32 21.500l8-5v15l-8-5z" fill="#fff"/><circle cx="19" cy="24" r="5" fill="#e0101f"/>'},
+		charts: {color: '#2f6fde', svg: '<path d="M12 11v25h25" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 29l6-8 5 4 8-11" fill="none" stroke="#ffd54a" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>'}
 	};
 	function tmDrawnIcon(chat) {
 		var icon = tmDrawnIcons[chat.type];
 		return (tmColorsMap[chat.key] || icon.color) + ' center / cover no-repeat url("data:image/svg+xml,' +
 			encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' + icon.svg + '</svg>') + '")';
 	}
+	// Chats with a tool instead of messages
+	function tmToolChat(chat) { return chat.type == 'cameras' || chat.type == 'music' || chat.type == 'charts'; }
 	function tmAvatar(el, chat) {
 		var icons = {everyone: '🌐', all: '📢', room: '🏠', group: '👥', house: '💬', shoutroom: '🗨️', system: '⚙️'};
 		var emoji = tmEmojiMap[chat.key] || '';
@@ -1460,6 +1475,7 @@
 		if (chat.type == 'shoutroom') return tmText.shoutroomSub;
 		if (chat.type == 'system') return tmText.systemSub;
 		if (chat.type == 'music') return tmText.musSub;
+		if (chat.type == 'charts') return tmText.charts + ': ' + (chat.charts || []).length;
 		if (chat.type == 'cameras') return tmText.camerasSub + ': ' + (chat.cameras || []).length;
 		// участники — со своим терминалом (первым)
 		var me = tmMe();
@@ -1481,7 +1497,7 @@
 		tmAvatar(document.getElementById('tm_chat_avatar'), chat);
 		document.getElementById('tm_chat_title').textContent = chat.title;
 		var sub = tmMembersText(chat);
-		var plain = (chat.type == 'term' || chat.type == 'user' || chat.type == 'house' || chat.type == 'shoutroom' || chat.type == 'system' || chat.type == 'cameras' || chat.type == 'music' || chat.empty || !sub);
+		var plain = (chat.type == 'term' || chat.type == 'user' || chat.type == 'house' || chat.type == 'shoutroom' || chat.type == 'system' || tmToolChat(chat) || chat.empty || !sub);
 		var subEl = document.getElementById('tm_chat_sub');
 		subEl.textContent = plain ? sub : tmText.members + ': ' + sub;
 		subEl.classList.remove('tg-online-text');
@@ -1493,14 +1509,14 @@
 		// общий чат MajorDoMo: только текст; без входа на сайт — только чтение
 		document.getElementById('tm_compose').classList.toggle('tg-text-only', !!chat.text_only);
 		document.getElementById('tm_compose').style.display = chat.readonly ? 'none' : '';
-		document.getElementById('tm_readonly').style.display = (chat.readonly && chat.type != 'cameras' && chat.type != 'music') ? 'block' : 'none';
+		document.getElementById('tm_readonly').style.display = (chat.readonly && !tmToolChat(chat)) ? 'block' : 'none';
 		// почему нельзя писать: «Система» — только входящие; комната без других терминалов; не выполнен вход на сайт (общий чат)
 		document.getElementById('tm_readonly').textContent = chat.type == 'system' ? tmText.systemReadonly : (chat.empty ? tmText.roomEmpty : tmText.login);
 		if (chat.text_only && tmRec) tmRecStop(null);
 		tmSendIcon();
 		document.getElementById('tm_edit_group').style.display = (chat.type == 'group' && tmWho()) ? '' : 'none';
 		// меню ⋮ — у чатов терминалов (общий чат MajorDoMo и его комнаты ведёт ядро)
-		var clears = !tmShoutChat(key) && chat.type != 'cameras' && chat.type != 'music' && tmWho();
+		var clears = !tmShoutChat(key) && !tmToolChat(chat) && tmWho();
 		document.getElementById('tm_chat_menu_btn').style.display = (clears || tmCanPin) ? '' : 'none';
 		['tm_clear_history', 'tm_clear_history_all'].forEach(function (id) {
 			if (document.getElementById(id)) document.getElementById(id).style.display = clears ? '' : 'none';
@@ -1875,6 +1891,7 @@
 		tmMusPlace();
 		if (chat.type == 'cameras') { tmRenderCameras(chat); return; }
 		if (chat.type == 'music') { tmRenderMusic(); return; }
+		if (chat.type == 'charts') { tmRenderCharts(chat); return; }
 		var items = tmMessages(tmCurrent).map(function (m) {
 			return (m.image && tmBroken[m.image]) ? Object.assign({}, m, {image: '', sticker: 0, gone: (m.gone || []).concat(m.sticker ? [] : 'image')}) : m;
 		});
@@ -2483,11 +2500,11 @@
 			box.appendChild(copy);
 		}
 		tmChats.forEach(function (c) {
-			if (c.readonly || c.type == 'cameras' || c.type == 'music') return;
+			if (c.readonly || tmToolChat(c)) return;
 			if (q && (c.title || '').toLowerCase().indexOf(q) < 0) return;
 			// общий чат MajorDoMo и комнаты: текст и фото, «Снимок в чат»; не голосовые, видео, файлы и не «Показать на…»
 			var noMembers = link && tmFwdCam.kind == 'chat' && !!c.text_only;
-			var shoutOk = tmFwdCam ? (link || tmFwdCam.action == 'cam_photo')
+			var shoutOk = tmFwdCam ? (link || tmFwdCam.action == 'cam_photo' || tmFwdCam.action == 'chart_send')
 				: tmFwdList.every(function (x) { return !x.sound && !x.video && !x.file && !tmHasMusic(x) && (x.text || x.image); });
 			var blocked = noMembers || !!(c.text_only && !shoutOk);
 			var row = tmEl('div', 'tg-chat' + (blocked ? ' tg-disabled' : ''));
@@ -2547,11 +2564,11 @@
 			status.textContent = tmText.sending;
 			tmGroupPost(Object.assign({}, cam, {mode: cam.action, chat: key, duration: duration}), function (res) {
 				if (!res.sent) {
-					status.textContent = res.error == 'no_access' ? tmText.camNoAccess : (res.error == 'camera' ? tmText.camFailed : tmText.notSent);
+					status.textContent = res.error == 'no_access' ? tmText.camNoAccess : (res.error == 'camera' ? tmText.camFailed : (res.error == 'chart' ? tmText.chartFailed : (res.error == 'login' ? tmText.login : tmText.notSent)));
 					return;
 				}
 				tmForwardClose();
-				if (cam.action != 'music_send') tmViewerDone();
+				if (cam.action != 'music_send' && tmViewerEl.classList.contains('tg-show')) tmViewerDone();
 				tmRefresh(function () { tmOpen(res.chat || key); });
 			});
 			return;
@@ -2632,7 +2649,7 @@
 	// эмодзи-аватарка (терминалы, свои группы, чаты MajorDoMo) и цвет — общие для всех устройств
 	var tmEmojiList = ['🏠', '🍳', '🛋️', '🛏️', '🚪', '🛁', '🧸', '💻', '📺', '📱', '🖥️', '🔊', '🎵', '📻', '🎧', '🤖', '💡', '🌡️',
 		'📹', '👁️', '🎬', '🎸', '🌿', '🌞', '🌙', '⭐', '❤️', '🔔', '📢', '🎮', '📷', '🚗', '🏡', '👪', '👶', '👵', '🐱', '🐶', '☕', '🍽️', '🧺', '🔧', '🛡️', '🎉'];
-	function tmEmojiAllowed(key) { return /^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|shout:\d+)$/.test(key); }
+	function tmEmojiAllowed(key) { return /^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|shout:\d+)$/.test(key); }
 	function tmInfoPalette(key) {
 		if (tmEmojiAllowed(key)) {
 			var esec = tmInfoSection(tmText.emoji);
@@ -3896,6 +3913,112 @@
 			});
 		}, 4000);
 	}
+	// "Charts": pictures are drawn by the server one after another, a new one in 5 minutes
+	var tmChart = null, tmChartQueue = [], tmChartBusy = false;
+	function tmChartNext() {
+		if (tmChartBusy || !tmChartQueue.length) return;
+		var img = tmChartQueue.shift(), load = new Image(), src = tmUrl('ajax=1&mode=chart_image&id=' + img.getAttribute('data-chart') + '&t=' + Math.floor(Date.now() / 300000));
+		tmChartBusy = true;
+		img.tmWait = true;
+		var done = function (ok) {
+			tmChartBusy = img.tmWait = false;
+			img.tmTime = Math.floor(Date.now() / 300000);
+			if (ok) img.src = src;
+			if (img.parentNode) img.parentNode.classList.toggle('tg-chart-off', !ok && !img.src);
+			tmChartNext();
+		};
+		load.onload = function () { done(true); };
+		load.onerror = function () { done(false); };
+		load.src = src;
+	}
+	function tmRenderCharts(chat) {
+		var box = document.getElementById('tm_list'), old = {}, scroll = box.scrollTop, time = Math.floor(Date.now() / 300000);
+		Array.prototype.forEach.call(box.querySelectorAll('.tg-charts img'), function (im) { old[im.getAttribute('data-chart')] = im; });
+		var again = !!box.querySelector('.tg-charts');
+		box.innerHTML = '';
+		var grid = tmEl('div', 'tg-cams tg-charts');
+		tmChartQueue = [];
+		(chat.charts || []).forEach(function (c) {
+			var card = tmEl('div', 'tg-cam'), img = old[c.id];
+			if (!img) {
+				img = document.createElement('img');
+				img.alt = '';
+				img.setAttribute('data-chart', c.id);
+			} else if (!img.src && img.tmTime) card.classList.add('tg-chart-off');
+			card.appendChild(img);
+			card.appendChild(tmEl('div', 'tg-chart-none', tmText.chartNoPicture));
+			if (!chat.draw) card.classList.add('tg-chart-off');
+			else if (img.tmTime != time && !img.tmWait) tmChartQueue.push(img);
+			var foot = tmEl('div', 'tg-chart-foot');
+			var name = tmEl('span', '', c.title);
+			name.title = c.subtitle || c.title;
+			foot.appendChild(name);
+			if (chat.draw) foot.appendChild(tmMusButton('send', tmText.chartSend, function () { tmChartSend(c); }));
+			card.appendChild(foot);
+			card.addEventListener('click', function () { tmChartOpen(c, chat.draw); });
+			grid.appendChild(card);
+		});
+		box.appendChild(grid);
+		box.scrollTop = again ? scroll : 0;
+		tmChartNext();
+	}
+	function tmChartOpen(c, draw) {
+		tmGallery = [];
+		tmGalleryAt = -1;
+		tmCamStop();
+		tmChart = c;
+		var body = document.getElementById('tm_viewer_body'), frame = document.createElement('iframe');
+		body.innerHTML = '';
+		frame.addEventListener('load', function () {
+			// the chart is transparent: a background by the colors of its theme
+			try {
+				var win = frame.contentWindow, dark = win.chartsThemeIsDark && win.chartsThemeIsDark(), css = win.document.createElement('style');
+				css.textContent = 'html, body { background: ' + (dark ? '#22252a' : '#fff') + ' !important; overflow: hidden; }';
+				win.document.head.appendChild(css);
+				frame.style.background = dark ? '#22252a' : '#fff';
+				win.document.addEventListener('keydown', function (e) { if (e.key == 'Escape') tmViewerDone(); });
+			} catch (e) {}
+		});
+		frame.src = '<#ROOTHTML#>module/charts.html?id=' + c.id + '&height=100%25';
+		body.appendChild(frame);
+		tmViewerEl.classList.add('tg-chart-view');
+		document.getElementById('tm_viewer_count').textContent = c.title;
+		['tm_viewer_open', 'tm_viewer_cam_show', 'tm_viewer_cam_photo', 'tm_viewer_cam_share'].forEach(function (id) { document.getElementById(id).style.display = 'none'; });
+		document.getElementById('tm_viewer_fwd').style.display = draw ? '' : 'none';
+		document.getElementById('tm_viewer_prev').hidden = document.getElementById('tm_viewer_next').hidden = true;
+		document.getElementById('tm_viewer_full').style.display = (tmViewerEl.requestFullscreen || tmViewerEl.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled) ? '' : 'none';
+		tmViewerEl.classList.add('tg-show');
+		if (!tmViewHistory && window.history && history.pushState) {
+			try { history.pushState({tmView: 1}, document.title, location.href); tmViewHistory = true; } catch (e) {}
+		}
+	}
+	// what the open chart shows: the period button, the zoom, the series hidden in the legend
+	function tmChartView() {
+		var view = {};
+		try {
+			var win = document.querySelector('#tm_viewer_body iframe').contentWindow;
+			var chart = win.Highcharts.charts.filter(Boolean)[0], btn = win.document.querySelector('.charts-period-btns .active');
+			if (btn) { view.hd = btn.getAttribute('data-hd'); view.ht = btn.getAttribute('data-ht'); }
+			var x = chart.xAxis && chart.xAxis[0] && chart.xAxis[0].getExtremes();
+			if (chart.resetZoomButton && x) { view.min = x.min; view.max = x.max; }
+			view.hidden = chart.series.filter(function (s) { return !s.visible; }).map(function (s) { return s.index; }).join(',');
+		} catch (e) {}
+		return view;
+	}
+	function tmChartSend(c, view) {
+		if (!tmWho()) { alert(tmText.chooseThis); return; }
+		if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+		tmFwdMsg = {image: '1'};
+		tmFwdList = [];
+		tmFwdCam = Object.assign({action: 'chart_send', name: '', id: c.id}, view || {});
+		document.getElementById('tm_fwd_title').textContent = tmText.chartSend;
+		document.getElementById('tm_fwd_duration_box').style.display = 'none';
+		document.getElementById('tm_fwd_share_box').style.display = 'none';
+		document.getElementById('tm_fwd_search').value = '';
+		document.getElementById('tm_fwd_status').textContent = c.title;
+		tmForwardList();
+		tmFwdModal.classList.add('tg-show');
+	}
 	function tmCamStop() {
 		clearTimeout(tmCamRenew);
 		if (tmCamView) tmCamView.stop();
@@ -3985,6 +4108,8 @@
 		tmGallery = [];
 		tmGalleryAt = -1;
 		tmCamStop();
+		tmChart = null;
+		tmViewerEl.classList.remove('tg-chart-view');
 		tmCamName = name;
 		var body = document.getElementById('tm_viewer_body');
 		body.innerHTML = '';
@@ -4207,6 +4332,7 @@
 	document.getElementById('tm_viewer_prev').addEventListener('click', function () { tmViewerGo(-1); });
 	document.getElementById('tm_viewer_next').addEventListener('click', function () { tmViewerGo(1); });
 	document.getElementById('tm_viewer_fwd').addEventListener('click', function () {
+		if (tmChart) { tmChartSend(tmChart, tmChartView()); return; }
 		var cur = tmGallery[tmGalleryAt];
 		if (!cur || !cur.id) return;
 		if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
@@ -4237,6 +4363,8 @@
 	function tmViewerClose() {
 		if (!tmViewerEl.classList.contains('tg-show')) return;
 		tmCamStop();
+		tmChart = null;
+		tmViewerEl.classList.remove('tg-chart-view');
 		if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
 		tmViewerEl.classList.remove('tg-show');
 		document.getElementById('tm_viewer_body').innerHTML = '';
@@ -4366,8 +4494,8 @@
 			}
 			sec.appendChild(tmEl('div', 'tg-note', tmUserName ? tmText.loggedAs.replace('%s', tmUserName) : tmText.notLogged));
 			tmInfoPalette(key);
-		} else if (chat.type == 'cameras' || chat.type == 'music') {
-			status.textContent = chat.type == 'music' ? tmText.musSub : tmText.camerasSub + ': ' + (chat.cameras || []).length;
+		} else if (tmToolChat(chat)) {
+			status.textContent = tmMembersText(chat);
 			tmInfoPalette(key);
 		} else {
 			status.textContent = tmText.members + ': ' + chat.members.length;

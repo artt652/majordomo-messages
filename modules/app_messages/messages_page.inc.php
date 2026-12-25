@@ -531,6 +531,12 @@ if ($music_on) {
             return isset($all_terminals[$t['name']]);
         })));
 }
+// "Charts" (the charts module): saved charts, a picture of a chart to a chat
+$charts_on = $can_write && messagesChartsAllowed($this->config, $user_id, $cam_admin);
+if ($charts_on) {
+    $chats[] = array('key' => 'charts', 'type' => 'charts', 'title' => messagesLang('MESSAGES_CHARTS'), 'members' => array(),
+        'readonly' => 1, 'charts' => messagesChartsList(), 'draw' => messagesChartsCanDraw() ? 1 : 0);
+}
 // rooms: the terminals of the room and all users
 $rooms = SQLSelect("SELECT ID, TITLE FROM locations ORDER BY PRIORITY DESC, TITLE");
 foreach ($rooms as $room) {
@@ -609,7 +615,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
@@ -927,6 +933,44 @@ if (in_array(gr('mode'), array('music', 'music_tracks', 'music_stream', 'music_p
     }
     $error = messagesMusicPlay($terminal, !empty($shared) ? $item : messagesMusicFind($item));
     $json_out(array('ok' => $error == '' ? 1 : 0, 'error' => $error));
+}
+
+// Charts: a picture for the page, a picture to a chat
+if (gr('mode') == 'chart_image') {
+    $finish_session();
+    $png = $charts_on ? messagesChartPicture(gr('id', 'int'), array(), 800, 450) : '';
+    if ($png == '') {
+        // the chart was never opened in its editor: the card shows a note
+        http_response_code($charts_on ? 204 : 403);
+        header('Cache-Control: no-store');
+        exit;
+    }
+    header('Content-Type: image/png');
+    header('Cache-Control: private, max-age=300');
+    echo $png;
+    exit;
+}
+if (gr('mode') == 'chart_send') {
+    $chat = $find_chat((string)gr('chat'));
+    $chart = $charts_on ? SQLSelectOne("SELECT ID, TITLE FROM charts WHERE ID=" . gr('id', 'int')) : array();
+    if (empty($chart['ID']) || empty($chat['key']) || !empty($chat['readonly'])) {
+        $json_out(array('sent' => 0, 'error' => 'not_found'));
+    }
+    $shout = $chat['type'] == 'house' || $chat['type'] == 'shoutroom';
+    if ($shout && !$user_id) {
+        $json_out(array('sent' => 0, 'error' => 'login'));
+    }
+    $picture = messagesChartFile($chart['ID'], array('hd' => gr('hd'), 'ht' => gr('ht'), 'min' => gr('min'), 'max' => gr('max'), 'hidden' => gr('hidden')));
+    if ($picture == '') {
+        $json_out(array('sent' => 0, 'error' => 'chart'));
+    }
+    $sent = $shout ? $send_to_shouts($chat, $chart['TITLE'], $picture)
+        : $send_to_terminals($chat, array_values(array_diff($chat['members'], array($me_name, $me_user_key))), $chart['TITLE'], array('image' => $picture), false, '',
+            $answer_after_record(array('chat' => $chat['key'])));
+    if ($responded) {
+        exit;
+    }
+    $json_out(array('sent' => $sent, 'error' => $sent ? '' : 'not_sent', 'chat' => $chat['key']));
 }
 
 // Камеры. Снимок для страницы (через сервер: браузеру не нужен доступ к go2rtc и его пароль)
