@@ -399,6 +399,9 @@
 	.tg-ya-chart svg { display: block; width: 100%; height: 100%; }
 	.tg-ya-chart text { font-size: 11px; fill: var(--tg-muted); }
 	.tg-ya-tip { position: absolute; top: 0; padding: 4px 8px; border-radius: 8px; background: var(--tg-text); color: var(--tg-panel); font-size: 12px; white-space: nowrap; pointer-events: none; }
+	.tg-ya-export { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 16px; }
+	.tg-ya-export:empty { display: none; }
+	.tg-ya-history { border: 0; background: none; padding: 6px; margin: 0 -4px 0 0; color: var(--tg-accent); cursor: pointer; flex: none; line-height: 0; }
 	.tg-ya-stat { padding: 8px 18px 16px; font-size: 13px; color: var(--tg-muted); }
 	#tm_ya_modal .tg-rss-tabs { padding: 0 18px 10px; }
 	#tm_ya_modal .tg-rss-tabs button:not(.tg-sel) { background: var(--tg-input); }
@@ -747,6 +750,7 @@
 			<div class="tg-rss-tabs" id="tm_ya_tabs"></div>
 			<div class="tg-ya-chart" id="tm_ya_chart"></div>
 			<div class="tg-ya-stat" id="tm_ya_stat"></div>
+			<div class="tg-ya-export" id="tm_ya_export"></div>
 		</div>
 	</div>
 
@@ -905,7 +909,7 @@
 		record: '<#LANG_MESSAGES_RECORD_VOICE#>', tooBig: '<#LANG_MESSAGES_FILE_TOO_BIG#>', badType: '<#LANG_MESSAGES_FILE_TYPE#>',
 		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', react: '<#LANG_MESSAGES_REACT#>', sticker: '<#LANG_MESSAGES_STICKER#>', recent: '<#LANG_MESSAGES_EMOJI_RECENT#>', reactMore: '<#LANG_MESSAGES_REACT_MORE#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
 		yaAll: '<#LANG_MESSAGES_RSS_ALL#>', yaNoRoom: '<#LANG_MESSAGES_YANDEX_NO_ROOM#>', yaSub: '<#LANG_MESSAGES_YANDEX_SUB#>', yaOn: '<#LANG_MESSAGES_YANDEX_ON#>', yaOff: '<#LANG_MESSAGES_YANDEX_OFF#>',
-		yaChart: '<#LANG_MESSAGES_YANDEX_CHART#>', yaDay: '<#LANG_MESSAGES_YANDEX_DAY#>', yaWeek: '<#LANG_MESSAGES_YANDEX_WEEK#>', yaMonth: '<#LANG_MESSAGES_YANDEX_MONTH#>', yaMin: '<#LANG_MESSAGES_YANDEX_MIN#>', yaMax: '<#LANG_MESSAGES_YANDEX_MAX#>',
+		yaChart: '<#LANG_MESSAGES_YANDEX_CHART#>', yaDay: '<#LANG_MESSAGES_YANDEX_DAY#>', yaWeek: '<#LANG_MESSAGES_YANDEX_WEEK#>', yaMonth: '<#LANG_MESSAGES_YANDEX_MONTH#>', yaMin: '<#LANG_MESSAGES_YANDEX_MIN#>', yaMax: '<#LANG_MESSAGES_YANDEX_MAX#>', yaTimes: '<#LANG_MESSAGES_YANDEX_TIMES#>', yaHour: '<#LANG_MESSAGES_YANDEX_HOUR#>', yaMinute: '<#LANG_MESSAGES_YANDEX_MINUTE#>', yaPicture: '<#LANG_MESSAGES_YANDEX_PICTURE#>', yaTable: '<#LANG_MESSAGES_YANDEX_TABLE#>',
 		yaNoHistory: '<#LANG_MESSAGES_YANDEX_NO_HISTORY#>', yaEmpty: '<#LANG_MESSAGES_YANDEX_EMPTY#>',
 		yaMore: '<#LANG_MESSAGES_YANDEX_MORE#>', yaText: '<#LANG_MESSAGES_YANDEX_TEXT#>', yaSay: '<#LANG_MESSAGES_YANDEX_SAY#>', yaDo: '<#LANG_MESSAGES_YANDEX_DO#>',
 		yaOffline: '<#LANG_MESSAGES_YANDEX_OFFLINE#>', yaNoAuth: '<#LANG_MESSAGES_YANDEX_NO_AUTH#>', yaNoCycle: '<#LANG_MESSAGES_YANDEX_NO_CYCLE#>', yaFailed: '<#LANG_MESSAGES_YANDEX_FAILED#>', yaStation: '<#LANG_MESSAGES_YANDEX_STATION#>',
@@ -2807,7 +2811,7 @@
 			if (q && (c.title || '').toLowerCase().indexOf(q) < 0) return;
 			// общий чат MajorDoMo и комнаты: текст и фото, «Снимок в чат»; не голосовые, видео, файлы и не «Показать на…»
 			var noMembers = link && tmFwdCam.kind == 'chat' && !!c.text_only;
-			var shoutOk = tmFwdCam ? (link || tmFwdCam.action == 'cam_photo' || tmFwdCam.action == 'chart_send' || tmFwdCam.action == 'rss_send')
+			var shoutOk = tmFwdCam ? (link || tmFwdCam.action == 'cam_photo' || tmFwdCam.action == 'chart_send' || tmFwdCam.action == 'rss_send' || tmFwdCam.action == 'yandex_send')
 				: tmFwdList.every(function (x) { return !x.sound && !x.video && !x.file && !tmHasMusic(x) && (x.text || x.image); });
 			var blocked = noMembers || !!(c.text_only && !shoutOk);
 			var row = tmEl('div', 'tg-chat' + (blocked ? ' tg-disabled' : ''));
@@ -2871,6 +2875,7 @@
 					return;
 				}
 				tmForwardClose();
+				if (cam.action == 'yandex_send') tmYaChartClose();
 				if (cam.action != 'music_send' && tmViewerEl.classList.contains('tg-show')) tmViewerDone();
 				tmRefresh(function () { tmOpen(res.chat || key); });
 			});
@@ -4333,6 +4338,16 @@
 		b.addEventListener('click', click);
 		return b;
 	}
+	var tmYaIcon = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-6 4 3 7-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+	function tmYaHistoryButton(id, title) {
+		var b = tmEl('button', 'tg-ya-history');
+		b.type = 'button';
+		b.title = tmText.yaChart;
+		b.setAttribute('aria-label', tmText.yaChart + ': ' + title);
+		b.innerHTML = tmYaIcon;
+		b.addEventListener('click', function () { tmYaChartOpen(id, title); });
+		return b;
+	}
 	function tmYaRange(name, value, c, change) {
 		var row = tmEl('div', 'tg-ya-row'), input = document.createElement('input'), known = value !== '' && !isNaN(value);
 		var text = function (v) { return v + (c.unit ? ' ' + c.unit : ''); };
@@ -4360,6 +4375,7 @@
 		head.appendChild(name);
 		if (d.on) {
 			var set = function (v) { tmYaPost('yandex_set', d.on.id, v, '', d.on.id); };
+			if (d.on.chart) head.appendChild(tmYaHistoryButton(d.on.chart, d.title));
 			if (on === '') { // the state is unknown, for example a remote control
 				head.appendChild(tmYaButton(tmText.yaOn, function () { set(1); }));
 				head.appendChild(tmYaButton(tmText.yaOff, function () { set(0); }));
@@ -4375,7 +4391,7 @@
 				if (s.chart) {
 					chip.type = 'button';
 					chip.title = tmText.yaChart;
-					chip.insertAdjacentHTML('beforeend', '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-6 4 3 7-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+					chip.insertAdjacentHTML('beforeend', tmYaIcon);
 					chip.addEventListener('click', function () { tmYaChartOpen(s.chart, d.title + ' · ' + s.name); });
 				}
 				line.appendChild(chip);
@@ -4396,6 +4412,7 @@
 				if (c.type == 'range') { card.appendChild(tmYaRange(c.name, value, c, send)); return; }
 				var row = tmEl('div', 'tg-ya-row');
 				row.appendChild(tmEl('span', '', c.name));
+				if (c.type == 'toggle' && c.chart) row.appendChild(tmYaHistoryButton(c.chart, d.title + ' · ' + c.name));
 				if (c.type == 'toggle') row.appendChild(tmYaSwitch(value == 1, c.name, function () { send(value == 1 ? 0 : 1); }));
 				else {
 					var select = document.createElement('select');
@@ -4416,7 +4433,7 @@
 		card.tmSig = JSON.stringify([d, waits, !!tmYa.open[d.id]]);
 		return card;
 	}
-	// History of a sensor: a step line, the value holds until the next record
+	// History of a sensor or a switch: a step line, the value holds until the next record
 	var tmYaModal = document.getElementById('tm_ya_modal'), tmYaChart = {id: 0, hours: 24, data: null, seq: 0};
 	function tmYaChartClose() { tmYaModal.classList.remove('tg-show'); tmYaChart.id = 0; tmYaChart.data = null; }
 	document.getElementById('tm_ya_close').addEventListener('click', tmYaChartClose);
@@ -4425,13 +4442,14 @@
 	window.addEventListener('resize', function () { if (tmYaChart.data) tmYaChartDraw(); });
 	function tmYaChartOpen(id, title) {
 		tmYaChart.id = id;
+		tmYaChart.title = title;
 		document.getElementById('tm_ya_title').textContent = title;
 		tmYaModal.classList.add('tg-show');
 		tmYaChartLoad();
 	}
 	function tmYaChartLoad() {
 		var seq = ++tmYaChart.seq, tabs = document.getElementById('tm_ya_tabs'), box = document.getElementById('tm_ya_chart'), stat = document.getElementById('tm_ya_stat');
-		tabs.innerHTML = box.innerHTML = '';
+		tabs.innerHTML = box.innerHTML = document.getElementById('tm_ya_export').innerHTML = '';
 		stat.textContent = '…';
 		tmYaChart.data = null;
 		[[24, tmText.yaDay], [168, tmText.yaWeek], [720, tmText.yaMonth]].forEach(function (p) {
@@ -4447,6 +4465,7 @@
 				if (!res.points || res.points.length < 2) { stat.textContent = tmText.yaNoHistory; return; }
 				tmYaChart.data = res;
 				tmYaChartDraw();
+				tmYaExport();
 			}).catch(function () { if (seq == tmYaChart.seq) stat.textContent = tmText.yaFailed; });
 	}
 	function tmYaTicks(min, max) {
@@ -4455,25 +4474,34 @@
 		for (var i = Math.floor(min / step), last = Math.ceil(max / step); i <= last; i++) ticks.push(+(i * step).toFixed(6));
 		return ticks.length > 1 ? ticks : [ticks[0], +(ticks[0] + step).toFixed(6)];
 	}
-	function tmYaChartDraw() {
-		var d = tmYaChart.data, box = document.getElementById('tm_ya_chart'), w = box.clientWidth, h = box.clientHeight;
-		var unit = d.unit ? ' ' + d.unit : '', ticks = tmYaTicks(d.min, d.max), low = ticks[0], high = ticks[ticks.length - 1];
-		var left = 14 + 7 * Math.max.apply(null, ticks.map(function (t) { return String(t).length; })), right = 12, top = 26, bottom = 24;
+	function tmYaTwo(n) { return (n < 10 ? '0' : '') + n; }
+	function tmYaDate(t) { return tmYaTwo(t.getDate()) + '.' + tmYaTwo(t.getMonth() + 1); }
+	function tmYaClock(t) { return tmYaTwo(t.getHours()) + ':' + tmYaTwo(t.getMinutes()); }
+	function tmYaStat(d) {
+		var unit = d.unit ? ' ' + d.unit : '';
+		if (!d.states) return tmText.yaMin + ' ' + d.min + unit + ' · ' + tmText.yaMax + ' ' + d.max + unit;
+		var min = Math.round(d.active / 60), h = Math.floor(min / 60);
+		var time = (h ? h + ' ' + tmText.yaHour + ' ' : '') + (d.active && !min ? '<1' : min % 60) + ' ' + tmText.yaMinute;
+		return d.states[1] + ' — ' + time + ' · ' + tmText.yaTimes + ': ' + d.times;
+	}
+	// The chart without the pointer: for the window and for the picture. c - colors
+	function tmYaPlot(d, period, w, h, c) {
+		var ticks = d.states ? [0, 1] : tmYaTicks(d.min, d.max), low = ticks[0], high = ticks[ticks.length - 1];
+		var label = function (t) { return d.states ? d.states[t] : String(t); };
+		var left = 14 + 7 * Math.max.apply(null, ticks.map(function (t) { return label(t).length; })), right = 12, top = 26, bottom = 24;
 		var x = function (t) { return left + (t - d.from) / (d.to - d.from) * (w - left - right); };
 		var y = function (v) { return top + (high - v) / (high - low) * (h - top - bottom); };
-		var two = function (n) { return (n < 10 ? '0' : '') + n; };
-		var day = function (t) { return two(t.getDate()) + '.' + two(t.getMonth() + 1); }, clock = function (t) { return two(t.getHours()) + ':' + two(t.getMinutes()); };
 		var svg = '';
 		ticks.forEach(function (t) {
-			svg += '<line x1="' + left + '" x2="' + (w - right) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="var(--tg-border)"/><text x="' + (left - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + t + '</text>';
+			svg += '<line x1="' + left + '" x2="' + (w - right) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="' + c.grid + '"/><text x="' + (left - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + tmYaEscape(label(t)) + '</text>';
 		});
-		var marks = Math.max(2, Math.min(6, Math.floor((w - left) / 90))), at = new Date(d.from * 1000), hours = tmYaChart.hours / marks;
-		hours = tmYaChart.hours == 24 ? [2, 3, 4, 6, 8, 12].filter(function (n) { return n >= hours; })[0] || 12 : Math.ceil(hours / 24) * 24;
+		var marks = Math.max(2, Math.min(6, Math.floor((w - left) / 90))), at = new Date(d.from * 1000), hours = period / marks;
+		hours = period == 24 ? [2, 3, 4, 6, 8, 12].filter(function (n) { return n >= hours; })[0] || 12 : Math.ceil(hours / 24) * 24;
 		at.setMinutes(0, 0, 0);
 		at.setHours(hours >= 24 ? 0 : Math.floor(at.getHours() / hours) * hours);
 		for (var n = 0; n < 40 && at.getTime() / 1000 <= d.to; n++) {
 			var tx = x(at.getTime() / 1000);
-			if (tx > left + 14 && tx < w - right - 14) svg += '<text x="' + tx + '" y="' + (h - 6) + '" text-anchor="middle">' + (hours >= 24 ? day(at) : clock(at)) + '</text>';
+			if (tx > left + 14 && tx < w - right - 14) svg += '<text x="' + tx + '" y="' + (h - 6) + '" text-anchor="middle">' + (hours >= 24 ? tmYaDate(at) : tmYaClock(at)) + '</text>';
 			at.setHours(at.getHours() + hours);
 		}
 		var line = '', fill = '', start = null, prev = null;
@@ -4487,29 +4515,104 @@
 			prev = p;
 		});
 		close();
-		box.innerHTML = '<svg role="img" aria-hidden="true">' + svg + '<path d="' + fill + '" fill="var(--tg-accent)" fill-opacity=".1"/><path d="' + line +
-			'" fill="none" stroke="var(--tg-accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g id="tm_ya_dot" style="display:none"><line y1="' + top + '" y2="' + (h - bottom) +
+		svg += '<path d="' + fill + '" fill="' + c.line + '" fill-opacity="' + (d.states ? '.25' : '.1') + '"/><path d="' + line + '" fill="none" stroke="' + c.line + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+		return {svg: svg, y: y, left: left, right: right, top: top, bottom: bottom};
+	}
+	function tmYaEscape(s) { return String(s).replace(/[&<>"]/g, function (ch) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]; }); }
+	function tmYaChartDraw() {
+		var d = tmYaChart.data, box = document.getElementById('tm_ya_chart');
+		box.style.height = d.states ? '150px' : '';
+		var w = box.clientWidth, h = box.clientHeight, unit = d.unit ? ' ' + d.unit : '';
+		var plot = tmYaPlot(d, tmYaChart.hours, w, h, {grid: 'var(--tg-border)', line: 'var(--tg-accent)'}), left = plot.left, right = plot.right;
+		box.innerHTML = '<svg role="img" aria-hidden="true">' + plot.svg + '<g id="tm_ya_dot" style="display:none"><line y1="' + plot.top + '" y2="' + (h - plot.bottom) +
 			'" stroke="var(--tg-muted)"/><circle r="4.500" fill="var(--tg-accent)" stroke="var(--tg-panel)" stroke-width="2"/></g></svg>';
 		var tip = tmEl('div', 'tg-ya-tip'), dot = document.getElementById('tm_ya_dot');
 		tip.style.display = 'none';
 		box.appendChild(tip);
 		var hide = function () { tip.style.display = dot.style.display = 'none'; };
+		var stamp = function (t) { t = new Date(t * 1000); return (tmYaChart.hours > 24 ? tmYaDate(t) + ' ' : '') + tmYaClock(t); };
 		var show = function (e) {
-			var r = box.getBoundingClientRect(), px = (e.clientX - r.left) * w / r.width, t = d.from + (px - left) / (w - left - right) * (d.to - d.from), now = null;
-			d.points.forEach(function (p) { if (p[0] <= t) now = p; });
+			var r = box.getBoundingClientRect(), px = (e.clientX - r.left) * w / r.width, t = d.from + (px - left) / (w - left - right) * (d.to - d.from), now = null, next = null;
+			d.points.forEach(function (p) { if (p[0] <= t) now = p; else if (!next) next = p; });
 			if (px < left || px > w - right || !now || now[1] === null) { hide(); return; }
-			var when = new Date(t * 1000);
-			tip.textContent = (tmYaChart.hours > 24 ? day(when) + ' ' : '') + clock(when) + ' · ' + now[1] + unit;
+			tip.textContent = d.states ? d.states[now[1]] + ' · ' + stamp(now[0]) + ' – ' + stamp(next ? next[0] : d.to) : stamp(t) + ' · ' + now[1] + unit;
 			tip.style.display = dot.style.display = '';
 			tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth, px - tip.offsetWidth / 2)) + 'px';
 			dot.firstChild.setAttribute('x1', px);
 			dot.firstChild.setAttribute('x2', px);
 			dot.lastChild.setAttribute('cx', px);
-			dot.lastChild.setAttribute('cy', y(now[1]));
+			dot.lastChild.setAttribute('cy', plot.y(now[1]));
 		};
 		box.onpointermove = box.onpointerdown = show;
 		box.onpointerleave = function (e) { if (e.pointerType == 'mouse') hide(); }; // after a tap the value stays
-		document.getElementById('tm_ya_stat').textContent = tmText.yaMin + ' ' + d.min + unit + ' · ' + tmText.yaMax + ' ' + d.max + unit;
+		document.getElementById('tm_ya_stat').textContent = tmYaStat(d);
+	}
+	// Export: a picture to a chat, a picture or a table to a file
+	function tmYaPicture(done) {
+		var d = tmYaChart.data, w = 800, h = d.states ? 220 : 340, head = 62, k = 2, title = tmYaChart.title;
+		var period = tmYaStamp(d.from) + ' – ' + tmYaStamp(d.to), plot = tmYaPlot(d, tmYaChart.hours, w - 24, h, {grid: '#e3e7ea', line: '#3390ec'});
+		// the title in one line
+		var pen = document.createElement('canvas').getContext('2d');
+		pen.font = '600 18px sans-serif';
+		if (pen.measureText(title).width > w - 40) {
+			while (title && pen.measureText(title + '…').width > w - 40) title = title.slice(0, -1);
+			title += '…';
+		}
+		var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w * k + '" height="' + (h + head + 12) * k + '" viewBox="0 0 ' + w + ' ' + (h + head + 12) + '" font-family="sans-serif">' +
+			'<rect width="100%" height="100%" fill="#fff"/><text x="20" y="32" font-size="18" font-weight="600" fill="#111">' + tmYaEscape(title) + '</text>' +
+			'<text x="20" y="54" font-size="13" fill="#6b7780">' + tmYaEscape(period + ' · ' + tmYaStat(d)) + '</text>' +
+			'<g transform="translate(12 ' + head + ')" font-size="11" fill="#6b7780">' + plot.svg + '</g></svg>';
+		var img = new Image(), fail = function () { done(null); };
+		img.onload = function () {
+			var canvas = document.createElement('canvas');
+			canvas.width = w * k;
+			canvas.height = (h + head + 12) * k;
+			canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+			try { canvas.toBlob(done, 'image/png'); } catch (e) { fail(); }
+		};
+		img.onerror = fail;
+		img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+	}
+	function tmYaStamp(t) { t = new Date(t * 1000); return tmYaDate(t) + ' ' + tmYaClock(t); }
+	function tmYaExport() {
+		var box = document.getElementById('tm_ya_export'), id = tmYaChart.id, hours = tmYaChart.hours, title = tmYaChart.title, busy = false;
+		var fail = function () { busy = false; alert(tmText.chartFailed); };
+		var save = function (params) {
+			tmGroupPost(params, function (res) {
+				busy = false;
+				if (!res.ok) { fail(); return; }
+				var a = document.createElement('a');
+				a.href = res.url;
+				a.target = '_blank';
+				a.setAttribute('download', res.name);
+				document.body.appendChild(a);
+				a.click();
+				a.remove();
+			}, fail);
+		};
+		var button = function (text, click) {
+			box.appendChild(tmYaButton(text, function () { if (busy || !tmYaChart.data) return; busy = true; click(); }));
+		};
+		box.innerHTML = '';
+		button(tmText.chartSend, function () {
+			if (!tmWho()) { busy = false; alert(tmText.chooseThis); return; }
+			tmYaPicture(function (blob) {
+				busy = false;
+				if (!blob) { fail(); return; }
+				tmFwdMsg = {image: '1'};
+				tmFwdList = [];
+				tmFwdCam = {action: 'yandex_send', name: '', id: id, title: title, picture: blob};
+				document.getElementById('tm_fwd_title').textContent = tmText.chartSend;
+				document.getElementById('tm_fwd_duration_box').style.display = 'none';
+				document.getElementById('tm_fwd_share_box').style.display = 'none';
+				document.getElementById('tm_fwd_search').value = '';
+				document.getElementById('tm_fwd_status').textContent = title;
+				tmForwardList();
+				tmFwdModal.classList.add('tg-show');
+			});
+		});
+		button(tmText.yaPicture, function () { tmYaPicture(function (blob) { if (blob) save({mode: 'yandex_picture', id: id, picture: blob}); else fail(); }); });
+		button(tmText.yaTable, function () { save({mode: 'yandex_csv', id: id, hours: hours}); });
 	}
 	function tmYaStation(card, d, st) {
 		var keys = {play: 'play' + d.id, volume: 'volume' + d.id}, playing = tmYaValue(keys.play, st.playing), volume = tmYaValue(keys.volume, st.volume);
