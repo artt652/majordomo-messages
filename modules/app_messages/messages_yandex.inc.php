@@ -545,7 +545,7 @@ function messagesYandexRaw($id, $hours)
         return array();
     }
     $now = time();
-    $from = $now - (in_array($hours, array(24, 168, 720), true) ? $hours : 24) * 3600;
+    $from = $now - (in_array($hours, array(1, 3, 6, 12, 24, 72, 168, 336, 720), true) ? $hours : 24) * 3600;
     $instance = preg_replace('/^devices\.(properties\.\w+|capabilities)\./', '', $cap['TITLE']);
     $words = array();
     foreach ($states as $value) {
@@ -553,13 +553,13 @@ function messagesYandexRaw($id, $hours)
     }
     $linked = true;
     $raw = messagesYandexLinked($cap, $from);
-    // a state can last for days: the last record before the period
-    $before = $states ? messagesYandexLinked($cap, $from - 7 * 86400, $from - 1) : array();
-    if (count($raw) + count($before) < ($states ? 1 : 2)) {
+    // the last record before the period: a state can last for days, a number - for longer than a short period
+    $before = messagesYandexLinked($cap, $from - ($states ? 7 : 1) * 86400, $from - 1);
+    if (!count($raw) && !count($before)) {
         $linked = false;
         messagesYandexHistoryReady();
         $raw = $before = array();
-        $since = $states ? $from - MESSAGES_YANDEX_BEAT - 2 * MESSAGES_YANDEX_STEP : $from;
+        $since = $from - MESSAGES_YANDEX_BEAT - 2 * MESSAGES_YANDEX_STEP;
         foreach (SQLSelect("SELECT ADDED, VALUE FROM messages_yandex_history WHERE CAP_ID=" . (int)$cap['ID'] . " AND ADDED>=$since ORDER BY ADDED, ID") as $row) {
             if ($row['ADDED'] < $from) {
                 $before = array(array((int)$row['ADDED'], (float)$row['VALUE']));
