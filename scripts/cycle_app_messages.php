@@ -1,6 +1,7 @@
 <?php
 /*
- * Cycle of the "Messages" module: Telegram bot (messages_telegram.inc.php). Without a bot token it exits at once.
+ * Cycle of the "Messages" module: Telegram bot (messages_telegram.inc.php) and Google notifications of the Android app
+ * (messages_push.inc.php). Without both it exits at once.
  */
 chdir(dirname(__FILE__) . '/../');
 include_once("./config.php");
@@ -18,8 +19,8 @@ include_once(DIR_MODULES . 'app_messages/app_messages.class.php');
 $cycle = str_replace('.php', '', basename(__FILE__));
 echo date("H:i:s") . " running " . basename(__FILE__) . PHP_EOL;
 
-if (!messagesTelegramEnabled()) {
-    echo date("H:i:s") . " Telegram bot is not configured" . PHP_EOL;
+if (!messagesTelegramEnabled() && !messagesPushEnabled()) {
+    echo date("H:i:s") . " Neither Telegram bot nor Google notifications are configured" . PHP_EOL;
     $db->Disconnect();
     exit;
 }
@@ -27,12 +28,17 @@ if (!messagesTelegramEnabled()) {
 messagesAccountEnsure();
 
 $heartbeat = 0;
-messagesTelegramLoop(function () use ($cycle, &$heartbeat) {
+$tick = function () use ($cycle, &$heartbeat) {
     if (time() - $heartbeat >= 10) {
         $heartbeat = time();
         setGlobal($cycle . 'Run', time(), 1);
     }
     $control = getGlobal($cycle . 'Control');
     return !file_exists('./reboot') && $control != 'stop' && $control != 'restart' && !isset($_GET['onetime']);
-});
+};
+if (messagesTelegramEnabled()) {
+    messagesTelegramLoop($tick);
+} else {
+    messagesPushLoop($tick);
+}
 $db->Disconnect();

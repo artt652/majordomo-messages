@@ -18,6 +18,7 @@ include_once(DIR_MODULES . 'app_messages/messages_music.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_player.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_app.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_push.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_telegram.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reactions.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_stickers.inc.php');
@@ -125,9 +126,9 @@ class app_messages extends module
     function admin(&$out)
     {
         $this->getConfig();
-        if (!messagesForwardedReady() || !messagesMusicReady() || !messagesPlayerReady() || !messagesLoginReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
+        if (!messagesForwardedReady() || !messagesMusicReady() || !messagesPlayerReady() || !messagesLoginReady() || !messagesPushReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
             $this->dbInstall(''); // files were updated without reinstalling the module
-            if (messagesTelegramEnabled()) {
+            if (messagesTelegramEnabled() || messagesPushEnabled()) {
                 setGlobal('cycle_app_messagesControl', 'restart');
             }
         }
@@ -135,8 +136,9 @@ class app_messages extends module
             return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
         };
         // вкладка, которую открыть после сохранения (у каждой вкладки своя форма)
-        $out['TAB'] = (gr('tab') == 'terminals') ? 'tab_terminals' : (gr('tab') == 'telegram' ? 'tab_telegram' : '');
+        $out['TAB'] = (gr('tab') == 'terminals') ? 'tab_terminals' : (gr('tab') == 'telegram' ? 'tab_telegram' : (gr('tab') == 'push' ? 'tab_push' : ''));
         $this->adminTelegram($out, $h);
+        $this->adminPush($out, $h);
         if (gr('ws_save')) {
             $this->config['MESSAGES_WS_EXTERNAL'] = messagesWsUrl(gr('ws_external'));
             $this->config['MESSAGES_HISTORY_DAYS'] = (string)max(0, min(3650, (int)gr('history_days')));
@@ -223,6 +225,83 @@ class app_messages extends module
         }
     }
 
+    // Tab "Android": notifications of the app through Google
+    function adminPush(&$out, $h)
+    {
+        $action = (string)gr('push_action');
+        $error = '';
+        if ($action == 'save') {
+            $read = function ($field) {
+                $file = isset($_FILES[$field]) ? $_FILES[$field] : array();
+                return (!empty($file['tmp_name']) && is_uploaded_file($file['tmp_name']) && $file['size'] < 100000) ? file_get_contents($file['tmp_name']) : '';
+            };
+            $config = messagesPushConfig();
+            foreach (array('app' => array('push_app', 'MESSAGES_PUSH_BAD_APP'), 'account' => array('push_account', 'MESSAGES_PUSH_BAD_ACCOUNT')) as $k => $field) {
+                $json = $read($field[0]);
+                if ($json == '') {
+                    continue;
+                }
+                $config[$k] = ($k == 'app') ? messagesPushParseApp($json) : messagesPushParseAccount($json);
+                if (!count($config[$k])) {
+                    $error = messagesLang($field[1]);
+                }
+            }
+            if ($error == '' && (!count($config['app']) || !count($config['account']))) {
+                $error = messagesLang('MESSAGES_PUSH_NEED_BOTH');
+            }
+            if ($error == '' && $config['app']['project_id'] !== $config['account']['project_id']) {
+                $error = messagesLang('MESSAGES_PUSH_OTHER_PROJECT');
+            }
+            if ($error == '' && (!function_exists('openssl_sign') || !function_exists('curl_init'))) {
+                $error = messagesLang('MESSAGES_PUSH_NO_OPENSSL');
+            }
+            if ($error == '') {
+                $old = messagesPushConfig();
+                $this->config['PUSH_APP'] = json_encode($config['app']);
+                $this->config['PUSH_ACCOUNT'] = json_encode($config['account']);
+                $this->saveConfig();
+                messagesPushConfig(true);
+                // devices of another project are of no use; the old access token either
+                SQLExec("DELETE FROM messages_push WHERE USER_ID=0 AND TERMINAL_ID=0" . ($old['app'] != $config['app'] ? ' OR 1' : ''));
+                setGlobal('cycle_app_messagesControl', 'restart');
+                messagesPushAccess($error);
+                $out['PUSH_SAVED'] = ($error == '') ? 1 : 0;
+            }
+        } elseif ($action == 'remove') {
+            $this->config['PUSH_APP'] = '';
+            $this->config['PUSH_ACCOUNT'] = '';
+            $this->saveConfig();
+            messagesPushConfig(true);
+            SQLExec("DELETE FROM messages_push");
+            setGlobal('cycle_app_messagesControl', messagesTelegramEnabled() ? 'restart' : 'stop');
+        } elseif ($action == 'test' && messagesPushEnabled()) {
+            $device = SQLSelectOne("SELECT * FROM messages_push WHERE ID=" . (int)gr('push_device', 'int') . " AND (USER_ID>0 OR TERMINAL_ID>0)");
+            if (!empty($device['ID'])) {
+                $error = messagesPushSend($device['TOKEN'], array('type' => 'test'), true);
+                if ($error == 'gone') {
+                    messagesPushRemove($device['TOKEN']);
+                    $error = messagesLang('MESSAGES_PUSH_GONE');
+                }
+                $out['PUSH_TESTED'] = ($error == '') ? 1 : 0;
+            }
+        } elseif ($action == 'forget') {
+            SQLExec("DELETE FROM messages_push WHERE ID=" . (int)gr('push_device', 'int') . " AND (USER_ID>0 OR TERMINAL_ID>0)");
+        }
+        $config = messagesPushConfig();
+        $out['PUSH_ERROR'] = $h($error);
+        $out['PUSH_ENABLED'] = messagesPushEnabled() ? 1 : 0;
+        $out['PUSH_PROJECT'] = !empty($config['app']['project_id']) ? $h($config['app']['project_id']) : '';
+        $out['PUSH_PACKAGE'] = MESSAGES_PUSH_PACKAGE;
+        $out['PUSH_CYCLE'] = messagesTelegramCycleRunning() ? 1 : 0;
+        $out['PUSH_DEVICES'] = array();
+        foreach (messagesPushReady() ? SQLSelect("SELECT p.*, u.NAME AS U_NAME, u.USERNAME, t.TITLE AS T_TITLE FROM messages_push p LEFT JOIN users u ON u.ID=p.USER_ID"
+            . " LEFT JOIN terminals t ON t.ID=p.TERMINAL_ID WHERE p.USER_ID>0 OR p.TERMINAL_ID>0 ORDER BY p.ID") : array() as $row) {
+            $out['PUSH_DEVICES'][] = array('ID' => (int)$row['ID'], 'TITLE' => $h($row['TITLE']),
+                'WHO' => $h((int)$row['TERMINAL_ID'] ? $row['T_TITLE'] : ($row['U_NAME'] != '' ? $row['U_NAME'] : $row['USERNAME'])),
+                'SENT' => (int)$row['SENT_AT'] ? date('d.m.Y H:i', (int)$row['SENT_AT']) : '', 'ERROR' => $h($row['ERROR']));
+        }
+    }
+
     // Tab "Telegram": the bot and the users bound to it
     function adminTelegram(&$out, $h)
     {
@@ -286,7 +365,7 @@ class app_messages extends module
                 $this->saveConfig();
                 messagesTelegramConfig(true);
                 messagesTelegramState('');
-                setGlobal('cycle_app_messagesControl', ($new['token'] != '') ? 'restart' : 'stop');
+                setGlobal('cycle_app_messagesControl', ($new['token'] != '' || messagesPushEnabled()) ? 'restart' : 'stop');
                 $out['TG_SAVED'] = 1;
             }
         } elseif ($mode == 'code' && $user_id && messagesTelegramEnabled() && SQLSelectOne("SELECT ID FROM users WHERE ID=" . (int)$user_id)) {
@@ -602,6 +681,9 @@ class app_messages extends module
                 }
             }
             messagesUnreadUpdate();
+            if (messagesPushEnabled() && !messagesTelegramCycleRunning()) {
+                messagesPushProcess();
+            }
             if (messagesTelegramEnabled() && !messagesTelegramCycleRunning()) {
                 // no cycle: messages go out once a minute, answers are not received
                 messagesTelegramProcess();
@@ -635,6 +717,7 @@ class app_messages extends module
         SQLDropTable('messages_groups');
         SQLDropTable('messages_players');
         SQLDropTable('messages_logins');
+        SQLDropTable('messages_push');
         SQLDropTable('messages_colors');
         SQLDropTable('messages_tokens');
         SQLDropTable('messages_reactions');
@@ -699,6 +782,21 @@ class app_messages extends module
  messages_logins: USER_ID int(10) NOT NULL DEFAULT '0'
  messages_logins: EXPIRES int(10) NOT NULL DEFAULT '0'
  messages_logins: INDEX (CODE)
+
+ messages_push: ID int(10) unsigned NOT NULL auto_increment
+ messages_push: TOKEN text
+ messages_push: USER_ID int(10) NOT NULL DEFAULT '0'
+ messages_push: TERMINAL_ID int(10) NOT NULL DEFAULT '0'
+ messages_push: TITLE varchar(100) NOT NULL DEFAULT ''
+ messages_push: ADDED int(10) NOT NULL DEFAULT '0'
+ messages_push: CHECK_AT int(10) NOT NULL DEFAULT '0'
+ messages_push: SENT_AT int(10) NOT NULL DEFAULT '0'
+ messages_push: LAST_ID int(10) NOT NULL DEFAULT '0'
+ messages_push: LAST_COUNT int(10) NOT NULL DEFAULT '0'
+ messages_push: SHOUT_ID int(10) NOT NULL DEFAULT '0'
+ messages_push: SHOUT_NEW int(3) NOT NULL DEFAULT '0'
+ messages_push: FAILS int(5) NOT NULL DEFAULT '0'
+ messages_push: ERROR varchar(255) NOT NULL DEFAULT ''
 
  messages_players: ID int(10) unsigned NOT NULL auto_increment
  messages_players: TERMINAL_ID int(10) NOT NULL DEFAULT '0'

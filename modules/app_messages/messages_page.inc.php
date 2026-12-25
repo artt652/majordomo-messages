@@ -1548,6 +1548,22 @@ $shout_select = function ($room_id, $before, $limit) {
         . ($before > 0 ? " AND shouts.ID<" . (int)$before : '') . " ORDER BY shouts.ID DESC LIMIT " . (int)$limit);
 };
 
+// Google notifications of the Android app: what it needs to connect, its device on and off
+if (gr('ajax') && gr('mode') == 'app_push') {
+    if (!$can_write || $peek) {
+        $json_out(array('error' => 'key'));
+    }
+    $push = messagesPushEnabled() ? messagesPushConfig() : array('app' => null);
+    if ($_SERVER['REQUEST_METHOD'] == 'POST' && messagesPushReady() && gr('remove', 'int')) {
+        messagesPushRemove((string)gr('push_token'));
+        $json_out(array('ok' => 1));
+    }
+    if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+        $json_out(array('ok' => ($push['app'] && messagesPushRegister((string)gr('push_token'), $user_id, $me_id, gr('device'))) ? 1 : 0));
+    }
+    $json_out(array('ok' => 1, 'config' => $push['app']));
+}
+
 // unread chats for the Android app while its page is closed
 if (gr('ajax') && gr('mode') == 'app_unread') {
     if (!$can_write || $peek) {

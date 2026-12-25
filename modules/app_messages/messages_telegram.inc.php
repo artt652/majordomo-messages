@@ -1319,6 +1319,7 @@ function messagesTelegramLoop($tick)
         }
         messagesTelegramProcess();
         messagesMiniAppProcess();
+        messagesPushProcess();
         messagesStickersProcess(3, 2);
         $running = 0;
         curl_multi_exec($multi, $running);

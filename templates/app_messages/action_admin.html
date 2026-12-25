@@ -25,6 +25,7 @@
 	<li class="active"><a href="#tab_general" data-tab="tab_general"><#LANG_MESSAGES_SETTINGS#></a></li>
 	<li><a href="#tab_terminals" data-tab="tab_terminals"><#LANG_MESSAGES_TERMINALS_TAB#></a></li>
 	<li><a href="#tab_telegram" data-tab="tab_telegram">Telegram</a></li>
+	<li><a href="#tab_push" data-tab="tab_push">Android</a></li>
 </ul>
 <div class="tab-content" style="padding-top:15px">
 
@@ -166,6 +167,46 @@
 </div>
 
 <!-- Telegram: the built-in bot and the bound users -->
+<div class="tab-pane" id="tab_push">
+[#if PUSH_SAVED="1"#]<div class="alert alert-success"><#LANG_MESSAGES_PUSH_SAVED#></div>[#endif PUSH_SAVED#]
+[#if PUSH_TESTED="1"#]<div class="alert alert-success"><#LANG_MESSAGES_PUSH_TESTED#></div>[#endif PUSH_TESTED#]
+[#if PUSH_ERROR!=""#]<div class="alert alert-danger">[#PUSH_ERROR#]</div>[#endif PUSH_ERROR#]
+<p class="help-block"><#LANG_MESSAGES_PUSH_INTRO#></p>
+[#if PUSH_ENABLED="1"#]<p><#LANG_MESSAGES_PUSH_PROJECT#>: <b>[#PUSH_PROJECT#]</b> [#if PUSH_CYCLE="1"#]<span class="label label-success"><#LANG_MESSAGES_TG_RUNNING#></span>[#else PUSH_CYCLE#]<span class="label label-warning"><#LANG_MESSAGES_TG_STOPPED#></span>[#endif PUSH_CYCLE#]</p>
+[#if PUSH_CYCLE!="1"#]<p class="help-block"><#LANG_MESSAGES_PUSH_STOPPED_HELP#></p>[#endif PUSH_CYCLE#][#endif PUSH_ENABLED#]
+<form action="?" method="post" enctype="multipart/form-data" class="form-horizontal">
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_PUSH_APP#>:</label>
+	<div class="col-sm-8 col-md-6"><input type="file" name="push_app" accept=".json,application/json"><p class="help-block"><#LANG_MESSAGES_PUSH_APP_HELP#> <code>[#PUSH_PACKAGE#]</code></p></div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_PUSH_ACCOUNT#>:</label>
+	<div class="col-sm-8 col-md-6"><input type="file" name="push_account" accept=".json,application/json"><p class="help-block"><#LANG_MESSAGES_PUSH_ACCOUNT_HELP#></p></div>
+</div>
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><button type="submit" name="push_action" value="save" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button>
+	[#if PUSH_ENABLED="1"#] <button type="submit" name="push_action" value="remove" class="btn btn-default"><#LANG_MESSAGES_PUSH_OFF#></button>[#endif PUSH_ENABLED#]</div>
+</div>
+<input type="hidden" name="tab" value="push">
+</form>
+[#if PUSH_ENABLED="1"#]
+<h4><#LANG_MESSAGES_PUSH_DEVICES#></h4>
+<p class="help-block"><#LANG_MESSAGES_PUSH_DEVICES_HELP#></p>
+<div class="table-responsive">
+<table class="table table-striped">
+[#begin PUSH_DEVICES#]
+<tr>
+	<td><b>[#WHO#]</b><br><span class="text-muted">[#TITLE#]</span>[#if ERROR!=""#]<br><span class="text-danger">[#ERROR#]</span>[#endif ERROR#]</td>
+	<td>[#if SENT!=""#]<#LANG_MESSAGES_PUSH_SENT#> [#SENT#][#endif SENT#]</td>
+	<td class="text-right"><form action="?" method="post"><input type="hidden" name="tab" value="push"><input type="hidden" name="push_device" value="[#ID#]">
+		<button type="submit" name="push_action" value="test" class="btn btn-default btn-sm"><#LANG_MESSAGES_PUSH_TEST#></button>
+		<button type="submit" name="push_action" value="forget" class="btn btn-default btn-sm"><#LANG_MESSAGES_PUSH_FORGET#></button></form></td>
+</tr>
+[#end PUSH_DEVICES#]
+</table>
+</div>
+[#endif PUSH_ENABLED#]
+</div>
 <div class="tab-pane" id="tab_telegram">
 [#if TG_SAVED="1"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif TG_SAVED#]
 [#if TG_ERROR!=""#]<div class="alert alert-danger"><#LANG_MESSAGES_TG_ERROR#>: [#TG_ERROR#]</div>[#endif TG_ERROR#]

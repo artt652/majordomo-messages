@@ -40,6 +40,9 @@ function messagesTokenCreate($terminal_id, $required = 1)
     if (empty($row['ID'])) {
         $row = array('TERMINAL_ID' => (int)$terminal_id, 'REQUIRED' => $required ? 1 : 0);
     }
+    if (messagesPushReady()) {
+        SQLExec("DELETE FROM messages_push WHERE TERMINAL_ID=" . (int)$terminal_id . " AND TERMINAL_ID>0"); // devices with the old key
+    }
     $row['TOKEN'] = messagesTokenNew();
     $row['CREATED'] = time();
     $row['LAST_USED'] = 0;
@@ -133,6 +136,9 @@ function messagesUserTokenCreate($user_id)
     $row = messagesUserTokenRow($user_id);
     if (empty($row['ID'])) {
         $row = array('TERMINAL_ID' => 0, 'USER_ID' => (int)$user_id);
+    }
+    if (messagesPushReady()) {
+        SQLExec("DELETE FROM messages_push WHERE USER_ID=" . (int)$user_id . " AND USER_ID>0"); // devices with the old key
     }
     $row['TOKEN'] = messagesTokenNew();
     $row['CREATED'] = time();
