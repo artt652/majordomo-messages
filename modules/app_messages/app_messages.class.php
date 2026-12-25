@@ -19,6 +19,7 @@ include_once(DIR_MODULES . 'app_messages/messages_player.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_app.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_push.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_pins.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_telegram.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reactions.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_stickers.inc.php');
@@ -126,7 +127,7 @@ class app_messages extends module
     function admin(&$out)
     {
         $this->getConfig();
-        if (!messagesForwardedReady() || !messagesMusicReady() || !messagesPlayerReady() || !messagesLoginReady() || !messagesPushReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
+        if (!messagesForwardedReady() || !messagesMusicReady() || !messagesPlayerReady() || !messagesLoginReady() || !messagesPushReady() || !messagesPinsReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
             $this->dbInstall(''); // files were updated without reinstalling the module
             if (messagesTelegramEnabled() || messagesPushEnabled()) {
                 setGlobal('cycle_app_messagesControl', 'restart');
@@ -720,6 +721,7 @@ class app_messages extends module
         SQLDropTable('messages_players');
         SQLDropTable('messages_logins');
         SQLDropTable('messages_push');
+        SQLDropTable('messages_pins');
         SQLDropTable('messages_colors');
         SQLDropTable('messages_tokens');
         SQLDropTable('messages_reactions');
@@ -784,6 +786,11 @@ class app_messages extends module
  messages_logins: USER_ID int(10) NOT NULL DEFAULT '0'
  messages_logins: EXPIRES int(10) NOT NULL DEFAULT '0'
  messages_logins: INDEX (CODE)
+
+ messages_pins: ID int(10) unsigned NOT NULL auto_increment
+ messages_pins: OWNER varchar(50) NOT NULL DEFAULT ''
+ messages_pins: CHAT_KEY varchar(255) NOT NULL DEFAULT ''
+ messages_pins: INDEX (OWNER)
 
  messages_push: ID int(10) unsigned NOT NULL auto_increment
  messages_push: TOKEN text
