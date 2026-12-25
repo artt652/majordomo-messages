@@ -130,9 +130,12 @@ function messagesPlayerTrack($rec, $track_id)
     return array('', '');
 }
 
-// Track of yamusic by the address that messagesMusicDeviceUrl() gives to players
+// Track of yamusic by the address that messagesMusicDeviceUrl() gives to players, or by its page on Yandex Music (Yandex speakers)
 function messagesPlayerSong($file)
 {
+    if (preg_match('#^https://music\.yandex\.[a-z]+/track/(\d+)$#', $file, $m)) {
+        return messagesMusicFind($m[1]);
+    }
     if (strpos($file, '/yamusic/pl.php') === false || !messagesMusicEnabled()) {
         return array();
     }
