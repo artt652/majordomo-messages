@@ -18,6 +18,7 @@ include_once(DIR_MODULES . 'app_messages/messages_music.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_charts.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_rss.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_yandex.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_reader.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_player.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_app.inc.php');
@@ -141,7 +142,7 @@ class app_messages extends module
             return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
         };
         // вкладка, которую открыть после сохранения (у каждой вкладки своя форма)
-        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
+        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'reader', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
         $this->adminTelegram($out, $h);
         $this->adminPush($out, $h);
         if (gr('ws_save')) {
@@ -170,6 +171,10 @@ class app_messages extends module
             $this->config['MESSAGES_YANDEX_ACCESS'] = messagesYandexAccess(array('MESSAGES_YANDEX_ACCESS' => gr('yandex_access')));
             $this->saveConfig();
             $out['SAVED'] = 'yandex';
+        } elseif (gr('reader_save')) {
+            $this->config['MESSAGES_READER_ACCESS'] = messagesReaderAccess(array('MESSAGES_READER_ACCESS' => gr('reader_access')));
+            $this->saveConfig();
+            $out['SAVED'] = 'reader';
         }
         $user_id = gr('user_key_create', 'int');
         if ($user_id && SQLSelectOne("SELECT ID FROM users WHERE ID=" . (int)$user_id)) {
@@ -198,6 +203,9 @@ class app_messages extends module
         $out['YANDEX_ENABLED'] = messagesYandexEnabled() ? 1 : 0;
         $out['YANDEX_ACCESS'] = messagesYandexAccess($this->config);
         $out['RSS_ACCESS'] = messagesRssAccess($this->config);
+        $out['READER_ENABLED'] = messagesReaderEngines() ? 1 : 0;
+        $out['READER_ENGINES'] = $h(implode(', ', array_column(messagesReaderEngines(), 'title')));
+        $out['READER_ACCESS'] = messagesReaderAccess($this->config);
         $out['MUSIC_FADES'] = array();
         foreach (messagesMusicFades() as $fade) {
             $out['MUSIC_FADES'][] = array('VALUE' => $fade, 'TITLE' => $fade ? str_replace('%s', $fade, messagesLang('MESSAGES_MUSIC_FADE_SEC')) : messagesLang('MESSAGES_MUSIC_FADE_OFF'),
@@ -750,6 +758,9 @@ class app_messages extends module
         SQLDropTable('messages_sent');
         SQLDropTable('messages_yandex_history');
         SQLDropTable('messages_yandex_view');
+        SQLDropTable('messages_books');
+        SQLDropTable('messages_book_chapters');
+        SQLDropTable('messages_book_places');
         SQLDropTable('messages_colors');
         SQLDropTable('messages_tokens');
         SQLDropTable('messages_reactions');
@@ -835,6 +846,34 @@ class app_messages extends module
  messages_yandex_view: OWNER varchar(50) NOT NULL DEFAULT ''
  messages_yandex_view: DATA text
  messages_yandex_view: INDEX (OWNER)
+
+ messages_books: ID int(10) unsigned NOT NULL auto_increment
+ messages_books: OWNER varchar(50) NOT NULL DEFAULT ''
+ messages_books: TITLE varchar(255) NOT NULL DEFAULT ''
+ messages_books: AUTHOR varchar(255) NOT NULL DEFAULT ''
+ messages_books: LANG varchar(5) NOT NULL DEFAULT ''
+ messages_books: CHARS int(10) NOT NULL DEFAULT '0'
+ messages_books: SHARED int(3) NOT NULL DEFAULT '0'
+ messages_books: ADDED int(10) NOT NULL DEFAULT '0'
+ messages_books: INDEX (OWNER)
+ messages_book_chapters: ID int(10) unsigned NOT NULL auto_increment
+ messages_book_chapters: BOOK_ID int(10) NOT NULL DEFAULT '0'
+ messages_book_chapters: NUM int(10) NOT NULL DEFAULT '0'
+ messages_book_chapters: TITLE varchar(255) NOT NULL DEFAULT ''
+ messages_book_chapters: CHARS int(10) NOT NULL DEFAULT '0'
+ messages_book_chapters: FRAGMENTS int(10) NOT NULL DEFAULT '0'
+ messages_book_chapters: BODY mediumtext
+ messages_book_chapters: INDEX (BOOK_ID, NUM)
+ messages_book_places: ID int(10) unsigned NOT NULL auto_increment
+ messages_book_places: OWNER varchar(50) NOT NULL DEFAULT ''
+ messages_book_places: BOOK_ID int(10) NOT NULL DEFAULT '0'
+ messages_book_places: CHAPTER int(10) NOT NULL DEFAULT '0'
+ messages_book_places: FRAGMENT int(10) NOT NULL DEFAULT '0'
+ messages_book_places: PERCENT float NOT NULL DEFAULT '0'
+ messages_book_places: VOICE varchar(150) NOT NULL DEFAULT ''
+ messages_book_places: SPEED float NOT NULL DEFAULT '1'
+ messages_book_places: UPDATED int(10) NOT NULL DEFAULT '0'
+ messages_book_places: INDEX (OWNER, BOOK_ID)
 
  messages_push: ID int(10) unsigned NOT NULL auto_increment
  messages_push: TOKEN text
