@@ -345,7 +345,11 @@
 	.tg-chart-foot { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 10px; min-height: 42px; }
 	.tg-chart-foot span { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 	#tm_viewer.tg-chart-view .tg-viewer-bar { position: relative; background: none; }
-	#tm_viewer.tg-chart-view iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+	#tm_viewer.tg-chart-view iframe { width: 100%; height: 100%; border: 0; background: #fff; flex: none; }
+	#tm_viewer.tg-chart-view iframe.tg-chart-fit { border-radius: 8px; }
+	#tm_viewer.tg-chart-view iframe.tg-chart-turn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
+	#tm_viewer .tg-chart-mode { display: none; }
+	#tm_viewer.tg-chart-view .tg-chart-mode { display: flex; }
 	/* "Reader": the list of books, the text, the controls under it */
 	.tg-book { display: flex; flex-direction: column; min-height: 100%; color: var(--tg-text); }
 	.tg-book-top .tg-btn { margin: 0; }
@@ -913,6 +917,7 @@
 			<button type="button" class="tg-viewer-btn" id="tm_viewer_cam_share" title="<#LANG_MESSAGES_CAM_SHARE_TITLE#>" style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 			<button type="button" class="tg-viewer-btn" id="tm_viewer_fwd" title="<#LANG_MESSAGES_FORWARD#>"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l7 7-7 7M21 12H9a6 6 0 0 0-6 6v1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 			<a class="tg-viewer-btn" id="tm_viewer_open" href="#" target="_blank" title="<#LANG_MESSAGES_OPEN_ORIGINAL#>"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+			<button type="button" class="tg-viewer-btn tg-chart-mode" id="tm_viewer_mode"></button>
 			<button type="button" class="tg-viewer-btn" id="tm_viewer_full" title="<#LANG_MESSAGES_FULLSCREEN#>"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 			<button type="button" class="tg-viewer-btn" id="tm_viewer_close" title="<#LANG_MESSAGES_CANCEL#>"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 		</div>
@@ -992,7 +997,7 @@
 		bookDom: '<#LANG_MESSAGES_READER_BAD_DOM#>', bookZip: '<#LANG_MESSAGES_READER_BAD_ZIP#>', bookSound: '<#LANG_MESSAGES_READER_BAD_SOUND#>',
 		bookWhere: '<#LANG_MESSAGES_READER_WHERE#>', bookHere: '<#LANG_MESSAGES_READER_HERE#>', bookOffline: '<#LANG_MESSAGES_READER_OFFLINE#>', bookNoPause: '<#LANG_MESSAGES_READER_NO_PAUSE#>', bookCastEnd: '<#LANG_MESSAGES_READER_CAST_END#>', bookSay: '<#LANG_MESSAGES_READER_ALOUD#>',
 		rssAll: '<#LANG_MESSAGES_RSS_ALL#>', rssSend: '<#LANG_MESSAGES_RSS_SEND#>', rssEmpty: '<#LANG_MESSAGES_RSS_EMPTY#>', rssSub: '<#LANG_MESSAGES_RSS_SUB#>',
-		charts: '<#LANG_MESSAGES_CHARTS#>', chartSend: '<#LANG_MESSAGES_CHART_SEND#>', chartFailed: '<#LANG_MESSAGES_CHART_FAILED#>', chartNoPicture: '<#LANG_MESSAGES_CHART_NO_PICTURE#>',
+		charts: '<#LANG_MESSAGES_CHARTS#>', chartSend: '<#LANG_MESSAGES_CHART_SEND#>', chartFit: '<#LANG_MESSAGES_CHART_FIT#>', chartTurn: '<#LANG_MESSAGES_CHART_TURN#>', chartFill: '<#LANG_MESSAGES_CHART_FILL#>', chartFailed: '<#LANG_MESSAGES_CHART_FAILED#>', chartNoPicture: '<#LANG_MESSAGES_CHART_NO_PICTURE#>',
 		musOn: '<#LANG_MESSAGES_MUSIC_ON#>', musSend: '<#LANG_MESSAGES_MUSIC_SEND#>', musPrev: '<#LANG_MESSAGES_MUSIC_PREV#>', musNext: '<#LANG_MESSAGES_MUSIC_NEXT#>', musClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>', musFailed: '<#LANG_MESSAGES_MUSIC_FAILED#>', musSearch: '<#LANG_MESSAGES_MUSIC_SEARCH#>', musEmpty: '<#LANG_MESSAGES_MUSIC_EMPTY#>', musNothing: '<#LANG_MESSAGES_MUSIC_NOTHING#>', musMore: '<#LANG_MESSAGES_MUSIC_MORE#>', musBack: '<#LANG_MESSAGES_MUSIC_BACK#>', musPlaylist: '<#LANG_MESSAGES_MUSIC_PLAYLIST#>', musOpen: '<#LANG_MESSAGES_MUSIC_OPEN#>', musBrowser: '<#LANG_MESSAGES_MUSIC_BROWSER#>', musTracks: '<#LANG_MESSAGES_MUSIC_TRACKS#>', musStop: '<#LANG_MESSAGES_MUSIC_STOP#>', musRemote: '<#LANG_MESSAGES_MUSIC_REMOTE#>', musVolume: '<#LANG_MESSAGES_MUSIC_VOLUME#>', musOffline: '<#LANG_MESSAGES_MUSIC_OFFLINE#>', musIdle: '<#LANG_MESSAGES_MUSIC_IDLE#>', musUnknown: '<#LANG_MESSAGES_MUSIC_UNKNOWN#>', musNoState: '<#LANG_MESSAGES_MUSIC_NO_STATE#>', musLast: '<#LANG_MESSAGES_MUSIC_LAST#>', musUnsupported: '<#LANG_MESSAGES_MUSIC_UNSUPPORTED#>', musQueued: '<#LANG_MESSAGES_MUSIC_QUEUED#>', musStarted: '<#LANG_MESSAGES_MUSIC_STARTED#>', musGone: '<#LANG_MESSAGES_MUSIC_GONE#>', musSub: '<#LANG_MESSAGES_MUSIC_SUB#>',
 		cameras: '<#LANG_MESSAGES_CAMERAS#>', camerasSub: '<#LANG_MESSAGES_CAMERAS_SUB#>', camShow: '<#LANG_MESSAGES_CAM_SHOW#>',
 		camPhoto: '<#LANG_MESSAGES_CAM_PHOTO#>', camShare: '<#LANG_MESSAGES_CAM_SHARE#>', camShared: '<#LANG_MESSAGES_CAM_SHARED#>',
@@ -5838,6 +5843,32 @@
 		box.scrollTop = again ? scroll : 0;
 		tmChartNext();
 	}
+	// how the open chart is shown: fit - with usual proportions, turn - sideways, fill - the whole window.
+	// Chosen separately for a tall and a wide window; the button shows the next mode
+	var tmChartModes = {
+		fit: '<rect x="3" y="7" width="18" height="10" rx="1.5"/><path d="M6.5 14l3-3 2.500 2 4.500-3.500"/>',
+		turn: '<rect x="8.500" y="8" width="7" height="13" rx="1.5"/><path d="M4 11a8 8 0 0 1 8-7.500M9.500 1.500L12 3.500 10 6"/>',
+		fill: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 6.500v11M9.500 9L12 6.500 14.500 9M9.500 15l2.500 2.500 2.500-2.500"/>'
+	};
+	function tmChartMode(next) {
+		var body = document.getElementById('tm_viewer_body'), frame = body.querySelector('iframe'), btn = document.getElementById('tm_viewer_mode');
+		if (!tmChart || !frame) return;
+		var w = body.clientWidth, h = body.clientHeight, tall = h > w, key = tall ? 'chart_tall' : 'chart_wide';
+		var modes = tall ? ['fit', 'turn', 'fill'] : ['fill', 'fit'], at = Math.max(0, modes.indexOf(tmStore(key)));
+		if (next) { at = (at + 1) % modes.length; tmStore(key, modes[at]); }
+		var mode = modes[at], then = modes[(at + 1) % modes.length];
+		frame.classList.toggle('tg-chart-fit', mode == 'fit');
+		frame.classList.toggle('tg-chart-turn', mode == 'turn');
+		var width = mode == 'turn' ? h : mode == 'fit' ? Math.min(w, h * 16 / 9) : w;
+		// a narrow chart needs more height: the period buttons and the legend take their part
+		var height = mode == 'turn' ? w : mode == 'fit' ? Math.min(h, Math.max(width * 9 / 16, Math.min(320, width * 0.85))) : h;
+		frame.style.width = Math.round(width) + 'px';
+		frame.style.height = Math.round(height) + 'px';
+		btn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + tmChartModes[then] + '</svg>';
+		btn.title = {fit: tmText.chartFit, turn: tmText.chartTurn, fill: tmText.chartFill}[then];
+	}
+	document.getElementById('tm_viewer_mode').addEventListener('click', function () { tmChartMode(true); });
+	window.addEventListener('resize', function () { tmChartMode(); });
 	function tmChartOpen(c, draw) {
 		tmGallery = [];
 		tmGalleryAt = -1;
@@ -5864,6 +5895,7 @@
 		document.getElementById('tm_viewer_prev').hidden = document.getElementById('tm_viewer_next').hidden = true;
 		document.getElementById('tm_viewer_full').style.display = (tmViewerEl.requestFullscreen || tmViewerEl.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled) ? '' : 'none';
 		tmViewerEl.classList.add('tg-show');
+		tmChartMode();
 		if (!tmViewHistory && window.history && history.pushState) {
 			try { history.pushState({tmView: 1}, document.title, location.href); tmViewHistory = true; } catch (e) {}
 		}
