@@ -472,6 +472,15 @@
 	.tg-video-thumb { position: relative; width: 320px; max-width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; margin: 2px 0 4px;
 		background: #000; overflow: hidden; cursor: pointer; display: block; }
 	.tg-msg .tg-video-thumb img { width: 100%; height: 100%; max-height: none; object-fit: contain; margin: 0; border-radius: 0; }
+	/* a narrow video: its own blurred picture at the sides instead of black bars */
+	.tg-video-thumb, .tg-video-box { overflow: hidden; isolation: isolate; }
+	.tg-video-box { position: relative; width: 320px; max-width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; margin: 2px 0 4px; background: #000; }
+	.tg-msg .tg-video-box video { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: transparent; }
+	.tg-msg .tg-video-thumb img { position: relative; }
+	.tg-msg .tg-video-thumb img.tg-video-blur, .tg-video-blur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(14px) brightness(.75); transform: scale(1.15); pointer-events: none; }
+	.tg-viewer-body { overflow: hidden; }
+	.tg-viewer-body .tg-video-blur { filter: blur(28px) brightness(.55); }
+	.tg-viewer-body .tg-video-blur + video { position: relative; }
 	.tg-video-play { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
 		background: rgba(0,0,0,.55); color: #fff; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 	.tg-expand { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
@@ -487,7 +496,10 @@
 	.tg-viewer-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 8px 12px; }
 	/* во весь доступный размер, с сохранением пропорций */
 	.tg-viewer-body img, .tg-viewer-body video { width: 100%; height: 100%; object-fit: contain; touch-action: pinch-zoom; }
-	.tg-viewer-body img { cursor: zoom-out; }
+	.tg-viewer-body img { cursor: zoom-in; }
+	.tg-viewer-body img.tg-zoom { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+	.tg-viewer-body img.tg-zoomed { cursor: grab; }
+	.tg-viewer-body img.tg-zoom-soft { transition: transform .2s ease-out; }
 	/* листать фото чата: стрелки по бокам, счётчик сверху; на телефоне — смахнуть влево-вправо */
 	.tg-viewer-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 0;
 		background: rgba(255,255,255,.14); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 1; }
@@ -2230,6 +2242,9 @@
 						poster.src = m.video_poster;
 						poster.alt = '';
 						poster.loading = 'lazy';
+						var blur = poster.cloneNode();
+						blur.className = 'tg-video-blur';
+						thumb.appendChild(blur);
 						thumb.appendChild(poster);
 					}
 					var playIcon = document.createElement('div');
@@ -2247,9 +2262,12 @@
 							player.setAttribute('playsinline', '');
 							if (m.video_poster) player.poster = m.video_poster;
 							player.src = m.video;
-							vw.replaceChild(player, thumb);
+							var frame = tmEl('div', 'tg-video-box');
+							frame.appendChild(tmVideoBlur(player, m.video_poster));
+							frame.appendChild(player);
+							vw.replaceChild(frame, thumb);
 							vw.tmPlayer = player;
-						vw.tmMedia = player;
+							vw.tmMedia = player;
 						});
 					})(vw, thumb);
 					// развернуть: видео — в окно просмотра на весь экран чата, с того же места
@@ -6141,6 +6159,7 @@
 			}
 			if (tmGalleryAt < 0) { tmGallery = msg ? [msg] : [{image: src}]; tmGalleryAt = 0; }
 		}
+		tmZoom.opened = Date.now();
 		tmViewerShow(kind, src, at, play);
 		tmViewerEl.classList.add('tg-show');
 		if (!tmViewHistory && window.history && history.pushState) {
@@ -6154,7 +6173,119 @@
 		tmGalleryAt = i;
 		tmViewerShow('image', tmGallery[i].image);
 	}
+	// blurred background of a video: small copies of its frames, only while it plays
+	function tmVideoBlur(video, poster) {
+		var c = document.createElement('canvas'), ctx = c.getContext('2d'), timer = null;
+		c.className = 'tg-video-blur';
+		c.width = 48;
+		c.height = 27;
+		var draw = function (from, w, h) {
+			if (!w || !h) return;
+			if (c.clientWidth && c.clientHeight) {
+				var height = Math.max(8, Math.min(160, Math.round(48 * c.clientHeight / c.clientWidth)));
+				if (c.height != height) c.height = height;
+			}
+			var k = Math.max(c.width / w, c.height / h);
+			try { ctx.drawImage(from, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); } catch (e) {}
+		};
+		var frame = function () { if (video.readyState >= 2 && !c.hidden) draw(video, video.videoWidth, video.videoHeight); };
+		var stop = function () { clearInterval(timer); timer = null; };
+		if (poster) {
+			var img = new Image();
+			img.onload = function () { if (video.readyState < 2) draw(img, img.naturalWidth, img.naturalHeight); };
+			img.src = poster;
+		}
+		video.addEventListener('play', function () {
+			stop();
+			timer = setInterval(function () { if (!document.contains(video)) stop(); else if (document.visibilityState != 'hidden') frame(); }, 200);
+		});
+		['pause', 'ended', 'emptied'].forEach(function (e) { video.addEventListener(e, stop); });
+		['loadeddata', 'seeked', 'pause'].forEach(function (e) { video.addEventListener(e, frame); });
+		return c;
+	}
+
+	// zoom of a picture: a double tap, two fingers, the wheel; a zoomed one is moved by a finger or the mouse. One tap closes
+	var tmZoom = {scale: 1, opened: 0};
+	function tmZoomable(el) {
+		var x = 0, y = 0, points = {}, was = null, timer = null, tap = tmZoom.opened, down = null;
+		tmZoom.scale = 1;
+		tmZoom.opened = 0;
+		el.classList.add('tg-zoom');
+		var box = function () { return el.parentNode.getBoundingClientRect(); };
+		var set = function (scale, cx, cy, soft) {
+			// cx, cy: the point that stays in its place, from the center of the window
+			var b = box(), old = tmZoom.scale, k, w, h;
+			scale = Math.max(1, Math.min(6, scale));
+			x = cx - (cx - x) * scale / old;
+			y = cy - (cy - y) * scale / old;
+			k = el.naturalWidth ? Math.min(b.width / el.naturalWidth, b.height / el.naturalHeight) : 0;
+			w = k ? el.naturalWidth * k : b.width;
+			h = k ? el.naturalHeight * k : b.height;
+			var mx = Math.max(0, (w * scale - b.width) / 2), my = Math.max(0, (h * scale - b.height) / 2);
+			x = Math.max(-mx, Math.min(mx, x));
+			y = Math.max(-my, Math.min(my, y));
+			tmZoom.scale = scale;
+			el.classList.toggle('tg-zoom-soft', !!soft);
+			el.classList.toggle('tg-zoomed', scale > 1);
+			el.style.transform = scale > 1 ? 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')' : '';
+		};
+		// the middle of the fingers from the center and the distance between them
+		var hold = function () {
+			var ids = Object.keys(points), a = points[ids[0]], c = points[ids[1]] || a, b = box();
+			return {n: ids.length, x: (a.x + c.x) / 2 - b.left - b.width / 2, y: (a.y + c.y) / 2 - b.top - b.height / 2, d: Math.hypot(a.x - c.x, a.y - c.y)};
+		};
+		var press = function (e) {
+			clearTimeout(timer);
+			if (Date.now() - tap < 320) {
+				var b = box();
+				tap = 0;
+				set(tmZoom.scale > 1 ? 1 : 2.5, e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2, true);
+				return;
+			}
+			tap = Date.now();
+			timer = setTimeout(function () { if (document.contains(el) && tmZoom.scale == 1) tmViewerDone(); }, 330);
+		};
+		el.addEventListener('pointerdown', function (e) {
+			if (e.pointerType == 'mouse' && e.button) return;
+			if (Object.keys(points).length > 1) return;
+			down = Object.keys(points).length ? null : {x: e.clientX, y: e.clientY, t: Date.now()};
+			points[e.pointerId] = {x: e.clientX, y: e.clientY};
+			try { el.setPointerCapture(e.pointerId); } catch (err) {}
+			was = hold();
+			was.far = 0;
+		});
+		el.addEventListener('pointermove', function (e) {
+			if (!points[e.pointerId]) return;
+			points[e.pointerId] = {x: e.clientX, y: e.clientY};
+			var now = hold();
+			now.far = was.far + Math.hypot(now.x - was.x, now.y - was.y);
+			if (now.n > 1 || tmZoom.scale > 1) {
+				if (now.n > 1 || now.far > 6) tmSwiped = true;
+				x += now.x - was.x;
+				y += now.y - was.y;
+				set(now.n > 1 && was.d ? tmZoom.scale * now.d / was.d : tmZoom.scale, now.x, now.y);
+			}
+			was = now;
+		});
+		['pointerup', 'pointercancel'].forEach(function (name) {
+			el.addEventListener(name, function (e) {
+				if (!points[e.pointerId]) return;
+				delete points[e.pointerId];
+				// by the touches themselves: after several gestures a browser may give no click
+				if (name == 'pointerup' && down && Date.now() - down.t < 500 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10) press(e);
+				down = null;
+				if (Object.keys(points).length) { was = hold(); was.far = 0; }
+			});
+		});
+		el.addEventListener('wheel', function (e) {
+			var b = box();
+			e.preventDefault();
+			set(tmZoom.scale * Math.exp(-(e.deltaMode ? e.deltaY * 30 : e.deltaY) / 400), e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2);
+		}, {passive: false});
+		el.addEventListener('load', function () { set(tmZoom.scale, 0, 0); });
+	}
 	function tmViewerShow(kind, src, at, play) {
+		tmZoom.scale = 1;
 		var body = document.getElementById('tm_viewer_body');
 		body.innerHTML = '';
 		var el;
@@ -6171,9 +6302,13 @@
 			el.src = src;
 			// не перетаскивать картинку мышью — смахивание листает
 			el.draggable = false;
-			// нажатие на картинку — закрыть (как в мессенджерах); после смахивания — нет
-			el.addEventListener('click', function () { if (!tmSwiped) tmViewerDone(); });
 		}
+		if (kind == 'video') {
+			var blur = tmVideoBlur(el);
+			blur.hidden = true;
+			el.addEventListener('loadedmetadata', function () { blur.hidden = el.videoWidth >= el.videoHeight; });
+			body.appendChild(blur);
+		} else tmZoomable(el);
 		body.appendChild(el);
 		document.getElementById('tm_viewer_open').href = src;
 		var full = document.getElementById('tm_viewer_full');
@@ -6212,7 +6347,7 @@
 		if (!tmSwipe) return;
 		var dx = e.clientX - tmSwipe.x, dy = e.clientY - tmSwipe.y;
 		tmSwipe = null;
-		if (window.visualViewport && visualViewport.scale > 1.05) return;
+		if (tmZoom.scale > 1 || (window.visualViewport && visualViewport.scale > 1.05)) return;
 		if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
 			tmSwiped = true;
 			tmViewerGo(dx < 0 ? 1 : -1);
