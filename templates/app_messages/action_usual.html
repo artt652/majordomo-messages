@@ -4898,6 +4898,24 @@
 	}
 	// "RSS": what is new is counted on this device; news are not messages - no notifications
 	var tmRss = {channel: 0, seen: 0, last: 0, items: [], seq: 0};
+	// The place in the list for the return from a link: channel, article, its offset, number of loaded articles
+	var tmRssPlace = null;
+	function tmRssPlaceRead() {
+		try { return JSON.parse(sessionStorage.getItem('tmmsg_rss')); } catch (e) { return null; }
+	}
+	document.getElementById('tm_list').addEventListener('click', function (e) {
+		var a = e.target.closest && e.target.closest('.tg-rss-item a'), card = a && a.closest('.tg-rss-item');
+		if (!card) return;
+		var top = card.getBoundingClientRect().top - document.getElementById('tm_list').getBoundingClientRect().top;
+		try { sessionStorage.setItem('tmmsg_rss', JSON.stringify({channel: tmRss.channel, id: +card.getAttribute('data-id'), top: top, count: tmRss.items.length})); } catch (x) {}
+	});
+	function tmRssReturn(box, more) {
+		var place = tmRssPlace, list = document.getElementById('tm_list');
+		if (more && tmRss.items.length < place.count) { tmRssLoad(box, false); return; }
+		tmRssPlace = null;
+		var card = box.querySelector('.tg-rss-item[data-id="' + place.id + '"]');
+		if (card) list.scrollTop += card.getBoundingClientRect().top - list.getBoundingClientRect().top - place.top;
+	}
 	function tmRssSeen(chat) {
 		var last = (chat.ids || [])[0] || 0, seen = parseInt(tmStore('rss_' + tmWho()), 10);
 		if (isNaN(seen)) { seen = last; if (last) tmStore('rss_' + tmWho(), last); }
@@ -4920,7 +4938,7 @@
 			list.innerHTML = '';
 			box = tmEl('div', 'tg-rss');
 			list.appendChild(box);
-			tmRss.channel = 0;
+			tmRss.channel = tmRssPlace && (chat.channels || []).some(function (c) { return c.id == tmRssPlace.channel; }) ? tmRssPlace.channel : 0;
 			tmRss.seen = tmRssSeen(chat);
 		}
 		tmRss.last = last;
@@ -4937,6 +4955,7 @@
 				tmRss.items.forEach(function (i) { have[i.id] = 1; });
 				tmRss.items = tmRss.items.concat(res.items.filter(function (i) { return !have[i.id]; }));
 				tmRssDraw(box, res.more, fresh);
+				if (tmRssPlace) tmRssReturn(box, res.more);
 				if (tmChat('rss')) tmRssRead(tmChat('rss'));
 			})
 			.catch(function () { if (seq == tmRss.seq) tmRss.last = -1; }); // asked again at the next refresh
@@ -5700,7 +5719,13 @@
 	// старт: открыть сохранённый чат (на узком экране — список чатов)
 	var tmSaved = tmStore('chat_' + tmWho());
 	var tmAsked = new URLSearchParams(location.search).get('chat'); // ?chat= - the chat of an embedded page
-	if (tmAsked && tmChat(tmAsked)) {
+	// back from a link that was opened in the same window (the Android app): the step of the open chat is still in the history
+	var tmStep = window.history && history.state, tmReturned = !!(tmStep && (tmStep.tmChat || tmStep.tmView));
+	if (tmReturned) tmHistory = true;
+	if (tmReturned && tmSaved && tmChat(tmSaved)) {
+		tmRssPlace = tmSaved == 'rss' ? tmRssPlaceRead() : null;
+		tmOpen(tmSaved);
+	} else if (tmAsked && tmChat(tmAsked)) {
 		tmOpen(tmAsked);
 	} else if (tmSaved && tmChat(tmSaved)) {
 		// телефон: сначала список (чат выделен); широкий экран: чат открыт, «Назад» закроет его
