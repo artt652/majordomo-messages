@@ -342,7 +342,6 @@
 	.tg-chart-foot span { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 	#tm_viewer.tg-chart-view .tg-viewer-bar { position: relative; background: none; }
 	#tm_viewer.tg-chart-view iframe { width: 100%; height: 100%; border: 0; background: #fff; }
-	#tm_viewer.tg-chart-view .tg-viewer-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	/* "Reader": the list of books, the text, the controls under it */
 	.tg-book { display: flex; flex-direction: column; min-height: 100%; color: var(--tg-text); }
 	.tg-book-top .tg-btn { margin: 0; }
@@ -492,7 +491,19 @@
 	.tg-viewer-nav[hidden] { display: none; }
 	#tm_viewer_prev { left: 12px; }
 	#tm_viewer_next { right: 12px; }
-	.tg-viewer-count { flex: 1; color: #fff; font-size: 15px; align-self: center; padding-left: 6px; }
+	.tg-viewer-count { flex: 1; min-width: 0; color: #fff; font-size: 15px; align-self: center; padding-left: 6px;
+		display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 1px; }
+	.tg-viewer-bar > .tg-viewer-btn { flex-shrink: 0; }
+	/* viewer title: one line, scrolls back and forth when it does not fit; state — smaller, wraps to the next line */
+	.tg-vt-name { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; }
+	.tg-vt-run { display: inline-block; }
+	.tg-vt-name.tg-vt-scroll .tg-vt-run { animation: tg-vt var(--tg-vt-time, 6s) ease-in-out infinite alternate; }
+	@keyframes tg-vt { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(var(--tg-vt-shift, 0)); } }
+	.tg-vt-state { font-size: 12px; line-height: 1.3; color: rgba(255,255,255,.72); min-width: 0; overflow-wrap: anywhere; }
+	@media (prefers-reduced-motion: reduce) {
+		.tg-vt-name.tg-vt-scroll .tg-vt-run { animation: none; }
+		.tg-vt-name { text-overflow: ellipsis; }
+	}
 	.tg-viewer-body { position: relative; }
 	.tg-viewer:fullscreen .tg-viewer-body { padding: 0; }
 	/* просмотр: панель кнопок — поверх снимка (на затемнении), снимок по центру всего экрана, а не места под панелью */
@@ -2961,6 +2972,38 @@
 	// Карточка чата (нажатие на аватар или заголовок): терминал — статус, возможности и настройки
 	// (только просмотр); комната, группа, все — участники; общий чат — кто вошёл. Везде — цвет аватарки
 	var tmInfoModal = document.getElementById('tm_info_modal'), tmInfoKey = '';
+	// viewer title: name (scrolls when too long) and an optional smaller state line
+	function tmViewerTitle(name, state) {
+		var el = document.getElementById('tm_viewer_count'), run = el.querySelector('.tg-vt-run'), st = el.querySelector('.tg-vt-state');
+		if (!run || run.textContent != name) {
+			el.textContent = '';
+			if (name === '') return;
+			var box = tmEl('span', 'tg-vt-name');
+			run = tmEl('span', 'tg-vt-run', name);
+			box.appendChild(run);
+			el.appendChild(box);
+			st = null;
+		}
+		if (state) {
+			if (!st) st = el.appendChild(tmEl('span', 'tg-vt-state'));
+			st.textContent = state;
+		} else if (st) {
+			st.parentNode.removeChild(st);
+		}
+		tmViewerTitleFit();
+		setTimeout(tmViewerTitleFit, 60);
+	}
+	function tmViewerTitleFit() {
+		var box = document.querySelector('#tm_viewer_count .tg-vt-name');
+		if (!box) return;
+		var d = box.firstChild.scrollWidth - box.clientWidth, on = d > 2;
+		if (on) {
+			box.style.setProperty('--tg-vt-shift', -d + 'px');
+			box.style.setProperty('--tg-vt-time', Math.max(4, d / 25 + 2).toFixed(1) + 's');
+		}
+		if (box.classList.contains('tg-vt-scroll') != on) box.classList.toggle('tg-vt-scroll');
+	}
+	window.addEventListener('resize', function () { tmViewerTitleFit(); });
 	function tmEl(tag, cls, text) {
 		var el = document.createElement(tag);
 		if (cls) el.className = cls;
@@ -5668,7 +5711,7 @@
 		frame.src = '<#ROOTHTML#>module/charts.html?id=' + c.id + '&height=100%25';
 		body.appendChild(frame);
 		tmViewerEl.classList.add('tg-chart-view');
-		document.getElementById('tm_viewer_count').textContent = c.title;
+		tmViewerTitle(c.title);
 		['tm_viewer_open', 'tm_viewer_cam_show', 'tm_viewer_cam_photo', 'tm_viewer_cam_share'].forEach(function (id) { document.getElementById(id).style.display = 'none'; });
 		document.getElementById('tm_viewer_fwd').style.display = draw ? '' : 'none';
 		document.getElementById('tm_viewer_prev').hidden = document.getElementById('tm_viewer_next').hidden = true;
@@ -5731,7 +5774,7 @@
 					tmCamView = null;
 					tmCamTil = 0;
 					document.getElementById('tm_viewer_body').innerHTML = '';
-					document.getElementById('tm_viewer_count').textContent = name;
+					tmViewerTitle(name);
 					tmCamNote(res.error == 'module' ? tmText.camModuleOld : tmText.camClosed);
 					return;
 				}
@@ -5747,7 +5790,7 @@
 	}
 	function tmCamStart(name, res) {
 		if (!window.go2rtcViewer) { tmCamNote(tmText.camModuleOld); return; }
-		var box = document.querySelector('#tm_viewer_body .tg-cam-box'), count = document.getElementById('tm_viewer_count');
+		var box = document.querySelector('#tm_viewer_body .tg-cam-box');
 		if (!box) return;
 		tmCamNote('');
 		// the last frame from the grid until the first one arrives
@@ -5760,7 +5803,7 @@
 			onstream: function (i) { tmCamOpts.stream = i; },
 			onstate: function (state, how) {
 				tmCamHow = how;
-				count.textContent = name + ' · ' + (state == 'live' ? tmText.camLive : state == 'offline' ? tmText.camOffline : tmText.camSnapshot);
+				tmViewerTitle(name, state == 'live' ? tmText.camLive : state == 'offline' ? tmText.camOffline : tmText.camSnapshot);
 			}
 		};
 		tmCamView = go2rtcViewer(box, tmCamOpts);
@@ -5803,7 +5846,7 @@
 		box.setAttribute('data-off', tmText.camOffline);
 		body.appendChild(box);
 		tmViewerEl.classList.add('tg-live');
-		document.getElementById('tm_viewer_count').textContent = name;
+		tmViewerTitle(name);
 		document.getElementById('tm_viewer_open').style.display = 'none';
 		document.getElementById('tm_viewer_fwd').style.display = 'none';
 		document.getElementById('tm_viewer_prev').hidden = true;
@@ -6007,7 +6050,7 @@
 		var full = document.getElementById('tm_viewer_full');
 		full.style.display = (tmViewerEl.requestFullscreen || tmViewerEl.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled) ? '' : 'none';
 		var many = tmGallery.length > 1;
-		document.getElementById('tm_viewer_count').textContent = many ? (tmGalleryAt + 1) + ' / ' + tmGallery.length : '';
+		tmViewerTitle(many ? (tmGalleryAt + 1) + ' / ' + tmGallery.length : '');
 		document.getElementById('tm_viewer_prev').hidden = !many || tmGalleryAt <= 0;
 		document.getElementById('tm_viewer_next').hidden = !many || tmGalleryAt >= tmGallery.length - 1;
 		var cur = tmGallery[tmGalleryAt];
