@@ -556,6 +556,12 @@ $rss_on = $can_write && messagesRssAllowed($this->config, $user_id, $cam_admin);
 if ($rss_on) {
     $chats[] = array('key' => 'rss', 'type' => 'rss', 'title' => messagesLang('MESSAGES_RSS'), 'members' => array(), 'readonly' => 1) + messagesRssChat();
 }
+// "Yandex devices" (the yadevices module): states and control
+$yandex_on = $can_write && messagesYandexAllowed($this->config, $user_id, $cam_admin);
+if ($yandex_on) {
+    $chats[] = array('key' => 'yandex', 'type' => 'yandex', 'title' => messagesLang('MESSAGES_YANDEX'), 'members' => array(), 'readonly' => 1,
+        'total' => messagesYandexCount());
+}
 // rooms: the terminals of the room and all users
 $rooms = SQLSelect("SELECT ID, TITLE FROM locations ORDER BY PRIORITY DESC, TITLE");
 foreach ($rooms as $room) {
@@ -634,7 +640,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
@@ -993,6 +999,19 @@ if (gr('mode') == 'chart_send') {
     $json_out(array('sent' => $sent, 'error' => $sent ? '' : 'not_sent', 'chat' => $chat['key']));
 }
 
+// Yandex devices: the list with states, a command to a device, a command to a station
+if (gr('mode') == 'yandex') {
+    $json_out($yandex_on ? array('devices' => messagesYandexDevices()) + messagesYandexState() : array('error' => 'no_access'));
+}
+if (gr('mode') == 'yandex_set' || gr('mode') == 'yandex_station') {
+    $finish_session(); // Yandex may answer for several seconds
+    $error = 'no_access';
+    if ($yandex_on && $_SERVER['REQUEST_METHOD'] == 'POST') {
+        $error = gr('mode') == 'yandex_set' ? messagesYandexSet(gr('id', 'int'), gr('value'))
+            : messagesYandexCommand(gr('id', 'int'), (string)gr('command'), gr('value'));
+    }
+    $json_out(array('ok' => $error == '' ? 1 : 0, 'error' => $error));
+}
 // News: a page of the list, title and link to a chat
 if (gr('mode') == 'rss') {
     $json_out($rss_on ? messagesRssItems(gr('channel', 'int'), max(0, gr('offset', 'int'))) : array('error' => 'no_access'));
