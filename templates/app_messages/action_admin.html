@@ -30,6 +30,7 @@
 	<li><a href="#tab_cameras" data-tab="tab_cameras"><#LANG_MESSAGES_CAMERAS#></a></li>
 	<li><a href="#tab_music" data-tab="tab_music"><#LANG_MESSAGES_MUSIC#></a></li>
 	<li><a href="#tab_charts" data-tab="tab_charts"><#LANG_MESSAGES_CHARTS#></a></li>
+	<li><a href="#tab_rss" data-tab="tab_rss"><#LANG_MESSAGES_RSS#></a></li>
 	<li><a href="#tab_telegram" data-tab="tab_telegram">Telegram</a></li>
 	<li><a href="#tab_push" data-tab="tab_push">Android</a></li>
 </ul>
@@ -219,6 +220,31 @@
 <input type="hidden" name="tab" value="charts">
 </form>
 [#endif CHARTS_ENABLED#]
+</div>
+<div class="tab-pane" id="tab_rss">
+[#if SAVED="rss"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
+<p class="help-block">[#if RSS_ENABLED="1"#]<#LANG_MESSAGES_RSS_MODULE#> <a href="?(panel:{action=rss_channels})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else RSS_ENABLED#]<#LANG_MESSAGES_RSS_NO_MODULE#> <a href="https://github.com/artt652/majordomo-rss_channels" target="_blank">artt652/majordomo-rss_channels</a>[#endif RSS_ENABLED#]</p>
+[#if RSS_ENABLED="1"#]
+<form action="?" method="post" class="form-horizontal">
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_RSS_ACCESS#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="rss_access" class="form-control">
+			<option value=""><#LANG_MESSAGES_MUSIC_ACCESS_ALL#></option>
+			<option value="users"[#if RSS_ACCESS="users"#] selected[#endif RSS_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_USERS#></option>
+			<option value="admins"[#if RSS_ACCESS="admins"#] selected[#endif RSS_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_ADMINS#></option>
+			<option value="off"[#if RSS_ACCESS="off"#] selected[#endif RSS_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
+		</select>
+		<p class="help-block"><#LANG_MESSAGES_RSS_ACCESS_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button></div>
+</div>
+<input type="hidden" name="rss_save" value="1">
+<input type="hidden" name="tab" value="rss">
+</form>
+[#endif RSS_ENABLED#]
 </div>
 <div class="tab-pane" id="tab_push">
 [#if PUSH_SAVED="1"#]<div class="alert alert-success"><#LANG_MESSAGES_PUSH_SAVED#></div>[#endif PUSH_SAVED#]

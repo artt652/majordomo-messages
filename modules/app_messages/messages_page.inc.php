@@ -537,6 +537,11 @@ if ($charts_on) {
     $chats[] = array('key' => 'charts', 'type' => 'charts', 'title' => messagesLang('MESSAGES_CHARTS'), 'members' => array(),
         'readonly' => 1, 'charts' => messagesChartsList(), 'draw' => messagesChartsCanDraw() ? 1 : 0);
 }
+// "RSS" (the rss_channels module): news, a link to a chat
+$rss_on = $can_write && messagesRssAllowed($this->config, $user_id, $cam_admin);
+if ($rss_on) {
+    $chats[] = array('key' => 'rss', 'type' => 'rss', 'title' => messagesLang('MESSAGES_RSS'), 'members' => array(), 'readonly' => 1) + messagesRssChat();
+}
 // rooms: the terminals of the room and all users
 $rooms = SQLSelect("SELECT ID, TITLE FROM locations ORDER BY PRIORITY DESC, TITLE");
 foreach ($rooms as $room) {
@@ -615,7 +620,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
@@ -757,7 +762,7 @@ if (gr('mode') == 'group_delete' && $can_write) {
 // $image — фото (путь от веб-корня, файл на сервере): что умеет ядро — shouts.IMAGE, shoutbox показывает его
 // под сообщением. Фото — не команда дому: запись в чат, как say() от пользователя, но без события COMMAND
 // (подпись к фото не запустит сценарий). Голосовые, видео и файлы ядро в shouts не хранит — сюда не идут
-$send_to_shouts = function ($chat, $text, $image = '') use ($user_id, $me, $me_name, &$session, $peek, $by_key, $user_by_key, $restore_user) {
+$send_to_shouts = function ($chat, $text, $image = '', $command = true) use ($user_id, $me, $me_name, &$session, $peek, $by_key, $user_by_key, $restore_user) {
     $text = trim((string)$text);
     $image = ($image != '' && !preg_match('/^https?:/i', $image) && is_file(ROOT . ltrim($image, '/'))) ? ltrim($image, '/') : '';
     if (($text == '' && $image == '') || !$user_id) {
@@ -765,7 +770,8 @@ $send_to_shouts = function ($chat, $text, $image = '') use ($user_id, $me, $me_n
     }
     $html = messagesShoutText(htmlspecialchars($text));
     $source = 'terminal' . ($me_name != '' ? $me['ID'] : '');
-    if ($image != '') {
+    // $command = false: a record only, the house does not take the text as a command
+    if ($image != '' || !$command) {
         $shout = array('MESSAGE' => $html, 'IMAGE' => $image, 'ADDED' => date('Y-m-d H:i:s'),
             'ROOM_ID' => ($chat['type'] == 'house') ? 0 : (int)substr($chat['key'], 6), 'MEMBER_ID' => $user_id, 'SOURCE' => $source);
         SQLInsert('shouts', $shout);
@@ -967,6 +973,29 @@ if (gr('mode') == 'chart_send') {
     $sent = $shout ? $send_to_shouts($chat, $chart['TITLE'], $picture)
         : $send_to_terminals($chat, array_values(array_diff($chat['members'], array($me_name, $me_user_key))), $chart['TITLE'], array('image' => $picture), false, '',
             $answer_after_record(array('chat' => $chat['key'])));
+    if ($responded) {
+        exit;
+    }
+    $json_out(array('sent' => $sent, 'error' => $sent ? '' : 'not_sent', 'chat' => $chat['key']));
+}
+
+// News: a page of the list, title and link to a chat
+if (gr('mode') == 'rss') {
+    $json_out($rss_on ? messagesRssItems(gr('channel', 'int'), max(0, gr('offset', 'int'))) : array('error' => 'no_access'));
+}
+if (gr('mode') == 'rss_send') {
+    $chat = $find_chat((string)gr('chat'));
+    $item = $rss_on ? messagesRssItem(gr('id', 'int')) : array();
+    if (empty($item) || empty($chat['key']) || !empty($chat['readonly'])) {
+        $json_out(array('sent' => 0, 'error' => 'not_found'));
+    }
+    $text = trim(($item['title'] != $item['url'] ? $item['title'] : '') . "\n" . $item['url']);
+    if ($chat['type'] == 'house' || $chat['type'] == 'shoutroom') {
+        $sent = $send_to_shouts($chat, $text, '', false);
+        $json_out(array('sent' => $sent, 'error' => $sent ? '' : 'login', 'chat' => $chat['key']));
+    }
+    $sent = $send_to_terminals($chat, array_values(array_diff($chat['members'], array($me_name, $me_user_key))), $text, array(), false, '',
+        $answer_after_record(array('chat' => $chat['key'])));
     if ($responded) {
         exit;
     }
