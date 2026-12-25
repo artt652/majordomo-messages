@@ -509,8 +509,9 @@
 	/* просмотр: панель кнопок — поверх снимка (на затемнении), снимок по центру всего экрана, а не места под панелью */
 	#tm_viewer .tg-viewer-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 2; background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0)); }
 	#tm_viewer .tg-viewer-body { padding: 0; }
-	/* camera: the bar is above the video, not over it (the viewer has its own badge and menu at the top) */
-	#tm_viewer.tg-live .tg-viewer-bar { position: relative; background: none; }
+	/* camera: the bar is over the video too; the viewer's badge, menu button and menu start below the bar */
+	#tm_viewer.tg-live .tg-cam-box .g2v-badge, #tm_viewer.tg-live .tg-cam-box .g2v-gear { top: var(--tg-bar-h, 64px); }
+	#tm_viewer.tg-live .tg-cam-box .g2v-panel { top: var(--tg-bar-h, 64px); }
 	#tm_viewer .tg-viewer-main { min-width: 0; }
 	.tg-cam-box { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 	.tg-cam-box img, .tg-cam-box video { cursor: default; touch-action: none; }
@@ -2994,6 +2995,8 @@
 		setTimeout(tmViewerTitleFit, 60);
 	}
 	function tmViewerTitleFit() {
+		var bar = document.querySelector('#tm_viewer .tg-viewer-bar');
+		if (bar && bar.offsetHeight) bar.parentNode.style.setProperty('--tg-bar-h', bar.offsetHeight + 'px');
 		var box = document.querySelector('#tm_viewer_count .tg-vt-name');
 		if (!box) return;
 		var d = box.firstChild.scrollWidth - box.clientWidth, on = d > 2;
