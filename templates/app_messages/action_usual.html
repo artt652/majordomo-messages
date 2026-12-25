@@ -343,6 +343,34 @@
 	#tm_viewer.tg-chart-view .tg-viewer-bar { position: relative; background: none; }
 	#tm_viewer.tg-chart-view iframe { width: 100%; height: 100%; border: 0; background: #fff; }
 	#tm_viewer.tg-chart-view .tg-viewer-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	/* "Reader": the list of books, the text, the controls under it */
+	.tg-book { display: flex; flex-direction: column; min-height: 100%; color: var(--tg-text); }
+	.tg-book-top .tg-btn { margin: 0; }
+	.tg-book-top label input { display: none; }
+	.tg-book-note { padding: 6px 14px; font-size: 13px; color: var(--tg-muted); }
+	.tg-book-note:empty { display: none; }
+	.tg-book-empty { margin: auto; padding: 20px; max-width: 420px; text-align: center; color: var(--tg-muted); font-size: 14px; }
+	.tg-book .tg-mus-row .tg-book-on { color: var(--tg-accent); }
+	.tg-book-paste { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border-bottom: 1px solid var(--tg-border); }
+	.tg-book-paste input, .tg-book-paste textarea { flex: 1 1 100%; min-width: 0; border: 0; outline: none; border-radius: 12px; padding: 9px 14px; background: var(--tg-input); color: var(--tg-text); font: inherit; font-size: 16px; resize: vertical; }
+	.tg-book-chapters { max-width: 100%; border: 0; padding: 0; background: transparent; color: var(--tg-muted); font-size: 13px; height: 22px; text-overflow: ellipsis; }
+	.tg-book select option, .tg-book select optgroup { color: #000; background: #fff; }
+	.tg-book-text { flex: 1; width: 100%; max-width: 720px; margin: 0 auto; padding: 12px 18px 30px; font-size: 17px; line-height: 1.6; overflow-wrap: anywhere; }
+	.tg-book-text.tg-wait { opacity: .5; }
+	.tg-book-text p { margin: 0 0 .7em; }
+	.tg-book-text h4 { margin: 1em 0 .7em; font-size: 19px; line-height: 1.35; font-weight: 600; }
+	.tg-book-text h4:first-child { margin-top: 0; }
+	.tg-book-text span { cursor: pointer; border-radius: 4px; }
+	.tg-book-text .tg-book-now { background: color-mix(in srgb, var(--tg-accent) 24%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tg-accent) 24%, transparent); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+	.tg-book-foot { position: sticky; bottom: 0; z-index: 3; background: var(--tg-panel); border-top: 1px solid var(--tg-border); padding: 6px 10px 8px; }
+	.tg-book-keys { display: flex; align-items: center; justify-content: center; gap: 14px; }
+	.tg-book-keys .tg-icon { padding: 10px; }
+	.tg-book-keys .tg-book-play { background: var(--tg-accent); color: #fff; }
+	.tg-book-play.tg-wait { opacity: .55; }
+	.tg-book-done, .tg-book-left { flex: 1; min-width: 0; font-size: 13px; color: var(--tg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.tg-book-left { text-align: right; }
+	.tg-book-more { display: flex; gap: 8px; max-width: 560px; margin: 6px auto 0; }
+	.tg-book-more select { flex: 1 1 0; min-width: 0; height: 34px; border: 0; border-radius: 10px; padding: 0 8px; background: var(--tg-input); color: var(--tg-text); font-size: 14px; text-overflow: ellipsis; }
 	/* "RSS": news as cards */
 	/* the place of the scrollbar is always kept: nothing moves when it appears */
 	.tg-list { scrollbar-gutter: stable; }
@@ -928,6 +956,12 @@
 		yaNoHistory: '<#LANG_MESSAGES_YANDEX_NO_HISTORY#>', yaEmpty: '<#LANG_MESSAGES_YANDEX_EMPTY#>',
 		yaMore: '<#LANG_MESSAGES_YANDEX_MORE#>', yaText: '<#LANG_MESSAGES_YANDEX_TEXT#>', yaSay: '<#LANG_MESSAGES_YANDEX_SAY#>', yaDo: '<#LANG_MESSAGES_YANDEX_DO#>',
 		yaOffline: '<#LANG_MESSAGES_YANDEX_OFFLINE#>', yaNoAuth: '<#LANG_MESSAGES_YANDEX_NO_AUTH#>', yaNoCycle: '<#LANG_MESSAGES_YANDEX_NO_CYCLE#>', yaFailed: '<#LANG_MESSAGES_YANDEX_FAILED#>', yaStation: '<#LANG_MESSAGES_YANDEX_STATION#>',
+		bookCancel: '<#LANG_MESSAGES_CANCEL#>', bookAll: '<#LANG_MESSAGES_READER_LIBRARY#>', bookAdd: '<#LANG_MESSAGES_READER_ADD#>', bookPaste: '<#LANG_MESSAGES_READER_PASTE#>', bookNew: '<#LANG_MESSAGES_READER_NEW#>', bookShared: '<#LANG_MESSAGES_READER_SHARED#>', bookShare: '<#LANG_MESSAGES_READER_SHARE#>',
+		bookUnshare: '<#LANG_MESSAGES_READER_UNSHARE#>', bookDelete: '<#LANG_MESSAGES_READER_DELETE#>', bookDeleteAsk: '<#LANG_MESSAGES_READER_DELETE_CONFIRM#>', bookEmpty: '<#LANG_MESSAGES_READER_EMPTY#>', bookTitle: '<#LANG_MESSAGES_READER_TITLE#>', bookText: '<#LANG_MESSAGES_READER_TEXT#>',
+		bookSave: '<#LANG_MESSAGES_READER_SAVE#>', bookLoading: '<#LANG_MESSAGES_READER_LOADING#>', bookChapter: '<#LANG_MESSAGES_READER_CHAPTER#>', bookPrev: '<#LANG_MESSAGES_READER_PREV#>', bookNext: '<#LANG_MESSAGES_READER_NEXT#>', bookVoice: '<#LANG_MESSAGES_READER_VOICE#>',
+		bookSpeed: '<#LANG_MESSAGES_READER_SPEED#>', bookSleep: '<#LANG_MESSAGES_READER_SLEEP#>', bookSleepOff: '<#LANG_MESSAGES_READER_SLEEP_OFF#>', bookSleepMin: '<#LANG_MESSAGES_READER_SLEEP_MIN#>', bookSleepEnd: '<#LANG_MESSAGES_READER_SLEEP_CHAPTER#>', bookSub: '<#LANG_MESSAGES_READER_SUB#>',
+		bookNoVoice: '<#LANG_MESSAGES_READER_NO_VOICE#>', bookFormat: '<#LANG_MESSAGES_READER_BAD_FORMAT#>', bookBroken: '<#LANG_MESSAGES_READER_BAD_BROKEN#>', bookNoText: '<#LANG_MESSAGES_READER_BAD_EMPTY#>', bookMany: '<#LANG_MESSAGES_READER_BAD_MANY#>', bookDisk: '<#LANG_MESSAGES_READER_BAD_DISK#>',
+		bookDom: '<#LANG_MESSAGES_READER_BAD_DOM#>', bookZip: '<#LANG_MESSAGES_READER_BAD_ZIP#>', bookSound: '<#LANG_MESSAGES_READER_BAD_SOUND#>',
 		rssAll: '<#LANG_MESSAGES_RSS_ALL#>', rssSend: '<#LANG_MESSAGES_RSS_SEND#>', rssEmpty: '<#LANG_MESSAGES_RSS_EMPTY#>', rssSub: '<#LANG_MESSAGES_RSS_SUB#>',
 		charts: '<#LANG_MESSAGES_CHARTS#>', chartSend: '<#LANG_MESSAGES_CHART_SEND#>', chartFailed: '<#LANG_MESSAGES_CHART_FAILED#>', chartNoPicture: '<#LANG_MESSAGES_CHART_NO_PICTURE#>',
 		musOn: '<#LANG_MESSAGES_MUSIC_ON#>', musSend: '<#LANG_MESSAGES_MUSIC_SEND#>', musPrev: '<#LANG_MESSAGES_MUSIC_PREV#>', musNext: '<#LANG_MESSAGES_MUSIC_NEXT#>', musClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>', musFailed: '<#LANG_MESSAGES_MUSIC_FAILED#>', musSearch: '<#LANG_MESSAGES_MUSIC_SEARCH#>', musEmpty: '<#LANG_MESSAGES_MUSIC_EMPTY#>', musNothing: '<#LANG_MESSAGES_MUSIC_NOTHING#>', musMore: '<#LANG_MESSAGES_MUSIC_MORE#>', musBack: '<#LANG_MESSAGES_MUSIC_BACK#>', musPlaylist: '<#LANG_MESSAGES_MUSIC_PLAYLIST#>', musOpen: '<#LANG_MESSAGES_MUSIC_OPEN#>', musBrowser: '<#LANG_MESSAGES_MUSIC_BROWSER#>', musTracks: '<#LANG_MESSAGES_MUSIC_TRACKS#>', musStop: '<#LANG_MESSAGES_MUSIC_STOP#>', musRemote: '<#LANG_MESSAGES_MUSIC_REMOTE#>', musVolume: '<#LANG_MESSAGES_MUSIC_VOLUME#>', musOffline: '<#LANG_MESSAGES_MUSIC_OFFLINE#>', musIdle: '<#LANG_MESSAGES_MUSIC_IDLE#>', musUnknown: '<#LANG_MESSAGES_MUSIC_UNKNOWN#>', musNoState: '<#LANG_MESSAGES_MUSIC_NO_STATE#>', musLast: '<#LANG_MESSAGES_MUSIC_LAST#>', musUnsupported: '<#LANG_MESSAGES_MUSIC_UNSUPPORTED#>', musQueued: '<#LANG_MESSAGES_MUSIC_QUEUED#>', musStarted: '<#LANG_MESSAGES_MUSIC_STARTED#>', musGone: '<#LANG_MESSAGES_MUSIC_GONE#>', musSub: '<#LANG_MESSAGES_MUSIC_SUB#>',
@@ -1181,6 +1215,7 @@
 		cameras: {color: '#0b0b0b', svg: '<rect x="8" y="15" width="22" height="18" rx="4" fill="#fff"/><path d="M32 21.500l8-5v15l-8-5z" fill="#fff"/><circle cx="19" cy="24" r="5" fill="#e0101f"/>'},
 		charts: {color: '#2f6fde', svg: '<path d="M12 11v25h25" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 29l6-8 5 4 8-11" fill="none" stroke="#ffd54a" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>'},
 		yandex: {color: '#5b46c9', svg: '<path d="M24 10a10 10 0 0 0-6 18c1.300 1 2 2.200 2 3.500h8c0-1.300.7-2.500 2-3.500a10 10 0 0 0-6-18z" fill="#ffd54a"/><path d="M20.500 35h7M22 38.500h4" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>'},
+		reader: {color: '#2e8b6f', svg: '<path d="M24 15c-3-2.500-7-3.500-12-3.500v20c5 0 9 1 12 3.500 3-2.500 7-3.500 12-3.500v-20c-5 0-9 1-12 3.500z" fill="#fff"/><path d="M24 15v20" stroke="#2e8b6f" stroke-width="2"/><path d="M16 18.500c1.500.2 3 .6 4.500 1.200M16 23.500c1.500.2 3 .6 4.500 1.200M32 18.500c-1.500.2-3 .6-4.500 1.200M32 23.500c-1.500.2-3 .6-4.500 1.200" stroke="#2e8b6f" stroke-width="1.800" stroke-linecap="round" fill="none"/>'},
 		rss: {color: '#d9541e', svg: '<circle cx="16" cy="33" r="3.500" fill="#fff"/><path d="M13 22a14 14 0 0 1 14 14M13 13a23 23 0 0 1 23 23" fill="none" stroke="#fff" stroke-width="4.200" stroke-linecap="round"/>'}
 	};
 	function tmDrawnIcon(chat) {
@@ -1189,7 +1224,7 @@
 			encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' + icon.svg + '</svg>') + '")';
 	}
 	// Chats with a tool instead of messages
-	function tmToolChat(chat) { return chat.type == 'cameras' || chat.type == 'music' || chat.type == 'charts' || chat.type == 'rss' || chat.type == 'yandex'; }
+	function tmToolChat(chat) { return chat.type == 'cameras' || chat.type == 'music' || chat.type == 'charts' || chat.type == 'rss' || chat.type == 'yandex' || chat.type == 'reader'; }
 	function tmAvatar(el, chat) {
 		var icons = {everyone: '🌐', all: '📢', room: '🏠', group: '👥', house: '💬', shoutroom: '🗨️', system: '⚙️'};
 		var emoji = tmEmojiMap[chat.key] || '';
@@ -1588,6 +1623,7 @@
 		if (chat.type == 'system') return tmText.systemSub;
 		if (chat.type == 'music') return tmText.musSub;
 		if (chat.type == 'yandex') return tmText.yaSub + ': ' + chat.total;
+		if (chat.type == 'reader') return tmText.bookSub + ': ' + chat.total;
 		if (chat.type == 'rss') return tmText.rssSub + ': ' + (chat.channels || []).length;
 		if (chat.type == 'charts') return tmText.charts + ': ' + (chat.charts || []).length;
 		if (chat.type == 'cameras') return tmText.camerasSub + ': ' + (chat.cameras || []).length;
@@ -2013,13 +2049,14 @@
 		var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80, prevTop = box.scrollTop;
 		var chat = tmChat(tmCurrent);
 		if (!chat) return;
-		box.classList.toggle('tg-music-open', chat.type == 'music');
+		box.classList.toggle('tg-music-open', chat.type == 'music' || chat.type == 'reader');
 		tmMusPlace();
 		if (chat.type == 'cameras') { tmRenderCameras(chat); return; }
 		if (chat.type == 'music') { tmRenderMusic(); return; }
 		if (chat.type == 'charts') { tmRenderCharts(chat); return; }
 		if (chat.type == 'rss') { tmRenderRss(chat); return; }
 		if (chat.type == 'yandex') { tmRenderYa(); return; }
+		if (chat.type == 'reader') { tmRenderReader(); return; }
 		var items = tmMessages(tmCurrent).map(function (m) {
 			return (m.image && tmBroken[m.image]) ? Object.assign({}, m, {image: '', sticker: 0, gone: (m.gone || []).concat(m.sticker ? [] : 'image')}) : m;
 		});
@@ -3386,6 +3423,7 @@
 		if (!a.paused) { tmMusPause(); return; }
 		if (tmAudioPlaying && tmAudioPlaying != a) tmAudioPlaying.pause();
 		tmAudioPlaying = a;
+		tmMusSystem(tmMusTrack());
 		if (a.error || !a.src) { tmMus.seek = a.currentTime || tmMus.seek; tmMus.retry = 1; tmMusStart(); return; }
 		a.play();
 	}
@@ -3426,10 +3464,14 @@
 	}
 	function tmMusWait(on) { if (tmMus.bar) tmMus.bar.classList.toggle('tg-wait', on); }
 	// the bar is under the header of the open chat, or above the list of chats
-	function tmMusPlace() {
-		if (!tmMus.bar) return;
+	function tmMusBarPlace() {
 		var inChat = !!tmCurrent && (!tmNarrow() || tmApp.classList.contains('tg-open'));
-		var after = inChat ? document.querySelector('.tg-chat-view > .tg-head') : document.querySelector('.tg-side > .tg-search');
+		return inChat ? document.querySelector('.tg-chat-view > .tg-head') : document.querySelector('.tg-side > .tg-search');
+	}
+	function tmMusPlace() {
+		if (tmBook) tmBookBar();
+		if (!tmMus.bar) return;
+		var after = tmMusBarPlace();
 		if (after && tmMus.bar.previousElementSibling != after) after.parentNode.insertBefore(tmMus.bar, after.nextSibling);
 	}
 	function tmMusShow() {
@@ -3542,9 +3584,9 @@
 	});
 	if (navigator.mediaSession && navigator.mediaSession.setActionHandler) {
 		// a voice message that is playing now is paused by the same button
-		tmMusKey('play', function () { if (tmMus.audio.paused) tmMusToggle(); });
-		tmMusKey('pause', function () { if (tmAudioPlaying == tmMus.audio) tmMusPause(); else if (tmAudioPlaying) tmAudioPlaying.pause(); });
-		tmMusKey('stop', tmMusClose);
+		tmMusKey('play', function () { if (tmBook.book && tmBookMine()) { if (!tmBook.on) tmBookPlay(true); } else if (tmMus.audio.paused) tmMusToggle(); });
+		tmMusKey('pause', function () { if (tmAudioPlaying == tmMus.audio) tmMusPause(); else if (tmBookMine()) { tmBookStop(); tmBookSave(true); } else if (tmAudioPlaying) tmAudioPlaying.pause(); });
+		tmMusKey('stop', function () { if (tmBookMine()) { tmBookStop(); tmBookSave(true); } else tmMusClose(); });
 		tmMusKey('seekto', function (e) { if (tmMusTrack() && e.seekTime !== undefined) { tmMus.audio.currentTime = e.seekTime; tmMusPosition(); } });
 		['play', 'pause', 'seeked', 'durationchange', 'ratechange'].forEach(function (name) { tmMusOn(name, tmMusPosition); });
 	}
@@ -4896,6 +4938,539 @@
 		card.appendChild(form);
 		return [playing, volume];
 	}
+	// "Reader": books read aloud. One audio element; the sound of the next fragments is loaded in advance, so there are no gaps
+	// and the reading goes on with the screen off
+	var tmBook = {audio: new Audio(), list: null, max: 0, book: null, texts: {}, chapter: 0, at: 0, on: false, turn: 0, sounds: {}, bar: null, saved: 0, timer: null, sleep: null, sleepAt: 0, sleepEnd: false, touched: 0, note: '', done: false};
+	tmBook.audio.preload = 'auto';
+	var tmBookIcons = {
+		add: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+		share: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.500 20c0-3.500 3-6 6.500-6s6.500 2.500 6.500 6M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.600c2.100.9 3.500 2.900 3.500 5.400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+		del: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+	};
+	function tmBookIcon(icon, title, click) {
+		var b = tmEl('button', 'tg-icon');
+		b.type = 'button';
+		b.title = title;
+		b.innerHTML = tmBookIcons[icon] || tmMusIcons[icon];
+		b.addEventListener('click', function (e) { e.stopPropagation(); click(b); });
+		return b;
+	}
+	function tmBookGet(params) {
+		return fetch(tmUrl('ajax=1&' + params), {credentials: 'same-origin', cache: 'no-store'}).then(function (r) { return r.json(); });
+	}
+	function tmBookError(code) {
+		return {big: tmText.tooBig.replace('%s', Math.floor(tmBook.max / 1048576)), huge: tmText.tooBig.replace('%s', 40), format: tmText.bookFormat, broken: tmText.bookBroken, empty: tmText.bookNoText, many: tmText.bookMany,
+			disk: tmText.bookDisk, dom: tmText.bookDom, zip: tmText.bookZip, voice: tmText.bookNoVoice, sound: tmText.bookSound}[code] || tmText.sendError;
+	}
+	function tmBookMine() { return tmAudioPlaying == tmBook.audio; }
+	function tmRenderReader() {
+		var list = document.getElementById('tm_list');
+		if (list.querySelector('.tg-book')) return;
+		list.innerHTML = '';
+		list.appendChild(tmEl('div', 'tg-book'));
+		// what is being read stays open, otherwise the list of books
+		if (tmBook.book) tmBookDraw(); else tmBookLibrary();
+	}
+	function tmBookBox() { return document.querySelector('#tm_list .tg-book'); }
+
+	// the list of books
+	function tmBookLibrary() {
+		var box = tmBookBox();
+		if (box) { box.innerHTML = ''; tmBookRows(box); }
+		tmBookGet('mode=reader').then(function (res) {
+			if (!res.books) return;
+			tmBook.list = res.books;
+			tmBook.max = res.max;
+			box = tmBookBox();
+			if (box && !tmBook.book && !box.querySelector('.tg-book-paste')) { box.innerHTML = ''; tmBookRows(box); }
+		}).catch(function () { tmBookNote(tmText.sendError); });
+	}
+	function tmBookNote(text) {
+		tmBook.note = text;
+		var el = document.querySelector('.tg-book-note');
+		if (el) el.textContent = text;
+	}
+	function tmBookRows(box) {
+		var top = tmEl('div', 'tg-mus-top tg-book-top'), add = tmEl('label', 'tg-btn', tmText.bookAdd), file = document.createElement('input'), paste = tmEl('button', 'tg-btn', tmText.bookPaste);
+		// no "accept": phones hide FB2 files with it
+		file.type = 'file';
+		file.addEventListener('change', function () {
+			var f = file.files[0];
+			file.value = '';
+			if (!f) return;
+			if (tmBook.max && f.size > tmBook.max) { tmBookNote(tmBookError('big')); return; }
+			var data = new FormData();
+			data.append('book', f, f.name);
+			tmBookAdd(data);
+		});
+		add.appendChild(file);
+		paste.type = 'button';
+		paste.addEventListener('click', function () { tmBookPaste(box, top); });
+		top.appendChild(add);
+		top.appendChild(paste);
+		box.appendChild(top);
+		box.appendChild(tmEl('div', 'tg-book-note', tmBook.note));
+		(tmBook.list || []).forEach(function (b) {
+			var row = tmEl('div', 'tg-mus-row'), text = tmEl('div', 'tg-mus-text'), about = [];
+			row.setAttribute('data-book', b.id);
+			row.setAttribute('role', 'button');
+			row.tabIndex = 0;
+			if (b.author) about.push(b.author);
+			about.push(b.percent < 0 ? tmText.bookNew : (b.percent >= 99.9 ? 100 : Math.floor(b.percent)) + '%');
+			if (b.shared) about.push(tmText.bookShared);
+			row.appendChild(tmEl('span', 'tg-mus-cover', (b.title.match(/[^\s"«(]/) || ['?'])[0].toUpperCase()));
+			text.appendChild(tmEl('div', '', b.title));
+			text.appendChild(tmEl('div', 'tg-mus-sub', about.join(' · ')));
+			row.appendChild(text);
+			if (b.own) {
+				var share = tmBookIcon('share', b.shared ? tmText.bookUnshare : tmText.bookShare, function () {
+					tmGroupPost({mode: 'reader_share', id: b.id, on: b.shared ? 0 : 1}, tmBookLibrary, function () { tmBookNote(tmText.sendError); });
+				});
+				if (b.shared) share.classList.add('tg-book-on');
+				row.appendChild(share);
+				row.appendChild(tmBookIcon('del', tmText.bookDelete, function () {
+					if (confirm(tmText.bookDeleteAsk.replace('%s', b.title))) tmGroupPost({mode: 'reader_delete', id: b.id}, tmBookLibrary, function () { tmBookNote(tmText.sendError); });
+				}));
+			}
+			row.addEventListener('click', function () { tmBookOpen(b.id); });
+			row.addEventListener('keydown', function (e) { if (e.key == 'Enter' && e.target == row) tmBookOpen(b.id); });
+			box.appendChild(row);
+		});
+		if (tmBook.list && !tmBook.list.length) box.appendChild(tmEl('div', 'tg-book-empty', tmText.bookEmpty));
+	}
+	function tmBookPaste(box, top) {
+		if (box.querySelector('.tg-book-paste')) return;
+		var form = tmEl('div', 'tg-book-paste'), title = document.createElement('input'), text = document.createElement('textarea'), save = tmEl('button', 'tg-btn', tmText.bookSave), cancel = tmEl('button', 'tg-btn', tmText.bookCancel);
+		title.placeholder = title.ariaLabel = tmText.bookTitle;
+		text.placeholder = text.ariaLabel = tmText.bookText;
+		title.maxLength = 200;
+		text.rows = 8;
+		save.type = cancel.type = 'button';
+		save.addEventListener('click', function () {
+			if (!text.value.trim()) return;
+			var data = new FormData();
+			data.append('title', title.value);
+			data.append('text', text.value);
+			tmBookAdd(data);
+		});
+		// Enter in this field must not send the form of the chat
+		title.addEventListener('keydown', function (e) { if (e.key == 'Enter') { e.preventDefault(); text.focus(); } });
+		cancel.addEventListener('click', function () { form.parentNode.removeChild(form); });
+		[title, text, save, cancel].forEach(function (el) { form.appendChild(el); });
+		top.parentNode.insertBefore(form, top.nextSibling);
+		text.focus();
+	}
+	function tmBookAdd(data) {
+		data.append('mode', 'reader_add');
+		data.append('from', tmMe());
+		tmBookNote(tmText.bookLoading);
+		fetch(location.pathname, {method: 'POST', body: data, credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (res) {
+			if (!res.id) { tmBookNote(tmBookError(res.error)); return; }
+			tmBookNote('');
+			if (tmCurrent == 'reader' && !tmBook.book) tmBookOpen(res.id); else tmBookLibrary();
+		}).catch(function () { tmBookNote(tmText.sendError); });
+	}
+
+	// a book
+	function tmBookOpen(id) {
+		tmBookNote(tmText.bookLoading);
+		tmBookGet('mode=reader_book&id=' + id).then(function (res) {
+			if (!res.chapters) { tmBookNote(tmBookError(res.error)); return; }
+			tmBookNote('');
+			tmBook.book = res;
+			tmBook.texts = {};
+			tmBook.chapter = Math.min(res.chapter, res.chapters.length - 1);
+			tmBook.at = res.fragment;
+			// a book read to the end starts again
+			tmBook.done = tmBook.at >= res.chapters[tmBook.chapter].count;
+			if (tmBook.done) tmBook.at = tmBook.chapter = 0;
+			if (tmBookBox()) tmBookDraw();
+		}).catch(function () { tmBookNote(tmText.sendError); });
+	}
+	function tmBookLeave() {
+		tmBookStop();
+		tmBookSave(true);
+		tmBook.book = null;
+		tmBookFree({});
+		tmBookBar();
+		tmBookLibrary();
+	}
+	function tmBookSelect(title, options, value, change) {
+		var s = document.createElement('select'), group = null, name;
+		s.title = title;
+		s.setAttribute('aria-label', title);
+		options.forEach(function (o) {
+			if (o.group && o.group != name) { name = o.group; group = document.createElement('optgroup'); group.label = name; s.appendChild(group); }
+			var op = document.createElement('option');
+			op.value = o.value;
+			op.textContent = o.title;
+			(o.group ? group : s).appendChild(op);
+		});
+		s.value = value;
+		s.addEventListener('change', function () { change(s.value); });
+		return s;
+	}
+	function tmBookChapterName(i) {
+		var c = tmBook.book.chapters[i];
+		return c.title || tmText.bookChapter + ' ' + (i + 1);
+	}
+	function tmBookDraw() {
+		var box = tmBookBox(), b = tmBook.book;
+		if (!box) return;
+		box.innerHTML = '';
+		var top = tmEl('div', 'tg-mus-top tg-book-top');
+		top.appendChild(tmBookIcon('back', tmText.bookAll, tmBookLeave));
+		var name = tmEl('div', 'tg-mus-text');
+		name.appendChild(tmEl('div', 'tg-title', b.title));
+		var chapters = tmBookSelect(tmText.bookChapter, b.chapters.map(function (c, i) { return {value: i, title: tmBookChapterName(i)}; }), tmBook.chapter, function (v) { tmBookGo(+v, 0); });
+		chapters.className = 'tg-book-chapters';
+		if (b.chapters.length > 1) name.appendChild(chapters);
+		top.appendChild(name);
+		box.appendChild(top);
+		box.appendChild(tmEl('div', 'tg-book-text'));
+		var foot = tmEl('div', 'tg-book-foot'), keys = tmEl('div', 'tg-book-keys'), more = tmEl('div', 'tg-book-more');
+		keys.appendChild(tmEl('span', 'tg-book-done'));
+		keys.appendChild(tmBookIcon('prev', tmText.bookPrev, function () { tmBookStep(-1); }));
+		var play = tmBookIcon('play', tmText.play, tmBookToggle);
+		play.classList.add('tg-book-play');
+		keys.appendChild(play);
+		keys.appendChild(tmBookIcon('next', tmText.bookNext, function () { tmBookStep(1); }));
+		keys.appendChild(tmEl('span', 'tg-book-left'));
+		if (b.voices.length) more.appendChild(tmBookSelect(tmText.bookVoice, b.voices.map(function (v) { return {value: v.id, title: v.title, group: v.engine}; }), b.voice, function (v) {
+			b.voice = v;
+			tmBookFree({});
+			tmBookSave(true);
+			if (tmBook.on) tmBookPlay();
+		}));
+		var speeds = [0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+		if (speeds.indexOf(b.speed) < 0) speeds = speeds.concat(b.speed).sort(function (x, y) { return x - y; });
+		more.appendChild(tmBookSelect(tmText.bookSpeed, speeds.map(function (v) { return {value: v, title: '×' + v}; }), b.speed, function (v) { b.speed = +v; tmBook.audio.playbackRate = b.speed; tmBookSave(true); }));
+		more.appendChild(tmBookSelect(tmText.bookSleep, [{value: 0, title: tmText.bookSleepOff}].concat([15, 30, 45, 60].map(function (m) { return {value: m, title: tmText.bookSleepMin.replace('%s', m)}; }), {value: 'end', title: tmText.bookSleepEnd}),
+			tmBook.sleepEnd ? 'end' : (tmBook.sleepAt ? tmBook.sleep : 0), tmBookSleep)).className = 'tg-book-sleep';
+		foot.appendChild(tmEl('div', 'tg-book-note', b.voices.length ? tmBook.note : tmText.bookNoVoice));
+		foot.appendChild(keys);
+		foot.appendChild(more);
+		box.appendChild(foot);
+		tmBookText();
+		tmBookMark();
+	}
+	function tmBookLoad(chapter) {
+		var b = tmBook.book;
+		if (!tmBook.texts[chapter]) {
+			tmBook.texts[chapter] = tmBookGet('mode=reader_text&id=' + b.id + '&chapter=' + chapter).then(function (res) {
+				if (!res.body) throw new Error(res.error);
+				return res.body;
+			});
+			tmBook.texts[chapter].catch(function () { delete tmBook.texts[chapter]; });
+		}
+		return tmBook.texts[chapter];
+	}
+	function tmBookText() {
+		var box = document.querySelector('#tm_list .tg-book-text'), b = tmBook.book, chapter = tmBook.chapter;
+		if (!box) return;
+		box.classList.add('tg-wait');
+		tmBookLoad(chapter).then(function (body) {
+			if (tmBook.book != b || tmBook.chapter != chapter || !document.body.contains(box)) return;
+			var n = 0, all = document.createDocumentFragment();
+			body.forEach(function (p) {
+				var el = tmEl(p[0] == 'h' ? 'h4' : 'p');
+				p[1].forEach(function (text, i) {
+					var span = tmEl('span', '', text);
+					span.setAttribute('data-at', n++);
+					if (i) el.appendChild(document.createTextNode(' '));
+					el.appendChild(span);
+				});
+				all.appendChild(el);
+			});
+			box.innerHTML = '';
+			box.classList.remove('tg-wait');
+			box.appendChild(all);
+			box.onclick = function (e) {
+				var span = e.target.closest('[data-at]');
+				if (!span || String(window.getSelection && getSelection()) != '') return;
+				tmBook.touched = 0;
+				tmBook.at = +span.getAttribute('data-at');
+				tmBookPlay();
+			};
+			document.getElementById('tm_list').scrollTop = 0;
+			tmBook.touched = 0;
+			tmBookMark(true);
+		}).catch(function () { box.classList.remove('tg-wait'); tmBookNote(tmText.sendError); });
+	}
+	// the current fragment, the buttons and the progress
+	function tmBookMark(jump) {
+		tmBookBar();
+		var box = tmBookBox(), b = tmBook.book;
+		if (!box || !b) return;
+		var old = box.querySelector('.tg-book-now'), now = box.querySelector('[data-at="' + tmBook.at + '"]'), list = document.getElementById('tm_list');
+		if (old && old != now) old.classList.remove('tg-book-now');
+		if (now) {
+			now.classList.add('tg-book-now');
+			// the text follows the voice, unless it was scrolled by hand just now
+			var area = list.getBoundingClientRect(), r = now.getBoundingClientRect(), foot = box.querySelector('.tg-book-foot').offsetHeight, head = box.querySelector('.tg-book-top').offsetHeight;
+			if ((jump || Date.now() - tmBook.touched > 8000) && (r.top < area.top + head + 10 || r.bottom > area.bottom - foot - 30)) {
+				var to = list.scrollTop + r.top - area.top - head - (area.height - head - foot) / 4;
+				if (jump || !list.scrollTo) list.scrollTop = to; else list.scrollTo({top: to, behavior: 'smooth'});
+			}
+		}
+		var play = box.querySelector('.tg-book-play');
+		if (!play) return;
+		play.innerHTML = tmBook.on ? tmPauseSvg : tmPlaySvg;
+		play.title = tmBook.on ? tmText.pause : tmText.play;
+		box.querySelector('.tg-book-chapters') && (box.querySelector('.tg-book-chapters').value = tmBook.chapter);
+		box.querySelector('.tg-book-done').textContent = Math.floor(tmBookPercent()) + '%';
+		var left = tmBook.sleepAt ? Math.max(1, Math.ceil((tmBook.sleepAt - Date.now()) / 60000)) : 0;
+		box.querySelector('.tg-book-left').textContent = left ? tmText.bookSleepMin.replace('%s', left) : (b.chapters.length > 1 ? (tmBook.chapter + 1) + ' / ' + b.chapters.length : '');
+	}
+	function tmBookPercent() {
+		var all = 0, done = 0;
+		tmBook.book.chapters.forEach(function (c, i) {
+			all += c.chars;
+			if (i < tmBook.chapter) done += c.chars;
+			if (i == tmBook.chapter) done += c.chars * tmBook.at / Math.max(1, c.count);
+		});
+		return 100 * done / Math.max(1, all);
+	}
+	function tmBookWait(on) {
+		var play = document.querySelector('.tg-book-play');
+		if (play) play.classList.toggle('tg-wait', on);
+		if (tmBook.bar) tmBook.bar.classList.toggle('tg-wait', on);
+	}
+	// the bar in the other chats
+	function tmBookBar() {
+		var b = tmBook.book, show = b && tmBookMine() && !(tmCurrent == 'reader' && (!tmNarrow() || tmApp.classList.contains('tg-open')));
+		if (!show) {
+			if (tmBook.bar) { tmBook.bar.parentNode.removeChild(tmBook.bar); tmBook.bar = null; }
+			return;
+		}
+		if (!tmBook.bar) {
+			var bar = tmBook.bar = tmEl('div', 'tg-player'), cover = tmEl('button', 'tg-mus-cover'), text = tmEl('div', 'tg-mus-text tg-mus-open');
+			cover.type = 'button';
+			cover.addEventListener('click', tmBookToggle);
+			text.appendChild(tmEl('div', ''));
+			text.appendChild(tmEl('div', 'tg-mus-sub'));
+			text.addEventListener('click', function () { tmOpen('reader'); });
+			bar.appendChild(cover);
+			bar.appendChild(text);
+			bar.appendChild(tmBookIcon('close', tmText.musClose, function () { tmBookStop(); tmBookSave(true); tmAudioPlaying = null; tmBookSystem(); tmBookBar(); }));
+		}
+		tmBook.bar.querySelector('button').innerHTML = tmBook.on ? tmPauseSvg : tmPlaySvg;
+		tmBook.bar.querySelector('button').title = tmBook.on ? tmText.pause : tmText.play;
+		tmBook.bar.querySelectorAll('.tg-mus-text div')[0].textContent = b.title;
+		tmBook.bar.querySelectorAll('.tg-mus-text div')[1].textContent = tmBookChapterName(tmBook.chapter);
+		var after = tmMusBarPlace();
+		if (after && tmBook.bar.previousElementSibling != after) after.parentNode.insertBefore(tmBook.bar, after.nextSibling);
+	}
+
+	// the sound of a fragment as a Blob: it plays at once and does not need the connection any more
+	function tmBookSound(chapter, at) {
+		var b = tmBook.book, key = chapter + ':' + at + ':' + b.voice;
+		if (!tmBook.sounds[key]) {
+			var sound = tmBook.sounds[key] = tmBookGet('mode=reader_sound&id=' + b.id + '&chapter=' + chapter + '&fragment=' + at + '&voice=' + encodeURIComponent(b.voice)).then(function (res) {
+				if (res.skip) return {skip: true};
+				if (!res.url) throw new Error(res.error || 'sound');
+				return fetch(res.url, {credentials: 'same-origin'}).then(function (r) {
+					if (!r.ok) throw new Error('sound');
+					return r.arrayBuffer();
+				}).then(function (data) { return {url: URL.createObjectURL(new Blob([data], {type: res.type}))}; });
+			});
+			sound.then(function (s) {
+				// not needed any more
+				if (tmBook.sounds[key] != sound && s.url) URL.revokeObjectURL(s.url);
+			}, function () { if (tmBook.sounds[key] == sound) delete tmBook.sounds[key]; });
+		}
+		return tmBook.sounds[key];
+	}
+	function tmBookFree(keep) {
+		Object.keys(tmBook.sounds).forEach(function (key) {
+			if (keep[key]) return;
+			tmBook.sounds[key].then(function (s) { if (s.url && tmBook.audio.src != s.url) URL.revokeObjectURL(s.url); }, function () {});
+			delete tmBook.sounds[key];
+		});
+	}
+	function tmBookAfter(chapter, at) {
+		var c = tmBook.book.chapters;
+		if (at + 1 < c[chapter].count) return {chapter: chapter, at: at + 1};
+		return chapter + 1 < c.length ? {chapter: chapter + 1, at: 0} : null;
+	}
+	// three fragments ahead, one after another
+	function tmBookAhead(turn) {
+		var place = {chapter: tmBook.chapter, at: tmBook.at}, keep = {}, queue = [], b = tmBook.book;
+		keep[place.chapter + ':' + place.at + ':' + b.voice] = 1;
+		for (var i = 0; i < 3 && (place = tmBookAfter(place.chapter, place.at)); i++) {
+			keep[place.chapter + ':' + place.at + ':' + b.voice] = 1;
+			queue.push(place);
+			if (place.chapter != tmBook.chapter) tmBookLoad(place.chapter).catch(function () {});
+		}
+		tmBookFree(keep);
+		(function next() {
+			var p = queue.shift();
+			if (p && turn == tmBook.turn && tmBook.on) tmBookSound(p.chapter, p.at).then(next, function () {});
+		})();
+	}
+	function tmBookToggle() {
+		if (tmBook.on) { tmBookStop(); tmBookSave(true); } else tmBookPlay(true);
+	}
+	function tmBookStop() {
+		tmBook.on = false;
+		tmBook.turn++;
+		tmBook.audio.pause();
+		tmBookWait(false);
+		tmBookMark();
+		tmBookSystem();
+	}
+	// resume: go on from the same place of the sound
+	function tmBookPlay(resume) {
+		var a = tmBook.audio, b = tmBook.book;
+		if (!b) return;
+		if (!b.voice) { tmBookNote(tmText.bookNoVoice); return; }
+		if (tmAudioPlaying && tmAudioPlaying != a) tmAudioPlaying.pause();
+		tmAudioPlaying = a;
+		tmBook.on = true;
+		tmBook.done = false;
+		tmBookNote('');
+		var key = b.id + ':' + tmBook.chapter + ':' + tmBook.at + ':' + b.voice;
+		if (resume === true && a.tmKey == key && a.src && !a.ended && !a.error && a.currentTime > 0) {
+			tmBook.turn++;
+			a.playbackRate = b.speed;
+			a.play().catch(function () {});
+			tmBookAhead(tmBook.turn);
+			tmBookMark();
+			tmBookSystem();
+			return;
+		}
+		// the element must start by the touch, the speech comes later
+		if (a.paused || a.ended) {
+			a.tmKey = '';
+			a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+			var p = a.play();
+			if (p && p.catch) p.catch(function () {});
+		} else {
+			a.tmKey = '';
+			a.pause();
+		}
+		tmBookRun(0);
+	}
+	function tmBookRun(tries) {
+		var turn = ++tmBook.turn, a = tmBook.audio, b = tmBook.book, key = b.id + ':' + tmBook.chapter + ':' + tmBook.at + ':' + b.voice;
+		tmBookMark();
+		tmBookSystem();
+		tmBookSave();
+		tmBookWait(true);
+		tmBookSound(tmBook.chapter, tmBook.at).then(function (s) {
+			if (turn != tmBook.turn || !tmBook.on) return;
+			if (s.skip) { tmBookEnded(); return; }
+			// something else has started while the speech was being made
+			if (!tmBookMine()) { tmBookStop(); return; }
+			a.tmKey = key;
+			a.src = s.url;
+			a.defaultPlaybackRate = a.playbackRate = b.speed;
+			tmBookAhead(turn);
+			return a.play().then(function () { if (turn == tmBook.turn) tmBookWait(false); });
+		}).catch(function (e) {
+			if (turn != tmBook.turn || !tmBook.on) return;
+			if (e && e.name == 'NotAllowedError') { tmBookStop(); return; }
+			// a short loss of the connection
+			if (tries < 3 && e.message != 'voice' && e.message != 'not_found') {
+				setTimeout(function () { if (turn == tmBook.turn && tmBook.on) tmBookRun(tries + 1); }, 1500 * (tries + 1));
+				return;
+			}
+			tmBookStop();
+			tmBookNote(tmBookError(e.message));
+		});
+	}
+	function tmBookEnded() {
+		var next = tmBookAfter(tmBook.chapter, tmBook.at), chapter = tmBook.chapter;
+		if (!next) {
+			tmBook.at = tmBook.book.chapters[chapter].count;
+			tmBookStop();
+			tmBookSave(true);
+			tmBook.done = true; // 100% stays until the book is read again
+			tmBook.at = tmBook.chapter = 0;
+			if (chapter) tmBookText();
+			tmBookMark(true);
+			return;
+		}
+		tmBook.chapter = next.chapter;
+		tmBook.at = next.at;
+		if (next.chapter != chapter) tmBookText();
+		if ((tmBook.sleepEnd && next.chapter != chapter) || (tmBook.sleepAt && Date.now() >= tmBook.sleepAt)) {
+			tmBookSleep(0);
+			tmBookStop();
+			tmBookSave(true);
+			var s = document.querySelector('.tg-book-sleep');
+			if (s) s.value = 0;
+			return;
+		}
+		tmBookRun(0);
+	}
+	function tmBookGo(chapter, at) {
+		tmBook.touched = 0;
+		tmBook.done = false;
+		var same = chapter == tmBook.chapter;
+		tmBook.chapter = chapter;
+		tmBook.at = at;
+		if (!same) tmBookText();
+		if (tmBook.on) tmBookPlay(); else { tmBookMark(same); tmBookSave(true); }
+	}
+	function tmBookStep(step) {
+		if (!tmBook.book) return;
+		if (step > 0) {
+			var next = tmBookAfter(tmBook.chapter, tmBook.at);
+			if (next) tmBookGo(next.chapter, next.at);
+			return;
+		}
+		// back: first to the beginning of this fragment
+		if (tmBook.on && tmBook.audio.currentTime > 4) { tmBook.audio.currentTime = 0; return; }
+		if (tmBook.at) tmBookGo(tmBook.chapter, tmBook.at - 1);
+		else if (tmBook.chapter) tmBookGo(tmBook.chapter - 1, tmBook.book.chapters[tmBook.chapter - 1].count - 1);
+	}
+	function tmBookSleep(value) {
+		tmBook.sleepEnd = value == 'end';
+		tmBook.sleep = +value || 0;
+		tmBook.sleepAt = tmBook.sleep ? Date.now() + tmBook.sleep * 60000 : 0;
+		tmBookMark();
+	}
+	// the place is kept on the server, not more often than every 5 seconds while reading
+	function tmBookSave(now) {
+		var b = tmBook.book;
+		if (!b || tmBook.done) return;
+		clearTimeout(tmBook.timer);
+		tmBook.timer = null;
+		var wait = tmBook.saved + 5000 - Date.now();
+		if (!now && wait > 0) { tmBook.timer = setTimeout(function () { tmBookSave(true); }, wait); return; }
+		tmBook.saved = Date.now();
+		tmGroupPost({mode: 'reader_place', id: b.id, chapter: tmBook.chapter, fragment: tmBook.at, voice: b.voice, speed: b.speed}, function () {});
+	}
+	// lock screen, notification, headset
+	function tmBookSystem() {
+		var ms = navigator.mediaSession, b = tmBook.book;
+		if (!ms) return;
+		if (!tmBookMine()) {
+			if (!tmMusTrack() && !tmAudioPlaying) { ms.metadata = null; ms.playbackState = 'none'; }
+			return;
+		}
+		if (b && window.MediaMetadata) ms.metadata = new MediaMetadata({title: tmBookChapterName(tmBook.chapter), artist: b.author || b.title, album: b.title});
+		tmMusKey('nexttrack', function () { tmBookStep(1); });
+		tmMusKey('previoustrack', function () { tmBookStep(-1); });
+		ms.playbackState = tmBook.on ? 'playing' : 'paused';
+		try { if (ms.setPositionState) ms.setPositionState(); } catch (e) {}
+	}
+	tmBook.audio.addEventListener('ended', function () { if (tmBook.on && tmBook.audio.tmKey) tmBookEnded(); });
+	tmBook.audio.addEventListener('pause', function () {
+		// paused by the system or by another sound of the page, not by the end of the fragment
+		var a = tmBook.audio, turn = tmBook.turn;
+		if (!tmBook.on || a.ended || !a.tmKey) return;
+		setTimeout(function () { if (tmBook.on && turn == tmBook.turn && a.paused && !a.ended) { tmBookStop(); tmBookSave(true); } }, 0);
+	});
+	['wheel', 'touchmove'].forEach(function (name) {
+		document.getElementById('tm_list').addEventListener(name, function () { tmBook.touched = Date.now(); }, {passive: true});
+	});
+	document.addEventListener('visibilitychange', function () {
+		if (document.visibilityState == 'hidden' && tmBook.timer) tmBookSave(true);
+		if (document.visibilityState != 'hidden' && tmBook.on) tmBookMark(true);
+	});
+
 	// "RSS": what is new is counted on this device; news are not messages - no notifications
 	var tmRss = {channel: 0, seen: 0, last: 0, items: [], seq: 0};
 	// The place in the list for the return from a link: channel, article, its offset, number of loaded articles

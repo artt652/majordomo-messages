@@ -562,6 +562,12 @@ if ($yandex_on) {
     $chats[] = array('key' => 'yandex', 'type' => 'yandex', 'title' => messagesLang('MESSAGES_YANDEX'), 'members' => array(), 'readonly' => 1,
         'total' => messagesYandexCount());
 }
+// "Reader": books and texts read aloud by the TTS modules
+$reader_on = $can_write && messagesReaderAllowed($this->config, $user_id, $cam_admin);
+if ($reader_on) {
+    $chats[] = array('key' => 'reader', 'type' => 'reader', 'title' => messagesLang('MESSAGES_READER'), 'members' => array(), 'readonly' => 1,
+        'total' => messagesReaderCount(($me_name != '') ? 'terminal:' . $me_id : $me_user_key));
+}
 // rooms: the terminals of the room and all users
 $rooms = SQLSelect("SELECT ID, TITLE FROM locations ORDER BY PRIORITY DESC, TITLE");
 foreach ($rooms as $room) {
@@ -640,7 +646,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|reader|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
@@ -997,6 +1003,51 @@ if (gr('mode') == 'chart_send') {
         exit;
     }
     $json_out(array('sent' => $sent, 'error' => $sent ? '' : 'not_sent', 'chat' => $chat['key']));
+}
+
+// Reader: the library, a book, the text of a chapter, the sound of a fragment
+if (strpos((string)gr('mode'), 'reader') === 0) {
+    $mode = (string)gr('mode');
+    if (!$reader_on || $pin_owner == '') {
+        $json_out(array('error' => 'no_access'));
+    }
+    if ($mode == 'reader') {
+        $json_out(array('books' => messagesReaderList($pin_owner), 'max' => messagesReaderUploadMax()));
+    }
+    if ($mode == 'reader_book') {
+        $json_out(messagesReaderOpen($pin_owner, gr('id', 'int')));
+    }
+    if ($mode == 'reader_text') {
+        $json_out(messagesReaderText($pin_owner, gr('id', 'int'), gr('chapter', 'int')));
+    }
+    if ($mode == 'reader_sound') {
+        $finish_session(); // the speech may take several seconds
+        $json_out(messagesReaderSound($pin_owner, gr('id', 'int'), gr('chapter', 'int'), gr('fragment', 'int'), (string)gr('voice')));
+    }
+    if ($_SERVER['REQUEST_METHOD'] != 'POST') {
+        $json_out(array('error' => 'no_access'));
+    }
+    if ($mode == 'reader_add') {
+        $finish_session();
+        $file = isset($_FILES['book']) ? $_FILES['book'] : array();
+        if (empty($file)) {
+            $json_out(messagesReaderAdd($pin_owner, isset($_POST['text']) ? (string)$_POST['text'] : '', '', isset($_POST['title']) ? (string)$_POST['title'] : ''));
+        }
+        if (is_array($file['name']) || !empty($file['error']) || !is_uploaded_file($file['tmp_name'])) {
+            $json_out(array('error' => in_array($file['error'], array(1, 2), true) ? 'big' : 'disk'));
+        }
+        $json_out($file['size'] > MESSAGES_READER_FILE_MAX ? array('error' => 'big')
+            : messagesReaderAdd($pin_owner, (string)file_get_contents($file['tmp_name']), (string)$file['name']));
+    }
+    $ok = false;
+    if ($mode == 'reader_delete') {
+        $ok = messagesReaderDelete($pin_owner, gr('id', 'int'));
+    } elseif ($mode == 'reader_share') {
+        $ok = messagesReaderShare($pin_owner, gr('id', 'int'), gr('on', 'int'));
+    } elseif ($mode == 'reader_place') {
+        $ok = messagesReaderPlace($pin_owner, gr('id', 'int'), gr('chapter', 'int'), gr('fragment', 'int'), (string)gr('voice'), gr('speed'));
+    }
+    $json_out(array('ok' => $ok ? 1 : 0));
 }
 
 // Yandex devices: the list with states, a command to a device, a command to a station
