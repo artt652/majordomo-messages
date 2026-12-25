@@ -199,6 +199,10 @@
 		color: var(--tg-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 2; }
 	.tg-in .tg-react-btn { right: -12px; }
 	.tg-out .tg-react-btn { left: -12px; }
+	.tg-app .tg-in .tg-say-btn { right: 22px; }
+	.tg-app .tg-out .tg-say-btn { left: 22px; }
+	.tg-say-btn svg { width: 16px; height: 16px; }
+	.tg-say-btn.tg-wait, .tg-rss-foot .tg-wait { opacity: .4 !important; }
 	.tg-msg:hover .tg-react-btn, .tg-msg.tg-actions .tg-react-btn { opacity: 1; pointer-events: auto; }
 	.tg-react-pop { position: absolute; bottom: calc(100% + 4px); z-index: 4; width: max-content; max-width: min(320px, calc(100vw - 32px)); max-height: 210px; overflow-y: auto;
 		background: var(--tg-panel); border: 1px solid var(--tg-border); border-radius: 18px; box-shadow: 0 4px 16px rgba(0,0,0,.2); padding: 4px; display: flex; flex-wrap: wrap; white-space: normal; }
@@ -368,8 +372,8 @@
 	.tg-book-play.tg-wait { opacity: .55; }
 	.tg-book-done, .tg-book-left { flex: 1; min-width: 0; font-size: 13px; color: var(--tg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 	.tg-book-left { text-align: right; }
-	.tg-book-more { display: flex; gap: 8px; max-width: 560px; margin: 6px auto 0; }
-	.tg-book-more select { flex: 1 1 0; min-width: 0; height: 34px; border: 0; border-radius: 10px; padding: 0 8px; background: var(--tg-input); color: var(--tg-text); font-size: 14px; text-overflow: ellipsis; }
+	.tg-book-more { display: flex; flex-wrap: wrap; gap: 8px; max-width: 560px; margin: 6px auto 0; }
+	.tg-book-more select { flex: 1 1 120px; min-width: 0; height: 34px; border: 0; border-radius: 10px; padding: 0 8px; background: var(--tg-input); color: var(--tg-text); font-size: 14px; text-overflow: ellipsis; }
 	/* "RSS": news as cards */
 	/* the place of the scrollbar is always kept: nothing moves when it appears */
 	.tg-list { scrollbar-gutter: stable; }
@@ -974,6 +978,7 @@
 		bookSpeed: '<#LANG_MESSAGES_READER_SPEED#>', bookSleep: '<#LANG_MESSAGES_READER_SLEEP#>', bookSleepOff: '<#LANG_MESSAGES_READER_SLEEP_OFF#>', bookSleepMin: '<#LANG_MESSAGES_READER_SLEEP_MIN#>', bookSleepEnd: '<#LANG_MESSAGES_READER_SLEEP_CHAPTER#>', bookSub: '<#LANG_MESSAGES_READER_SUB#>',
 		bookNoVoice: '<#LANG_MESSAGES_READER_NO_VOICE#>', bookFormat: '<#LANG_MESSAGES_READER_BAD_FORMAT#>', bookBroken: '<#LANG_MESSAGES_READER_BAD_BROKEN#>', bookNoText: '<#LANG_MESSAGES_READER_BAD_EMPTY#>', bookMany: '<#LANG_MESSAGES_READER_BAD_MANY#>', bookDisk: '<#LANG_MESSAGES_READER_BAD_DISK#>',
 		bookDom: '<#LANG_MESSAGES_READER_BAD_DOM#>', bookZip: '<#LANG_MESSAGES_READER_BAD_ZIP#>', bookSound: '<#LANG_MESSAGES_READER_BAD_SOUND#>',
+		bookWhere: '<#LANG_MESSAGES_READER_WHERE#>', bookHere: '<#LANG_MESSAGES_READER_HERE#>', bookOffline: '<#LANG_MESSAGES_READER_OFFLINE#>', bookNoPause: '<#LANG_MESSAGES_READER_NO_PAUSE#>', bookCastEnd: '<#LANG_MESSAGES_READER_CAST_END#>', bookSay: '<#LANG_MESSAGES_READER_ALOUD#>',
 		rssAll: '<#LANG_MESSAGES_RSS_ALL#>', rssSend: '<#LANG_MESSAGES_RSS_SEND#>', rssEmpty: '<#LANG_MESSAGES_RSS_EMPTY#>', rssSub: '<#LANG_MESSAGES_RSS_SUB#>',
 		charts: '<#LANG_MESSAGES_CHARTS#>', chartSend: '<#LANG_MESSAGES_CHART_SEND#>', chartFailed: '<#LANG_MESSAGES_CHART_FAILED#>', chartNoPicture: '<#LANG_MESSAGES_CHART_NO_PICTURE#>',
 		musOn: '<#LANG_MESSAGES_MUSIC_ON#>', musSend: '<#LANG_MESSAGES_MUSIC_SEND#>', musPrev: '<#LANG_MESSAGES_MUSIC_PREV#>', musNext: '<#LANG_MESSAGES_MUSIC_NEXT#>', musClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>', musFailed: '<#LANG_MESSAGES_MUSIC_FAILED#>', musSearch: '<#LANG_MESSAGES_MUSIC_SEARCH#>', musEmpty: '<#LANG_MESSAGES_MUSIC_EMPTY#>', musNothing: '<#LANG_MESSAGES_MUSIC_NOTHING#>', musMore: '<#LANG_MESSAGES_MUSIC_MORE#>', musBack: '<#LANG_MESSAGES_MUSIC_BACK#>', musPlaylist: '<#LANG_MESSAGES_MUSIC_PLAYLIST#>', musOpen: '<#LANG_MESSAGES_MUSIC_OPEN#>', musBrowser: '<#LANG_MESSAGES_MUSIC_BROWSER#>', musTracks: '<#LANG_MESSAGES_MUSIC_TRACKS#>', musStop: '<#LANG_MESSAGES_MUSIC_STOP#>', musRemote: '<#LANG_MESSAGES_MUSIC_REMOTE#>', musVolume: '<#LANG_MESSAGES_MUSIC_VOLUME#>', musOffline: '<#LANG_MESSAGES_MUSIC_OFFLINE#>', musIdle: '<#LANG_MESSAGES_MUSIC_IDLE#>', musUnknown: '<#LANG_MESSAGES_MUSIC_UNKNOWN#>', musNoState: '<#LANG_MESSAGES_MUSIC_NO_STATE#>', musLast: '<#LANG_MESSAGES_MUSIC_LAST#>', musUnsupported: '<#LANG_MESSAGES_MUSIC_UNSUPPORTED#>', musQueued: '<#LANG_MESSAGES_MUSIC_QUEUED#>', musStarted: '<#LANG_MESSAGES_MUSIC_STARTED#>', musGone: '<#LANG_MESSAGES_MUSIC_GONE#>', musSub: '<#LANG_MESSAGES_MUSIC_SUB#>',
@@ -2311,6 +2316,11 @@
 			if (tmHasMusic(m)) div.insertBefore(tmMusCard(m), t);
 			tmReactChips(div, album || [m]);
 			tmReactButton(div, m);
+			if (m.text && !m.sticker && tmBookCanSay() && /[a-z\u0400-\u04ff0-9]/i.test(m.text)) {
+				var say = tmMusButton('say', tmText.bookSay, function () { tmBookSay((m.kind || 'msg') + m.id, m.other_title || chat.title, m.text, say); });
+				say.className = 'tg-react-btn tg-say-btn';
+				div.appendChild(say);
+			}
 			// переслать
 			var fb = document.createElement('button');
 			fb.type = 'button';
@@ -3280,6 +3290,7 @@
 	tmMus.canFade = tmMus.other.volume == 0.5;
 	tmMus.other.volume = 1;
 	var tmMusIcons = {
+		say: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z" fill="currentColor"/><path d="M15 9a4.200 4.200 0 0 1 0 6M17.500 6.200a8.200 8.200 0 0 1 0 11.600" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
 		prev: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z" fill="currentColor"/></svg>',
 		next: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z" fill="currentColor"/></svg>',
 		close: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -4986,7 +4997,7 @@
 	}
 	// "Reader": books read aloud. One audio element; the sound of the next fragments is loaded in advance, so there are no gaps
 	// and the reading goes on with the screen off
-	var tmBook = {audio: new Audio(), list: null, max: 0, book: null, texts: {}, chapter: 0, at: 0, on: false, turn: 0, sounds: {}, bar: null, saved: 0, timer: null, sleep: null, sleepAt: 0, sleepEnd: false, touched: 0, note: '', done: false};
+	var tmBook = {audio: new Audio(), list: null, max: 0, book: null, texts: {}, chapter: 0, at: 0, on: false, turn: 0, sounds: {}, bar: null, saved: 0, timer: null, sleep: null, sleepAt: 0, sleepEnd: false, touched: 0, note: '', done: false, cast: null, casting: 0, say: ''};
 	tmBook.audio.preload = 'auto';
 	var tmBookIcons = {
 		add: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
@@ -5064,6 +5075,7 @@
 			if (b.author) about.push(b.author);
 			about.push(b.percent < 0 ? tmText.bookNew : (b.percent >= 99.9 ? 100 : Math.floor(b.percent)) + '%');
 			if (b.shared) about.push(tmText.bookShared);
+			if (b.on) about.push('▶ ' + b.on);
 			row.appendChild(tmEl('span', 'tg-mus-cover', (b.title.match(/[^\s"«(]/) || ['?'])[0].toUpperCase()));
 			text.appendChild(tmEl('div', '', b.title));
 			text.appendChild(tmEl('div', 'tg-mus-sub', about.join(' · ')));
@@ -5124,19 +5136,23 @@
 			if (!res.chapters) { tmBookNote(tmBookError(res.error)); return; }
 			tmBookNote('');
 			tmBook.book = res;
+			tmBook.cast = res.cast;
+			tmBook.say = '';
 			tmBook.texts = {};
 			tmBook.chapter = Math.min(res.chapter, res.chapters.length - 1);
 			tmBook.at = res.fragment;
 			// a book read to the end starts again
 			tmBook.done = tmBook.at >= res.chapters[tmBook.chapter].count;
 			if (tmBook.done) tmBook.at = tmBook.chapter = 0;
+			if (tmBook.cast) { tmBookCastSet(tmBook.cast); tmBook.done = false; }
 			if (tmBookBox()) tmBookDraw();
 		}).catch(function () { tmBookNote(tmText.sendError); });
 	}
 	function tmBookLeave() {
 		tmBookStop();
 		tmBookSave(true);
-		tmBook.book = null;
+		tmBook.book = tmBook.cast = null;
+		tmBook.say = '';
 		tmBookFree({});
 		tmBookBar();
 		tmBookLibrary();
@@ -5158,7 +5174,7 @@
 	}
 	function tmBookChapterName(i) {
 		var c = tmBook.book.chapters[i];
-		return c.title || tmText.bookChapter + ' ' + (i + 1);
+		return c.title || (tmBook.book.chapters.length > 1 ? tmText.bookChapter + ' ' + (i + 1) : tmBook.book.title);
 	}
 	function tmBookDraw() {
 		var box = tmBookBox(), b = tmBook.book;
@@ -5186,13 +5202,16 @@
 			b.voice = v;
 			tmBookFree({});
 			tmBookSave(true);
-			if (tmBook.on) tmBookPlay();
+			if (tmBook.cast) tmBookCastTo(tmBook.chapter, tmBook.at); else if (tmBook.on) tmBookPlay();
 		}));
 		var speeds = [0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
 		if (speeds.indexOf(b.speed) < 0) speeds = speeds.concat(b.speed).sort(function (x, y) { return x - y; });
-		more.appendChild(tmBookSelect(tmText.bookSpeed, speeds.map(function (v) { return {value: v, title: '×' + v}; }), b.speed, function (v) { b.speed = +v; tmBook.audio.playbackRate = b.speed; tmBookSave(true); }));
+		more.appendChild(tmBookSelect(tmText.bookSpeed, speeds.map(function (v) { return {value: v, title: '×' + v}; }), b.speed, function (v) { b.speed = +v; tmBook.audio.playbackRate = b.speed; tmBookSave(true); if (tmBook.cast) tmBookCastTo(tmBook.chapter, tmBook.at); }));
 		more.appendChild(tmBookSelect(tmText.bookSleep, [{value: 0, title: tmText.bookSleepOff}].concat([15, 30, 45, 60].map(function (m) { return {value: m, title: tmText.bookSleepMin.replace('%s', m)}; }), {value: 'end', title: tmText.bookSleepEnd}),
 			tmBook.sleepEnd ? 'end' : (tmBook.sleepAt ? tmBook.sleep : 0), tmBookSleep)).className = 'tg-book-sleep';
+		var where = (tmChat('reader') || {}).terminals || [];
+		if (where.length && b.voices.length) more.appendChild(tmBookSelect(tmText.bookWhere, [{value: '', title: tmText.bookHere}].concat(where.map(function (t) { return {value: t.name, title: t.title}; })),
+			tmBook.cast ? tmBook.cast.terminal : '', tmBookWhere)).className = 'tg-book-where';
 		foot.appendChild(tmEl('div', 'tg-book-note', b.voices.length ? tmBook.note : tmText.bookNoVoice));
 		foot.appendChild(keys);
 		foot.appendChild(more);
@@ -5261,11 +5280,14 @@
 		}
 		var play = box.querySelector('.tg-book-play');
 		if (!play) return;
-		play.innerHTML = tmBook.on ? tmPauseSvg : tmPlaySvg;
-		play.title = tmBook.on ? tmText.pause : tmText.play;
+		var on = tmBook.cast ? tmBook.cast.state != 'paused' : tmBook.on;
+		play.innerHTML = on ? tmPauseSvg : tmPlaySvg;
+		play.title = on ? tmText.pause : tmText.play;
+		var where = box.querySelector('.tg-book-where');
+		if (where && !tmBook.casting) where.value = tmBook.cast ? tmBook.cast.terminal : '';
 		box.querySelector('.tg-book-chapters') && (box.querySelector('.tg-book-chapters').value = tmBook.chapter);
 		box.querySelector('.tg-book-done').textContent = Math.floor(tmBookPercent()) + '%';
-		var left = tmBook.sleepAt ? Math.max(1, Math.ceil((tmBook.sleepAt - Date.now()) / 60000)) : 0;
+		var left = tmBook.cast ? +tmBook.cast.left || 0 : tmBook.sleepAt ? Math.max(1, Math.ceil((tmBook.sleepAt - Date.now()) / 60000)) : 0;
 		box.querySelector('.tg-book-left').textContent = left ? tmText.bookSleepMin.replace('%s', left) : (b.chapters.length > 1 ? (tmBook.chapter + 1) + ' / ' + b.chapters.length : '');
 	}
 	function tmBookPercent() {
@@ -5298,12 +5320,12 @@
 			text.addEventListener('click', function () { tmOpen('reader'); });
 			bar.appendChild(cover);
 			bar.appendChild(text);
-			bar.appendChild(tmBookIcon('close', tmText.musClose, function () { tmBookStop(); tmBookSave(true); tmAudioPlaying = null; tmBookSystem(); tmBookBar(); }));
+			bar.appendChild(tmBookIcon('close', tmText.musClose, function () { tmBookStop(); tmBookSave(true); tmAudioPlaying = null; if (tmBook.book.temp) { tmBook.book = null; tmBook.say = ''; } tmBookSystem(); tmBookBar(); }));
 		}
 		tmBook.bar.querySelector('button').innerHTML = tmBook.on ? tmPauseSvg : tmPlaySvg;
 		tmBook.bar.querySelector('button').title = tmBook.on ? tmText.pause : tmText.play;
 		tmBook.bar.querySelectorAll('.tg-mus-text div')[0].textContent = b.title;
-		tmBook.bar.querySelectorAll('.tg-mus-text div')[1].textContent = tmBookChapterName(tmBook.chapter);
+		tmBook.bar.querySelectorAll('.tg-mus-text div')[1].textContent = b.chapters.length > 1 || b.chapters[0].title ? tmBookChapterName(tmBook.chapter) : b.author || tmText.bookSay;
 		var after = tmMusBarPlace();
 		if (after && tmBook.bar.previousElementSibling != after) after.parentNode.insertBefore(tmBook.bar, after.nextSibling);
 	}
@@ -5355,6 +5377,7 @@
 		})();
 	}
 	function tmBookToggle() {
+		if (tmBook.cast) { tmBookCastPost({mode: 'reader_command', command: 'pause'}); return; }
 		if (tmBook.on) { tmBookStop(); tmBookSave(true); } else tmBookPlay(true);
 	}
 	function tmBookStop() {
@@ -5365,10 +5388,20 @@
 		tmBookMark();
 		tmBookSystem();
 	}
+	// the element must start by the touch, the speech comes later
+	function tmBookTouch() {
+		var a = tmBook.audio, p;
+		a.tmKey = '';
+		if (!a.paused && !a.ended) { a.pause(); return; }
+		a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+		p = a.play();
+		if (p && p.catch) p.catch(function () {});
+	}
 	// resume: go on from the same place of the sound
 	function tmBookPlay(resume) {
 		var a = tmBook.audio, b = tmBook.book;
 		if (!b) return;
+		if (tmBook.cast) { tmBookCastTo(tmBook.chapter, tmBook.at); return; }
 		if (!b.voice) { tmBookNote(tmText.bookNoVoice); return; }
 		if (tmAudioPlaying && tmAudioPlaying != a) tmAudioPlaying.pause();
 		tmAudioPlaying = a;
@@ -5385,16 +5418,7 @@
 			tmBookSystem();
 			return;
 		}
-		// the element must start by the touch, the speech comes later
-		if (a.paused || a.ended) {
-			a.tmKey = '';
-			a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-			var p = a.play();
-			if (p && p.catch) p.catch(function () {});
-		} else {
-			a.tmKey = '';
-			a.pause();
-		}
+		if (resume !== 'touched') tmBookTouch();
 		tmBookRun(0);
 	}
 	function tmBookRun(tries) {
@@ -5427,6 +5451,16 @@
 	}
 	function tmBookEnded() {
 		var next = tmBookAfter(tmBook.chapter, tmBook.at), chapter = tmBook.chapter;
+		if (!next && tmBook.book.temp && tmCurrent != 'reader') {
+			// a message or an article has been read
+			tmBookStop();
+			tmBook.book = tmAudioPlaying = null;
+			tmBook.say = '';
+			tmBookFree({});
+			tmBookSystem();
+			tmBookBar();
+			return;
+		}
 		if (!next) {
 			tmBook.at = tmBook.book.chapters[chapter].count;
 			tmBookStop();
@@ -5457,7 +5491,7 @@
 		tmBook.chapter = chapter;
 		tmBook.at = at;
 		if (!same) tmBookText();
-		if (tmBook.on) tmBookPlay(); else { tmBookMark(same); tmBookSave(true); }
+		if (tmBook.cast) { tmBookMark(same); tmBookCastTo(chapter, at); } else if (tmBook.on) tmBookPlay(); else { tmBookMark(same); tmBookSave(true); }
 	}
 	function tmBookStep(step) {
 		if (!tmBook.book) return;
@@ -5467,11 +5501,12 @@
 			return;
 		}
 		// back: first to the beginning of this fragment
-		if (tmBook.on && tmBook.audio.currentTime > 4) { tmBook.audio.currentTime = 0; return; }
+		if (!tmBook.cast && tmBook.on && tmBook.audio.currentTime > 4) { tmBook.audio.currentTime = 0; return; }
 		if (tmBook.at) tmBookGo(tmBook.chapter, tmBook.at - 1);
 		else if (tmBook.chapter) tmBookGo(tmBook.chapter - 1, tmBook.book.chapters[tmBook.chapter - 1].count - 1);
 	}
 	function tmBookSleep(value) {
+		if (tmBook.cast) { tmBookCastPost({mode: 'reader_command', command: 'sleep', value: value}); return; }
 		tmBook.sleepEnd = value == 'end';
 		tmBook.sleep = +value || 0;
 		tmBook.sleepAt = tmBook.sleep ? Date.now() + tmBook.sleep * 60000 : 0;
@@ -5480,7 +5515,7 @@
 	// the place is kept on the server, not more often than every 5 seconds while reading
 	function tmBookSave(now) {
 		var b = tmBook.book;
-		if (!b || tmBook.done) return;
+		if (!b || tmBook.done || tmBook.cast) return; // the server knows the place of a terminal itself
 		clearTimeout(tmBook.timer);
 		tmBook.timer = null;
 		var wait = tmBook.saved + 5000 - Date.now();
@@ -5488,6 +5523,96 @@
 		tmBook.saved = Date.now();
 		tmGroupPost({mode: 'reader_place', id: b.id, chapter: tmBook.chapter, fragment: tmBook.at, voice: b.voice, speed: b.speed}, function () {});
 	}
+	// reading on a terminal: the server does it, the page shows the place and gives commands
+	function tmBookCastSet(cast) {
+		if (!cast) return;
+		var chapter = tmBook.chapter;
+		tmBook.cast = cast;
+		tmBook.chapter = Math.min(cast.chapter, tmBook.book.chapters.length - 1);
+		tmBook.at = cast.fragment;
+		if (chapter != tmBook.chapter) tmBookText();
+		tmBookMark();
+	}
+	function tmBookCastPost(params) {
+		var b = tmBook.book, turn = ++tmBook.casting;
+		params.id = b.id;
+		tmBookWait(true);
+		tmGroupPost(params, function (res) {
+			if (turn != tmBook.casting || tmBook.book != b) return;
+			tmBook.casting = 0;
+			tmBookWait(false);
+			tmBookNote(res.error ? {terminal: tmText.bookOffline, offline: tmText.bookOffline, unsupported: tmText.bookNoPause}[res.error] || tmBookError(res.error) : '');
+			tmBook.cast = res.cast;
+			if (res.cast) tmBookCastSet(res.cast); else tmBookMark();
+		}, function () { if (turn == tmBook.casting) { tmBook.casting = 0; tmBookWait(false); tmBookNote(tmText.sendError); tmBookMark(); } });
+	}
+	function tmBookCastTo(chapter, at, terminal) {
+		var b = tmBook.book;
+		tmBookCastPost({mode: 'reader_cast', terminal: terminal || tmBook.cast.terminal, chapter: chapter, fragment: at, voice: b.voice, speed: b.speed,
+			sleep: tmBook.cast ? tmBook.cast.left : (tmBook.sleepEnd ? 'end' : (tmBook.sleepAt ? Math.max(1, Math.ceil((tmBook.sleepAt - Date.now()) / 60000)) : 0))});
+	}
+	function tmBookWhere(terminal) {
+		if (terminal) {
+			if (tmBook.on) tmBookStop();
+			tmBookNote(tmText.bookLoading);
+			tmBookCastTo(tmBook.chapter, tmBook.at, terminal);
+			return;
+		}
+		if (!tmBook.cast) return;
+		// back to this device, from the same place
+		var b = tmBook.book;
+		tmBookTouch();
+		tmGroupPost({mode: 'reader_command', command: 'stop', id: b.id}, function () {}, function () {});
+		tmBook.cast = null;
+		tmBookPlay('touched');
+	}
+	setInterval(function () {
+		var b = tmBook.book;
+		if (!b || !tmBook.cast || tmBook.casting || tmCurrent != 'reader' || document.visibilityState == 'hidden') return;
+		tmBookGet('mode=reader_casts').then(function (res) {
+			if (tmBook.book != b || !tmBook.cast || tmBook.casting || !res.casts) return;
+			if (res.casts[b.id]) { tmBookCastSet(res.casts[b.id]); return; }
+			// the end, or somebody has stopped it: the place is on the server
+			tmBookNote(tmText.bookCastEnd.replace('%s', tmBook.cast.title));
+			tmBook.cast = null;
+			tmBookMark();
+		}).catch(function () {});
+	}, 3000);
+
+	// "Read aloud": a message or an article becomes a book that is not in the list
+	function tmBookCanSay() { return !!tmChat('reader'); }
+	function tmBookSay(key, title, text, button) {
+		if (tmBook.say == key && tmBook.book) { tmBookToggle(); return; }
+		var data = new FormData();
+		data.append('mode', 'reader_add');
+		data.append('from', tmMe());
+		data.append('temp', 1);
+		data.append('title', title);
+		data.append('text', text);
+		if (tmBook.book) { if (tmBook.on) tmBookStop(); tmBookSave(true); }
+		if (tmAudioPlaying && tmAudioPlaying != tmBook.audio) tmAudioPlaying.pause();
+		tmBookTouch();
+		tmAudioPlaying = tmBook.audio;
+		button.classList.add('tg-wait');
+		var fail = function (code) { button.classList.remove('tg-wait'); alert(tmBookError(code)); };
+		fetch(location.pathname, {method: 'POST', body: data, credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (res) {
+			if (!res.id) { fail(res.error); return; }
+			return tmBookGet('mode=reader_book&id=' + res.id).then(function (book) {
+				if (!book.chapters || !book.voice) { fail(book.error || 'voice'); return; }
+				button.classList.remove('tg-wait');
+				tmBookFree({});
+				tmBook.book = book;
+				tmBook.cast = null;
+				tmBook.say = key;
+				tmBook.texts = {};
+				tmBook.done = false;
+				tmBook.chapter = tmBook.at = 0;
+				tmBookSleep(0);
+				if (tmBookMine()) tmBookPlay('touched');
+			});
+		}).catch(function () { fail(''); });
+	}
+
 	// lock screen, notification, headset
 	function tmBookSystem() {
 		var ms = navigator.mediaSession, b = tmBook.book;
@@ -5620,6 +5745,7 @@
 			}
 			var foot = tmEl('div', 'tg-rss-foot');
 			foot.appendChild(tmEl('span', '', [i.time, i.channel].filter(Boolean).join(' · ')));
+			if (tmBookCanSay()) foot.appendChild(tmMusButton('say', tmText.bookSay, function () { tmBookSay('rss' + i.id, i.title, i.title + '\n' + (i.text || ''), foot.querySelector('.tg-icon')); }));
 			foot.appendChild(tmMusButton('send', tmText.rssSend, function () { tmRssSend(i); }));
 			card.appendChild(foot);
 			box.appendChild(card);
