@@ -1006,6 +1006,40 @@ if (gr('mode') == 'yandex') {
 if (gr('mode') == 'yandex_history') {
     $json_out($yandex_on ? messagesYandexHistory(gr('id', 'int'), gr('hours', 'int')) : array('error' => 'no_access'));
 }
+if (gr('mode') == 'yandex_csv' || gr('mode') == 'yandex_picture') {
+    $path = '';
+    if ($yandex_on && $_SERVER['REQUEST_METHOD'] == 'POST') {
+        $path = gr('mode') == 'yandex_csv' ? messagesYandexCsv(gr('id', 'int'), gr('hours', 'int'))
+            : messagesYandexPicture(gr('id', 'int'), isset($_FILES['picture']) ? $_FILES['picture'] : array());
+    }
+    $json_out($path != '' ? array('ok' => 1, 'url' => ROOTHTML . $path, 'name' => basename($path)) : array('ok' => 0, 'error' => $yandex_on ? 'file' : 'no_access'));
+}
+if (gr('mode') == 'yandex_send') {
+    $chat = $find_chat((string)gr('chat'));
+    $title = mb_substr(trim((string)gr('title')), 0, 255, 'UTF-8');
+    if (!$yandex_on || empty($chat['key']) || !empty($chat['readonly'])) {
+        $json_out(array('sent' => 0, 'error' => 'not_found'));
+    }
+    $shout = $chat['type'] == 'house' || $chat['type'] == 'shoutroom';
+    if ($shout && !$user_id) {
+        $json_out(array('sent' => 0, 'error' => 'login'));
+    }
+    $path = messagesYandexPicture(gr('id', 'int'), isset($_FILES['picture']) ? $_FILES['picture'] : array());
+    $picture = $messages_dir . '/' . md5(uniqid('', true) . mt_rand()) . '.png';
+    if (!is_dir(ROOT . $messages_dir)) {
+        @mkdir(ROOT . $messages_dir, 0777, true);
+    }
+    if ($path == '' || !@rename(ROOT . $path, ROOT . $picture)) {
+        $json_out(array('sent' => 0, 'error' => 'chart'));
+    }
+    $sent = $shout ? $send_to_shouts($chat, $title, $picture)
+        : $send_to_terminals($chat, array_values(array_diff($chat['members'], array($me_name, $me_user_key))), $title, array('image' => $picture), false, '',
+            $answer_after_record(array('chat' => $chat['key'])));
+    if ($responded) {
+        exit;
+    }
+    $json_out(array('sent' => $sent, 'error' => $sent ? '' : 'not_sent', 'chat' => $chat['key']));
+}
 if (gr('mode') == 'yandex_set' || gr('mode') == 'yandex_station') {
     $finish_session(); // Yandex may answer for several seconds
     $error = 'no_access';

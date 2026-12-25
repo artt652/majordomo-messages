@@ -107,6 +107,35 @@ function messagesYandexIcon($type)
     return '⚙️';
 }
 
+// Values "no" and "yes" of what has two states: switches and event sensors. Clicks and vibration are moments, not states
+function messagesYandexStates($title)
+{
+    if (preg_match('/^devices\.capabilities\.(on_off|toggle\..+)$/', $title)) {
+        return array('0', '1');
+    }
+    $states = array('open' => array('closed', 'opened'), 'motion' => array('not_detected', 'detected'), 'smoke' => array('not_detected', 'detected'),
+        'gas' => array('not_detected', 'detected'), 'water_leak' => array('dry', 'leak'), 'battery_level' => array('normal', 'low'),
+        'water_level' => array('normal', 'low'), 'food_level' => array('normal', 'low'));
+    $instance = preg_match('/^devices\.properties\.event\.(.+)$/', $title, $m) ? $m[1] : '';
+    return isset($states[$instance]) ? $states[$instance] : array();
+}
+
+// Number for the history, null - nothing to write
+function messagesYandexNumber($title, $value)
+{
+    $states = messagesYandexStates($title);
+    if (empty($states)) {
+        return (strpos($title, 'devices.properties.float.') === 0 && is_numeric($value)) ? (float)$value : null;
+    }
+    // a linked property may keep 0 and 1 instead of the words
+    return (string)$value === '' ? null : ((string)$value === $states[0] || (is_numeric($value) && $value == 0) ? 0 : 1);
+}
+
+function messagesYandexHasChart($cap)
+{
+    return messagesYandexNumber($cap['TITLE'], $cap['VALUE']) !== null ? (int)$cap['ID'] : 0;
+}
+
 // The module keeps the allowed values as a text for people: numbers and lists are taken from it
 function messagesYandexControl($cap)
 {
@@ -115,7 +144,7 @@ function messagesYandexControl($cap)
     }
     $instance = isset($m[2]) ? $m[2] : '';
     $allowed = (string)$cap['ALLOWPARAMS'];
-    $control = array('id' => (int)$cap['ID'], 'type' => $m[1], 'name' => messagesYandexName($instance), 'value' => (string)$cap['VALUE']);
+    $control = array('id' => (int)$cap['ID'], 'type' => $m[1], 'name' => messagesYandexName($instance), 'value' => (string)$cap['VALUE'], 'chart' => messagesYandexHasChart($cap));
     if ($m[1] == 'on_off') {
         return $control;
     }
@@ -213,7 +242,7 @@ function messagesYandexDevices()
             } elseif (preg_match('/^devices\.properties\.\w+\.(.+)$/', $cap['TITLE'], $m)) {
                 if ((string)$cap['VALUE'] !== '' && $m[1] != 'unknown') {
                     $device['sensors'][] = array('name' => messagesYandexName($m[1]), 'text' => messagesYandexValue($m[1], $cap['VALUE']),
-                        'chart' => (strpos($cap['TITLE'], '.float.') && is_numeric($cap['VALUE'])) ? (int)$cap['ID'] : 0);
+                        'chart' => messagesYandexHasChart($cap));
                 }
             } elseif ($control = messagesYandexControl($cap)) {
                 if ($control['type'] == 'on_off') {
@@ -222,7 +251,7 @@ function messagesYandexDevices()
                     $device['controls'][] = $control;
                 }
             } elseif ($info = messagesYandexInfo($cap)) {
-                $device['sensors'][] = $info + array('chart' => 0);
+                $device['sensors'][] = $info + array('chart' => messagesYandexHasChart($cap));
             }
         }
         if (!empty($station)) {
@@ -329,11 +358,12 @@ function messagesYandexCommand($id, $command, $value = '')
     return $ok ? '' : 'station';
 }
 
-// The yadevices module keeps no history: values of the sensors are written here every 5 minutes.
+// The yadevices module keeps no history: numbers are written here every 5 minutes, states (on/off, open/closed) every minute.
 // Only changes and one record an hour; nothing while the device or the cycle of the module is off
 define('MESSAGES_YANDEX_STEP', 300);
 define('MESSAGES_YANDEX_BEAT', 3600);
 define('MESSAGES_YANDEX_DAYS', 30);
+define('MESSAGES_YANDEX_DIR', 'cms/cached/yandex_charts');
 
 function messagesYandexHistoryReady()
 {
@@ -349,7 +379,7 @@ function messagesYandexHistoryReady()
 // Every minute from processSubscription()
 function messagesYandexRecord($config)
 {
-    if (messagesYandexAccess($config) == 'off' || (int)date('i') % (MESSAGES_YANDEX_STEP / 60) || !messagesYandexEnabled()) {
+    if (messagesYandexAccess($config) == 'off' || !messagesYandexEnabled()) {
         return;
     }
     $state = messagesYandexState();
@@ -357,17 +387,41 @@ function messagesYandexRecord($config)
         return;
     }
     messagesYandexHistoryReady();
+    $now = time();
+    $numbers = (int)date('i') % (MESSAGES_YANDEX_STEP / 60) == 0;
     $last = array();
     foreach (SQLSelect("SELECT h.CAP_ID, h.VALUE, h.ADDED FROM messages_yandex_history h JOIN (SELECT CAP_ID, MAX(ADDED) AS ADDED FROM messages_yandex_history"
-        . " GROUP BY CAP_ID) l ON l.CAP_ID=h.CAP_ID AND l.ADDED=h.ADDED") as $row) {
+        . " GROUP BY CAP_ID) l ON l.CAP_ID=h.CAP_ID AND l.ADDED=h.ADDED ORDER BY h.ID") as $row) {
         $last[$row['CAP_ID']] = $row;
     }
     $values = array();
-    foreach (SQLSelect("SELECT c.ID, c.VALUE FROM yadevices_capabilities c LEFT JOIN yadevices_capabilities o ON o.YADEVICE_ID=c.YADEVICE_ID AND o.TITLE='devices.online'"
-        . " WHERE c.TITLE LIKE 'devices.properties.float.%' AND c.VALUE!='' AND (o.ID IS NULL OR o.VALUE!='0')") as $row) {
+    foreach (SQLSelect("SELECT c.ID, c.TITLE, c.VALUE, c.UPDATED, d.UPDATED AS REFRESHED FROM yadevices_capabilities c JOIN yadevices d ON d.ID=c.YADEVICE_ID"
+        . " LEFT JOIN yadevices_capabilities o ON o.YADEVICE_ID=c.YADEVICE_ID AND o.TITLE='devices.online' WHERE c.VALUE!='' AND (o.ID IS NULL OR o.VALUE!='0')"
+        . " AND (" . ($numbers ? "c.TITLE LIKE 'devices.properties.float.%' OR " : '') . "c.TITLE LIKE 'devices.properties.event.%'"
+        . " OR c.TITLE='devices.capabilities.on_off' OR c.TITLE LIKE 'devices.capabilities.toggle.%')") as $row) {
+        $value = messagesYandexNumber($row['TITLE'], $row['VALUE']);
+        if ($value === null) {
+            continue;
+        }
         $old = isset($last[$row['ID']]) ? $last[$row['ID']] : array();
-        if (is_numeric($row['VALUE']) && (empty($old) || abs($old['VALUE'] - $row['VALUE']) > 0.0001 * max(1, abs($row['VALUE'])) || time() - $old['ADDED'] >= MESSAGES_YANDEX_BEAT)) {
-            $values[] = '(' . (int)$row['ID'] . ', ' . (float)$row['VALUE'] . ', ' . time() . ')';
+        $changed = empty($old) || abs($old['VALUE'] - $value) > 0.0001 * max(1, abs($value));
+        $at = $now;
+        if (!empty($old) && count(messagesYandexStates($row['TITLE']))) {
+            // the module keeps the time of the last change, a full refresh of the list sets it too
+            $updated = (int)strtotime($row['UPDATED']);
+            if ($updated > $old['ADDED'] + 1 && $updated <= $now) {
+                if ($changed) {
+                    $at = $updated;
+                } elseif ($updated - (int)strtotime($row['REFRESHED']) > 5) {
+                    // changed and came back between the checks
+                    $values[] = '(' . (int)$row['ID'] . ', ' . (1 - $value) . ', ' . ($updated - 1) . ')';
+                    $at = $updated;
+                    $changed = true;
+                }
+            }
+        }
+        if ($changed || $now - $old['ADDED'] >= MESSAGES_YANDEX_BEAT) {
+            $values[] = '(' . (int)$row['ID'] . ', ' . str_replace(',', '.', (string)$value) . ', ' . $at . ')';
         }
     }
     if (count($values)) {
@@ -380,43 +434,83 @@ function messagesYandexCleanup()
     if (SQLSelectOne("SHOW TABLES LIKE 'messages_yandex_history'")) {
         SQLExec("DELETE FROM messages_yandex_history WHERE ADDED<" . (time() - MESSAGES_YANDEX_DAYS * 86400));
     }
+    foreach ((array)glob(ROOT . MESSAGES_YANDEX_DIR . '/*', GLOB_ONLYDIR) as $dir) {
+        if (filemtime($dir) < time() - 86400) {
+            array_map('unlink', (array)glob($dir . '/*'));
+            @rmdir($dir);
+        }
+    }
 }
 
 // History of the property linked in the module, if MajorDoMo keeps it
-function messagesYandexLinked($cap, $from)
+function messagesYandexLinked($cap, $from, $to = 0)
 {
     $points = array();
     if ($cap['LINKED_OBJECT'] != '' && $cap['LINKED_PROPERTY'] != '' && getHistoryValueId($cap['LINKED_OBJECT'] . '.' . $cap['LINKED_PROPERTY'])) {
-        foreach (getHistory($cap['LINKED_OBJECT'] . '.' . $cap['LINKED_PROPERTY'], $from) as $row) {
-            if (is_numeric($row['VALUE'])) {
-                $points[] = array(strtotime($row['ADDED']), (float)$row['VALUE']);
+        foreach (getHistory($cap['LINKED_OBJECT'] . '.' . $cap['LINKED_PROPERTY'], $from, $to) as $row) {
+            $value = messagesYandexNumber($cap['TITLE'], $row['VALUE']);
+            if ($value !== null) {
+                $points[] = array(strtotime($row['ADDED']), $value);
             }
         }
     }
     return $points;
 }
 
-// Points of a sensor for the last hours: [time, value]; breaks in the own records are null values
-function messagesYandexHistory($id, $hours)
+// Records of a sensor or a switch: cap, states (words "no" and "yes"), from, to, linked, raw - [time, value]; array() - not found
+function messagesYandexRaw($id, $hours)
 {
-    $hours = in_array($hours, array(24, 168, 720), true) ? $hours : 24;
-    $cap = SQLSelectOne("SELECT * FROM yadevices_capabilities WHERE TITLE LIKE 'devices.properties.float.%' AND ID=" . (int)$id);
-    if (empty($cap['ID'])) {
-        return array('error' => 'not_found');
+    $cap = SQLSelectOne("SELECT c.*, d.TITLE AS DEVICE FROM yadevices_capabilities c JOIN yadevices d ON d.ID=c.YADEVICE_ID WHERE c.ID=" . (int)$id);
+    $states = !empty($cap['ID']) ? messagesYandexStates($cap['TITLE']) : array();
+    if (empty($cap['ID']) || (empty($states) && strpos($cap['TITLE'], 'devices.properties.float.') !== 0)) {
+        return array();
     }
     $now = time();
-    $from = $now - $hours * 3600;
+    $from = $now - (in_array($hours, array(24, 168, 720), true) ? $hours : 24) * 3600;
+    $instance = preg_replace('/^devices\.(properties\.\w+|capabilities)\./', '', $cap['TITLE']);
+    $words = array();
+    foreach ($states as $value) {
+        $words[] = $states[1] === '1' ? messagesLang($value ? 'MESSAGES_YANDEX_ON' : 'MESSAGES_YANDEX_OFF') : messagesYandexValue($instance, $value);
+    }
     $linked = true;
     $raw = messagesYandexLinked($cap, $from);
-    if (count($raw) < 2) {
+    // a state can last for days: the last record before the period
+    $before = $states ? messagesYandexLinked($cap, $from - 7 * 86400, $from - 1) : array();
+    if (count($raw) + count($before) < ($states ? 1 : 2)) {
         $linked = false;
-        $raw = array();
         messagesYandexHistoryReady();
-        foreach (SQLSelect("SELECT ADDED, VALUE FROM messages_yandex_history WHERE CAP_ID=" . (int)$cap['ID'] . " AND ADDED>=$from ORDER BY ADDED") as $row) {
-            $raw[] = array((int)$row['ADDED'], (float)$row['VALUE']);
+        $raw = $before = array();
+        $since = $states ? $from - MESSAGES_YANDEX_BEAT - 2 * MESSAGES_YANDEX_STEP : $from;
+        foreach (SQLSelect("SELECT ADDED, VALUE FROM messages_yandex_history WHERE CAP_ID=" . (int)$cap['ID'] . " AND ADDED>=$since ORDER BY ADDED, ID") as $row) {
+            if ($row['ADDED'] < $from) {
+                $before = array(array((int)$row['ADDED'], (float)$row['VALUE']));
+            } else {
+                $raw[] = array((int)$row['ADDED'], (float)$row['VALUE']);
+            }
         }
     }
-    $res = array('from' => $from, 'to' => $now, 'points' => array(), 'unit' => messagesYandexUnit(preg_replace('/^.*\.float\./', '', $cap['TITLE'])), 'linked' => $linked ? 1 : 0);
+    if (count($before)) {
+        $before = end($before);
+        array_unshift($raw, array($from, $before[1]));
+    }
+    return array('cap' => $cap, 'instance' => $instance, 'states' => $words, 'from' => $from, 'to' => $now, 'linked' => $linked, 'raw' => $raw);
+}
+
+// Points for the chart: [time, value]; breaks in the own records are null values
+function messagesYandexHistory($id, $hours)
+{
+    $data = messagesYandexRaw($id, $hours);
+    if (empty($data)) {
+        return array('error' => 'not_found');
+    }
+    $raw = $data['raw'];
+    $linked = $data['linked'];
+    $from = $data['from'];
+    $now = $data['to'];
+    $res = array('from' => $from, 'to' => $now, 'points' => array(), 'unit' => messagesYandexUnit(preg_replace('/^.*\./', '', $data['cap']['TITLE'])), 'linked' => $linked ? 1 : 0);
+    if (count($data['states'])) {
+        return messagesYandexStateHistory($data, array('unit' => '', 'states' => $data['states'], 'min' => 0, 'max' => 1) + $res);
+    }
     if (!count($raw)) {
         return $res;
     }
@@ -447,4 +541,103 @@ function messagesYandexHistory($id, $hours)
         $res['points'][] = array($now, round(end($values), 2));
     }
     return $res;
+}
+
+// Two states: every change, how long "yes" lasted (seconds) and how many times it came
+function messagesYandexStateHistory($data, $res)
+{
+    $res += array('active' => 0, 'times' => 0);
+    $gap = MESSAGES_YANDEX_BEAT + 2 * MESSAGES_YANDEX_STEP;
+    $points = array();
+    $last = null; // time of the last record
+    $value = null;
+    foreach ($data['raw'] as $point) {
+        $broken = $last !== null && !$data['linked'] && $point[0] - $last > $gap;
+        if ($last !== null && $value) {
+            $res['active'] += $broken ? MESSAGES_YANDEX_BEAT : $point[0] - $last;
+        }
+        if ($broken) {
+            $points[] = array($last + MESSAGES_YANDEX_BEAT, null);
+            $value = null;
+        }
+        if ($point[1] && $value === 0) {
+            $res['times']++;
+        }
+        if ($value === null || $value !== (int)$point[1]) {
+            $points[] = array($point[0], (int)$point[1]);
+        }
+        $value = (int)$point[1];
+        $last = $point[0];
+    }
+    if ($last !== null) {
+        $end = ($data['linked'] || $data['to'] - $last <= $gap) ? $data['to'] : $last + MESSAGES_YANDEX_BEAT;
+        $res['active'] += $value ? $end - $last : 0;
+        $points[] = array($end, $value);
+    }
+    // too many changes for the width of the chart: "yes" if it was at least once in the part
+    if (count($points) > 1500) {
+        $part = ($data['to'] - $data['from']) / 500;
+        $thin = array();
+        foreach ($points as $i => $point) {
+            $key = (int)(($point[0] - $data['from']) / $part);
+            $held = $i ? $points[$i - 1][1] : null;
+            if (!isset($thin[$key])) {
+                $thin[$key] = array((int)($data['from'] + $key * $part), $point[1] === null ? null : max((int)$held, $point[1]));
+            } elseif ($point[1] !== null) {
+                $thin[$key][1] = max((int)$thin[$key][1], $point[1]);
+            }
+            $thin[$key + 1] = array((int)($data['from'] + ($key + 1) * $part), $point[1]);
+        }
+        $points = array_values($thin);
+    }
+    $res['points'] = $points;
+    return $res;
+}
+
+// A new folder with a name that cannot be guessed: files are downloaded by a plain link, also from Telegram and the Android app
+function messagesYandexFolder()
+{
+    $dir = MESSAGES_YANDEX_DIR . '/' . md5(uniqid('', true) . mt_rand());
+    return (is_dir(ROOT . $dir) || @mkdir(ROOT . $dir, 0777, true)) ? $dir . '/' : '';
+}
+
+function messagesYandexFileName($id)
+{
+    $cap = SQLSelectOne("SELECT TITLE FROM yadevices_capabilities WHERE ID=" . (int)$id);
+    return preg_replace('/\W+/', '_', !empty($cap['TITLE']) ? preg_replace('/^devices\.(properties\.\w+|capabilities)\./', '', $cap['TITLE']) : 'chart') . date('_Y-m-d_H-i');
+}
+
+// All records of the period, not averaged. Returns the path from the site root or ''
+function messagesYandexCsv($id, $hours)
+{
+    $data = messagesYandexRaw($id, $hours);
+    $dir = !empty($data['raw']) ? messagesYandexFolder() : '';
+    if ($dir == '') {
+        return '';
+    }
+    // spreadsheets with these languages expect a decimal comma
+    $comma = defined('SETTINGS_SITE_LANGUAGE') && in_array(SETTINGS_SITE_LANGUAGE, array('ru', 'ua'), true);
+    $unit = messagesYandexUnit(preg_replace('/^.*\./', '', $data['cap']['TITLE']));
+    $name = $data['instance'] == 'on_off' ? '' : messagesYandexName(preg_replace('/^toggle\./', '', $data['instance']));
+    $title = str_replace('"', '""', $data['cap']['DEVICE'] . ($name != '' ? ' - ' . $name : '') . ($unit != '' && !$data['states'] ? ', ' . $unit : ''));
+    // a cell must not start a formula
+    $text = "\xEF\xBB\xBF" . messagesLang('MESSAGES_YANDEX_TIME') . ($comma ? ';' : ',') . '"' . (preg_match('/^[=+\-@]/', $title) ? "'" : '') . $title . "\"\r\n";
+    foreach ($data['raw'] as $point) {
+        $value = count($data['states']) ? $data['states'][$point[1] ? 1 : 0] : (string)round($point[1], 3);
+        $text .= date('Y-m-d H:i:s', $point[0]) . ($comma ? ';' . str_replace('.', ',', $value) : ',' . str_replace(',', '.', $value)) . "\r\n";
+    }
+    $path = $dir . messagesYandexFileName($id) . '.csv';
+    return @file_put_contents(ROOT . $path, $text) ? $path : '';
+}
+
+// The page draws the picture; $file - an item of $_FILES. Returns the path from the site root or ''
+function messagesYandexPicture($id, $file)
+{
+    $info = (!empty($file['tmp_name']) && is_uploaded_file($file['tmp_name']) && (int)$file['size'] <= 3 * 1024 * 1024) ? @getimagesize($file['tmp_name']) : false;
+    if (!$info || $info[2] != IMAGETYPE_PNG || $info[0] > 4000 || $info[1] > 4000) {
+        return '';
+    }
+    $dir = messagesYandexFolder();
+    $path = $dir . messagesYandexFileName($id) . '.png';
+    return ($dir != '' && move_uploaded_file($file['tmp_name'], ROOT . $path)) ? $path : '';
 }
