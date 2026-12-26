@@ -67,10 +67,10 @@
 	// фон страницы — только у приложения на всё окно (на странице меню он принадлежит теме MajorDoMo)
 	function tmPageBack(dark) {
 		if (!tmFull) return;
-		var style = document.getElementById('tm_back');
+		var style = document.getElementById('tm_page_back');
 		if (!style) {
 			style = document.createElement('style');
-			style.id = 'tm_back';
+			style.id = 'tm_page_back';
 			(document.head || document.documentElement).appendChild(style);
 		}
 		style.textContent = 'html, body { background: ' + (dark ? '#0e1621' : '#e6ebee') + ' !important; }';
