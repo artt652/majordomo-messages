@@ -559,6 +559,7 @@
 	.tg-wifi-me span { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 	.tg-wifi-me b { font-size: 22px; white-space: nowrap; }
 	.tg-wifi-plot { height: 190px; }
+	.tg-cell-plot { height: 130px; margin-top: 6px; }
 	.tg-wifi-plot svg { display: block; width: 100%; height: 100%; }
 	.tg-wifi-plot text { font-size: 10px; fill: var(--tg-muted); }
 	.tg-net-body { display: flex; flex-direction: column; gap: 8px; }
@@ -1112,7 +1113,7 @@
 	// вошедший на сайт пользователь MajorDoMo (user:ID) — пишет от своего имени; аватары пользователей (картинки)
 	var tmMeUser = '[#ME_USER_KEY#]', tmUserAvatars = [#AVATARS_JSON#];
 	// the chats of the devices and networks nearby: only where the app can listen
-	function tmOwnChats(list) { return list.filter(function (c) { return (c.type != 'bluetooth' || tmBleHas()) && (c.type != 'wifi' || tmWifiHas()) && (c.type != 'net' || tmNetHas()); }); }
+	function tmOwnChats(list) { return list.filter(function (c) { return (c.type != 'bluetooth' || tmBleHas()) && (c.type != 'wifi' || tmWifiHas()) && (c.type != 'net' || tmNetHas()) && (c.type != 'cell' || tmCellHas()); }); }
 	var tmChats = tmOwnChats([#CHATS_JSON#]);
 	var tmByKey = [#if BY_KEY="1"#]true[#else BY_KEY#]false[#endif BY_KEY#];
 	var tmUserByKey = [#if USER_BY_KEY="1"#]true[#else USER_BY_KEY#]false[#endif USER_BY_KEY#];
@@ -1150,6 +1151,7 @@
 		bookDom: '<#LANG_MESSAGES_READER_BAD_DOM#>', bookZip: '<#LANG_MESSAGES_READER_BAD_ZIP#>', bookSound: '<#LANG_MESSAGES_READER_BAD_SOUND#>',
 		bookWhere: '<#LANG_MESSAGES_READER_WHERE#>', bookHere: '<#LANG_MESSAGES_READER_HERE#>', bookOffline: '<#LANG_MESSAGES_READER_OFFLINE#>', bookNoPause: '<#LANG_MESSAGES_READER_NO_PAUSE#>', bookCastEnd: '<#LANG_MESSAGES_READER_CAST_END#>', bookSay: '<#LANG_MESSAGES_READER_ALOUD#>',
 		rssAll: '<#LANG_MESSAGES_RSS_ALL#>', rssSend: '<#LANG_MESSAGES_RSS_SEND#>', rssEmpty: '<#LANG_MESSAGES_RSS_EMPTY#>', rssSub: '<#LANG_MESSAGES_RSS_SUB#>',
+		clSub: '<#LANG_MESSAGES_CELL_SUB#>', clNet: '<#LANG_MESSAGES_CELL_NET#>', clNoNet: '<#LANG_MESSAGES_CELL_NO_NET#>', clNoSim: '<#LANG_MESSAGES_CELL_NO_SIM#>', clRoaming: '<#LANG_MESSAGES_CELL_ROAMING#>', clLevel: '<#LANG_MESSAGES_CELL_LEVEL#>', clCells: '<#LANG_MESSAGES_CELL_CELLS#>', clMoves: '<#LANG_MESSAGES_CELL_MOVES#>', clServing: '<#LANG_MESSAGES_CELL_SERVING#>', clSecond: '<#LANG_MESSAGES_CELL_SECOND#>', clOperator: '<#LANG_MESSAGES_CELL_OPERATOR#>', clBand: '<#LANG_MESSAGES_CELL_BAND#>', clWidth: '<#LANG_MESSAGES_CELL_WIDTH#>', clSector: '<#LANG_MESSAGES_CELL_SECTOR#>', clFar: '<#LANG_MESSAGES_CELL_FAR#>', clUpTo: '<#LANG_MESSAGES_CELL_UP_TO#>', clM: '<#LANG_MESSAGES_CELL_M#>', clKm: '<#LANG_MESSAGES_CELL_KM#>', clSec: '<#LANG_MESSAGES_CELL_SEC#>', clSides: '<#LANG_MESSAGES_CELL_SIDES#>', clTower: '<#LANG_MESSAGES_CELL_TOWER#>', clFromYou: '<#LANG_MESSAGES_CELL_FROM_YOU#>', clFind: '<#LANG_MESSAGES_CELL_FIND#>', clFindNote: '<#LANG_MESSAGES_CELL_FIND_NOTE#>', clNoTower: '<#LANG_MESSAGES_CELL_NO_TOWER#>', clNoAnswer: '<#LANG_MESSAGES_CELL_NO_ANSWER#>', clMap: '<#LANG_MESSAGES_CELL_MAP#>', clPlace: '<#LANG_MESSAGES_CELL_PLACE#>', clPlaceNote: '<#LANG_MESSAGES_CELL_PLACE_NOTE#>', clLocate: '<#LANG_MESSAGES_CELL_LOCATE#>', clAccuracy: '<#LANG_MESSAGES_CELL_ACCURACY#>', clNoProvider: '<#LANG_MESSAGES_CELL_NO_PROVIDER#>', clNoPlace: '<#LANG_MESSAGES_CELL_NO_PLACE#>', clTime: '<#LANG_MESSAGES_CELL_TIME#>', clNetTime: '<#LANG_MESSAGES_CELL_NET_TIME#>', clPhoneTime: '<#LANG_MESSAGES_CELL_PHONE_TIME#>', clDiff: '<#LANG_MESSAGES_CELL_DIFF#>', clNoDiff: '<#LANG_MESSAGES_CELL_NO_DIFF#>', clBehind: '<#LANG_MESSAGES_CELL_BEHIND#>', clAhead: '<#LANG_MESSAGES_CELL_AHEAD#>', clNoTime: '<#LANG_MESSAGES_CELL_NO_TIME#>', clZone: '<#LANG_MESSAGES_CELL_ZONE#>', clCountry: '<#LANG_MESSAGES_CELL_COUNTRY#>', clAuto: '<#LANG_MESSAGES_CELL_AUTO#>', clAutoZone: '<#LANG_MESSAGES_CELL_AUTO_ZONE#>', clOn: '<#LANG_MESSAGES_CELL_ON#>', clNotOn: '<#LANG_MESSAGES_CELL_NOT_ON#>', clSearch: '<#LANG_MESSAGES_CELL_SEARCH#>', clEmpty: '<#LANG_MESSAGES_CELL_EMPTY#>', clPermission: '<#LANG_MESSAGES_CELL_PERMISSION#>', clOff: '<#LANG_MESSAGES_CELL_OFF#>', clLocation: '<#LANG_MESSAGES_CELL_LOCATION#>', clUnsupported: '<#LANG_MESSAGES_CELL_UNSUPPORTED#>',
 		ntSub: '<#LANG_MESSAGES_NET_SUB#>', ntDevices: '<#LANG_MESSAGES_NET_DEVICES#>', ntTools: '<#LANG_MESSAGES_NET_TOOLS#>', ntPhone: '<#LANG_MESSAGES_NET_PHONE#>', ntThis: '<#LANG_MESSAGES_NET_THIS#>', ntRouter: '<#LANG_MESSAGES_NET_ROUTER#>', ntFind: '<#LANG_MESSAGES_NET_FIND#>', ntStop: '<#LANG_MESSAGES_NET_STOP#>', ntStart: '<#LANG_MESSAGES_NET_START#>', ntCheck: '<#LANG_MESSAGES_NET_CHECK#>', ntStopped: '<#LANG_MESSAGES_NET_STOPPED#>', ntScanning: '<#LANG_MESSAGES_NET_SCANNING#>', ntPart: '<#LANG_MESSAGES_NET_PART#>', ntOnline: '<#LANG_MESSAGES_NET_ONLINE#>', ntOffline: '<#LANG_MESSAGES_NET_OFFLINE#>', ntNoLan: '<#LANG_MESSAGES_NET_NO_LAN#>', ntNoServer: '<#LANG_MESSAGES_NET_NO_SERVER#>', ntMaker: '<#LANG_MESSAGES_NET_MAKER#>', ntRandom: '<#LANG_MESSAGES_NET_RANDOM#>', ntReply: '<#LANG_MESSAGES_NET_REPLY#>', ntMs: '<#LANG_MESSAGES_NET_MS#>', ntKb: '<#LANG_MESSAGES_NET_KB#>', ntSeen: '<#LANG_MESSAGES_NET_SEEN#>', ntWake: '<#LANG_MESSAGES_NET_WAKE#>', ntWakeNote: '<#LANG_MESSAGES_NET_WAKE_NOTE#>', ntWoke: '<#LANG_MESSAGES_NET_WOKE#>', ntFromPhone: '<#LANG_MESSAGES_NET_FROM_PHONE#>', ntFromServer: '<#LANG_MESSAGES_NET_FROM_SERVER#>', ntNotWoke: '<#LANG_MESSAGES_NET_NOT_WOKE#>', ntPing: '<#LANG_MESSAGES_NET_PING#>', ntTrace: '<#LANG_MESSAGES_NET_TRACE#>', ntPorts: '<#LANG_MESSAGES_NET_PORTS#>', ntBlock: '<#LANG_MESSAGES_NET_BLOCK#>', ntBlockNote: '<#LANG_MESSAGES_NET_BLOCK_NOTE#>', ntMyIp: '<#LANG_MESSAGES_NET_MY_IP#>', ntPrivate: '<#LANG_MESSAGES_NET_PRIVATE#>', ntOpen: '<#LANG_MESSAGES_NET_OPEN#>', ntEdit: '<#LANG_MESSAGES_NET_EDIT#>', ntName: '<#LANG_MESSAGES_NET_NAME#>', ntBadMac: '<#LANG_MESSAGES_NET_BAD_MAC#>', ntNoHost: '<#LANG_MESSAGES_NET_NO_HOST#>', ntHost: '<#LANG_MESSAGES_NET_HOST#>', ntUrl: '<#LANG_MESSAGES_NET_URL#>', ntAddress: '<#LANG_MESSAGES_NET_ADDRESS#>', ntPort: '<#LANG_MESSAGES_NET_PORT#>', ntPortList: '<#LANG_MESSAGES_NET_PORT_LIST#>', ntPortHint: '<#LANG_MESSAGES_NET_PORT_HINT#>', ntPortOpen: '<#LANG_MESSAGES_NET_PORT_OPEN#>', ntNoPorts: '<#LANG_MESSAGES_NET_NO_PORTS#>', ntClosed: '<#LANG_MESSAGES_NET_CLOSED#>', ntSilent: '<#LANG_MESSAGES_NET_SILENT#>', ntType: '<#LANG_MESSAGES_NET_TYPE#>', ntServer: '<#LANG_MESSAGES_NET_SERVER#>', ntServerHint: '<#LANG_MESSAGES_NET_SERVER_HINT#>', ntNoRecords: '<#LANG_MESSAGES_NET_NO_RECORDS#>', ntGot: '<#LANG_MESSAGES_NET_GOT#>', ntLoss: '<#LANG_MESSAGES_NET_LOSS#>', ntTimes: '<#LANG_MESSAGES_NET_TIMES#>', ntLoaded: '<#LANG_MESSAGES_NET_LOADED#>', ntCert: '<#LANG_MESSAGES_NET_CERT#>', ntIssuer: '<#LANG_MESSAGES_NET_ISSUER#>', ntUntil: '<#LANG_MESSAGES_NET_UNTIL#>', ntNames: '<#LANG_MESSAGES_NET_NAMES#>', ntTrusted: '<#LANG_MESSAGES_NET_TRUSTED#>', ntNotTrusted: '<#LANG_MESSAGES_NET_NOT_TRUSTED#>', ntNotFits: '<#LANG_MESSAGES_NET_NOT_FITS#>', ntExternal: '<#LANG_MESSAGES_NET_EXTERNAL#>', ntExternalNote: '<#LANG_MESSAGES_NET_EXTERNAL_NOTE#>', ntRefresh: '<#LANG_MESSAGES_NET_REFRESH#>', ntNone: '<#LANG_MESSAGES_NET_NONE#>', ntHiddenMac: '<#LANG_MESSAGES_NET_HIDDEN_MAC#>', ntActive: '<#LANG_MESSAGES_NET_ACTIVE#>', ntKind_wifi: '<#LANG_MESSAGES_NET_KIND_WIFI#>', ntKind_ethernet: '<#LANG_MESSAGES_NET_KIND_ETHERNET#>', ntKind_cellular: '<#LANG_MESSAGES_NET_KIND_CELLULAR#>', ntKind_vpn: '<#LANG_MESSAGES_NET_KIND_VPN#>', ntKind_ap: '<#LANG_MESSAGES_NET_KIND_AP#>', ntErrors: '<#LANG_MESSAGES_NET_ERRORS#>',
 		wfSub: '<#LANG_MESSAGES_WIFI_SUB#>', wfGhz: '<#LANG_MESSAGES_WIFI_GHZ#>', wfMhz: '<#LANG_MESSAGES_WIFI_MHZ#>', wfMbit: '<#LANG_MESSAGES_WIFI_MBIT#>', wfHidden: '<#LANG_MESSAGES_WIFI_HIDDEN#>', wfOpen: '<#LANG_MESSAGES_WIFI_OPEN#>', wfChannel: '<#LANG_MESSAGES_WIFI_CHANNEL#>', wfChannels: '<#LANG_MESSAGES_WIFI_CHANNELS#>', wfSignal: '<#LANG_MESSAGES_WIFI_SIGNAL#>', wfNetworks: '<#LANG_MESSAGES_WIFI_NETWORKS#>', wfMine: '<#LANG_MESSAGES_WIFI_MINE#>', wfFree: '<#LANG_MESSAGES_WIFI_FREE#>', wfUpdated: '<#LANG_MESSAGES_WIFI_UPDATED#>', wfSendAll: '<#LANG_MESSAGES_WIFI_SEND_ALL#>', wfSearch: '<#LANG_MESSAGES_WIFI_SEARCH#>', wfPermission: '<#LANG_MESSAGES_WIFI_PERMISSION#>', wfOff: '<#LANG_MESSAGES_WIFI_OFF#>', wfLocation: '<#LANG_MESSAGES_WIFI_LOCATION#>', wfUnsupported: '<#LANG_MESSAGES_WIFI_UNSUPPORTED#>',
 		btSub: '<#LANG_MESSAGES_BT_SUB#>', btNames: '<#LANG_MESSAGES_BT_NAMES#>', btStates: '<#LANG_MESSAGES_BT_STATES#>', btPoint: '<#LANG_MESSAGES_BT_POINT#>', btSearch: '<#LANG_MESSAGES_BT_SEARCH#>', btOthers: '<#LANG_MESSAGES_BT_OTHERS#>', btSilent: '<#LANG_MESSAGES_BT_SILENT#>', btNow: '<#LANG_MESSAGES_BT_NOW#>', btSec: '<#LANG_MESSAGES_BT_SEC#>', btMin: '<#LANG_MESSAGES_BT_MIN#>', btNeedKey: '<#LANG_MESSAGES_BT_NEED_KEY#>', btBadKey: '<#LANG_MESSAGES_BT_BAD_KEY#>', btWeighing: '<#LANG_MESSAGES_BT_WEIGHING#>', btLast: '<#LANG_MESSAGES_BT_LAST#>', btWait: '<#LANG_MESSAGES_BT_WAIT#>', btMore: '<#LANG_MESSAGES_BT_MORE#>', btRename: '<#LANG_MESSAGES_BT_RENAME#>', btPin: '<#LANG_MESSAGES_BT_PIN#>', btUnpin: '<#LANG_MESSAGES_BT_UNPIN#>', btHide: '<#LANG_MESSAGES_BT_HIDE#>', btShow: '<#LANG_MESSAGES_BT_SHOW#>', btKey: '<#LANG_MESSAGES_BT_KEY#>', btKeyHint: '<#LANG_MESSAGES_BT_KEY_HINT#>', btPermission: '<#LANG_MESSAGES_BT_PERMISSION#>', btAllow: '<#LANG_MESSAGES_BT_ALLOW#>', btOff: '<#LANG_MESSAGES_BT_OFF#>', btTurnOn: '<#LANG_MESSAGES_BT_TURN_ON#>', btLocation: '<#LANG_MESSAGES_BT_LOCATION#>', btSettings: '<#LANG_MESSAGES_BT_SETTINGS#>', btUnsupported: '<#LANG_MESSAGES_BT_UNSUPPORTED#>', btError: '<#LANG_MESSAGES_BT_ERROR#>', btPackets: '<#LANG_MESSAGES_BT_PACKETS#>', btService: '<#LANG_MESSAGES_BT_SERVICE#>', btMaker: '<#LANG_MESSAGES_BT_MAKER#>', btNoData: '<#LANG_MESSAGES_BT_NO_DATA#>', btNoHistory: '<#LANG_MESSAGES_BT_NO_HISTORY#>', btClear: '<#LANG_MESSAGES_CLEAR_HISTORY#>', btClearAsk: '<#LANG_MESSAGES_BT_CLEAR_ASK#>', btBack: '<#LANG_MESSAGES_BT_BACK#>', btBackNote: '<#LANG_MESSAGES_BT_BACK_NOTE#>', btBackOn: '<#LANG_MESSAGES_BT_BACK_ON#>', btBackNone: '<#LANG_MESSAGES_BT_BACK_NONE#>', btBody: '<#LANG_MESSAGES_BT_BODY#>', btGuest: '<#LANG_MESSAGES_BT_GUEST#>', btAddPerson: '<#LANG_MESSAGES_BT_ADD_PERSON#>', btEditPerson: '<#LANG_MESSAGES_BT_EDIT_PERSON#>', btPersonName: '<#LANG_MESSAGES_BT_PERSON_NAME#>', btSex: '<#LANG_MESSAGES_BT_SEX#>', btMale: '<#LANG_MESSAGES_BT_MALE#>', btFemale: '<#LANG_MESSAGES_BT_FEMALE#>', btBorn: '<#LANG_MESSAGES_BT_BORN#>', btHeight: '<#LANG_MESSAGES_BT_HEIGHT#>', btPersonBad: '<#LANG_MESSAGES_BT_PERSON_BAD#>', btDeleteAsk: '<#LANG_MESSAGES_BT_DELETE_ASK#>', btLow: '<#LANG_MESSAGES_BT_LOW#>', btNormal: '<#LANG_MESSAGES_BT_NORMAL#>', btHigh: '<#LANG_MESSAGES_BT_HIGH#>', btAdults: '<#LANG_MESSAGES_BT_ADULTS#>', btEstimate: '<#LANG_MESSAGES_BT_ESTIMATE#>', btBarefoot: '<#LANG_MESSAGES_BT_BAREFOOT#>', btCancel: '<#LANG_MESSAGES_CANCEL#>', btDelete: '<#LANG_MESSAGES_BT_DELETE#>', btSave: '<#LANG_MESSAGES_SAVE#>',
@@ -1342,6 +1344,7 @@
 		bluetooth: {color: '#0a5fd8', svg: '<path d="M16 17l16 14-8 7V10l8 7-16 14" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>'},
 		wifi: {color: '#0f9d8a', svg: '<path d="M9.500 20.500a21 21 0 0 1 29 0M14.500 26a14 14 0 0 1 19 0M19.500 31.200a7 7 0 0 1 9 0" fill="none" stroke="#fff" stroke-width="3.400" stroke-linecap="round"/><circle cx="24" cy="36" r="2.600" fill="#fff"/>'},
 		net: {color: '#5a67d8', svg: '<path d="M24 19v5M13 30v-3.500a2.500 2.500 0 0 1 2.500-2.500h17a2.500 2.500 0 0 1 2.500 2.500V30" fill="none" stroke="#fff" stroke-width="2.800"/><rect x="18.500" y="9.500" width="11" height="9.500" rx="2" fill="#fff"/><rect x="8" y="29.500" width="10" height="9" rx="2" fill="#fff"/><rect x="30" y="29.500" width="10" height="9" rx="2" fill="#fff"/>'},
+		cell: {color: '#b7791f', svg: '<path d="M24 21v17M19 38h10M24 26l-4 12M24 26l4 12" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/><circle cx="24" cy="18" r="3" fill="#fff"/><path d="M17.500 24.500a9.200 9.200 0 0 1 0-13M30.500 11.500a9.200 9.200 0 0 1 0 13M13.500 28.500a14.800 14.800 0 0 1 0-21M34.500 7.500a14.800 14.800 0 0 1 0 21" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/>'},
 		saved: {color: '#3390ec', svg: '<path d="M16 11h16a2 2 0 0 1 2 2v24l-10-7-10 7V13a2 2 0 0 1 2-2z" fill="#fff"/>'},
 		rss: {color: '#d9541e', svg: '<circle cx="16" cy="33" r="3.500" fill="#fff"/><path d="M13 22a14 14 0 0 1 14 14M13 13a23 23 0 0 1 23 23" fill="none" stroke="#fff" stroke-width="4.200" stroke-linecap="round"/>'}
 	};
@@ -1351,7 +1354,7 @@
 			encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' + icon.svg + '</svg>') + '")';
 	}
 	// Chats with a tool instead of messages
-	function tmToolChat(chat) { return chat.type == 'cameras' || chat.type == 'music' || chat.type == 'charts' || chat.type == 'rss' || chat.type == 'yandex' || chat.type == 'tuya' || chat.type == 'reader' || chat.type == 'bluetooth' || chat.type == 'wifi' || chat.type == 'net'; }
+	function tmToolChat(chat) { return chat.type == 'cameras' || chat.type == 'music' || chat.type == 'charts' || chat.type == 'rss' || chat.type == 'yandex' || chat.type == 'tuya' || chat.type == 'reader' || chat.type == 'bluetooth' || chat.type == 'wifi' || chat.type == 'net' || chat.type == 'cell'; }
 	function tmAvatar(el, chat) {
 		var icons = {everyone: '🌐', all: '📢', room: '🏠', group: '👥', house: '💬', shoutroom: '🗨️', system: '⚙️'};
 		var emoji = tmEmojiMap[chat.key] || '';
@@ -1810,6 +1813,7 @@
 		if (chat.type == 'bluetooth') return tmText.btSub;
 		if (chat.type == 'wifi') return tmText.wfSub;
 		if (chat.type == 'net') return tmText.ntSub;
+		if (chat.type == 'cell') return tmText.clSub;
 		if (chat.type == 'reader') return tmText.bookSub + ': ' + chat.total;
 		if (chat.type == 'rss') return tmText.rssSub + ': ' + (chat.channels || []).length;
 		if (chat.type == 'charts') return tmText.charts + ': ' + (chat.charts || []).length;
@@ -2247,6 +2251,7 @@
 		if (chat.type == 'bluetooth') { tmRenderBle(); return; }
 		if (chat.type == 'wifi') { tmRenderWifi(); return; }
 		if (chat.type == 'net') { tmRenderNet(); return; }
+		if (chat.type == 'cell') { tmRenderCell(); return; }
 		var items = tmMessages(tmCurrent).map(function (m) {
 			return (m.image && tmBroken[m.image]) ? Object.assign({}, m, {image: '', sticker: 0, gone: (m.gone || []).concat(m.sticker ? [] : 'image')}) : m;
 		});
@@ -3322,7 +3327,7 @@
 	// эмодзи-аватарка (терминалы, свои группы, чаты MajorDoMo) и цвет — общие для всех устройств
 	var tmEmojiList = ['🏠', '🍳', '🛋️', '🛏️', '🚪', '🛁', '🧸', '💻', '📺', '📱', '🖥️', '🔊', '🎵', '📻', '🎧', '🤖', '💡', '🌡️',
 		'📹', '👁️', '🎬', '🎸', '🌿', '🌞', '🌙', '⭐', '❤️', '🔔', '📢', '🎮', '📷', '🚗', '🏡', '👪', '👶', '👵', '🐱', '🐶', '☕', '🍽️', '🧺', '🔧', '🛡️', '🎉'];
-	function tmEmojiAllowed(key) { return /^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|net|shout:\d+)$/.test(key); }
+	function tmEmojiAllowed(key) { return /^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|net|cell|shout:\d+)$/.test(key); }
 	function tmInfoPalette(key) {
 		if (tmEmojiAllowed(key)) {
 			var esec = tmInfoSection(tmText.emoji);
@@ -7687,6 +7692,242 @@
 		head.children[2].style.display = lan ? '' : 'none';
 		tmNetPut(head.children[2].firstChild, scan ? tmText.ntStop : tmText.ntFind);
 		tmBlePlace(body.children[1], lan ? list.map(tmNetRow) : []);
+	}
+	// "Mobile network": only in the Android app (majordomo-messenger 1.14.0): {state}, {cells, net}, {place}, {time}, {tower} come to tmAppCell()
+	var tmCell = {state: '', cells: null, net: {}, at: 0, place: null, time: null, towers: {}, on: false, beat: 0, hist: {}, open: {}, rows: {}, asked: 0};
+	function tmCellHas() { return !!(window.MajordomoApp && window.MajordomoApp.cellDo); }
+	function tmCellDo(what, params) { window.MajordomoApp.cellDo(JSON.stringify(Object.assign({}, params, {'do': what}))); }
+	// first channel of a band, its last channel, frequency of the first one, step: MHz
+	var tmCellLte = [[1, 0, 599, 2110], [2, 600, 1199, 1930], [3, 1200, 1949, 1805], [4, 1950, 2399, 2110], [5, 2400, 2649, 869], [7, 2750, 3449, 2620], [8, 3450, 3799, 925], [12, 5010, 5179, 729], [13, 5180, 5279, 746], [14, 5280, 5379, 758],
+		[17, 5730, 5849, 734], [18, 5850, 5999, 860], [19, 6000, 6149, 875], [20, 6150, 6449, 791], [25, 8040, 8689, 1930], [26, 8690, 9039, 859], [28, 9210, 9659, 758], [30, 9770, 9869, 2350], [31, 9870, 9919, 462.5], [32, 9920, 10359, 1452],
+		[34, 36200, 36349, 2010], [38, 37750, 38249, 2570], [39, 38250, 38649, 1880], [40, 38650, 39649, 2300], [41, 39650, 41589, 2496], [42, 41590, 43589, 3400], [43, 43590, 45589, 3600], [48, 55240, 56739, 3550], [66, 66436, 67335, 2110], [71, 68586, 68935, 617]];
+	var tmCellNr = [[1, 2110, 2170], [3, 1805, 1880], [28, 758, 803], [8, 925, 960], [20, 791, 821], [38, 2570, 2620], [7, 2620, 2690], [41, 2496, 2690], [40, 2300, 2400], [78, 3300, 3800], [77, 3800, 4200], [79, 4400, 5000], [258, 24250, 27500], [257, 27500, 29500]];
+	// -> {band, mhz} of the channel from the tower
+	function tmCellBand(c) {
+		var n = c.arfcn, res = {band: '', mhz: 0}, b;
+		if (n === undefined) return res;
+		if (c.type == 'LTE') {
+			b = tmCellLte.filter(function (x) { return n >= x[1] && n <= x[2]; })[0];
+			if (b) { res.band = 'B' + b[0]; res.mhz = b[3] + (n - b[1]) / 10; }
+		} else if (c.type == 'NR') {
+			res.mhz = n < 600000 ? n * 0.005 : (n < 2016667 ? 3000 + (n - 600000) * 0.015 : 24250.08 + (n - 2016667) * 0.06);
+			b = tmCellNr.filter(function (x) { return res.mhz >= x[1] && res.mhz <= x[2]; })[0];
+			if (b) res.band = 'n' + b[0];
+		} else if (c.type == 'WCDMA') {
+			if (n >= 2937 && n <= 3088) { res.band = 'B8'; res.mhz = 340 + n / 5; }
+			else if (n >= 1537 && n <= 1738) { res.band = 'B4'; res.mhz = 1805 + n / 5; }
+			else { res.mhz = n / 5; res.band = n >= 10562 && n <= 10838 ? 'B1' : (n >= 9662 && n <= 9938 ? 'B2' : (n >= 4357 && n <= 4458 ? 'B5' : '')); }
+		} else if (c.type == 'GSM') {
+			if (n <= 124) { res.band = '900'; res.mhz = 935 + n * 0.2; }
+			else if (n >= 975 && n <= 1023) { res.band = '900'; res.mhz = 935 + (n - 1024) * 0.2; }
+			else if (n >= 512 && n <= 885) { res.band = '1800'; res.mhz = 1805.2 + (n - 512) * 0.2; }
+			else if (n >= 128 && n <= 251) { res.band = '850'; res.mhz = 869.2 + (n - 128) * 0.2; }
+		}
+		if ((c.bands || []).length) res.band = (c.type == 'NR' ? 'n' : 'B') + c.bands.join(c.type == 'NR' ? ', n' : ', B');
+		return res;
+	}
+	function tmCellGen(type) { return {GSM: '2G', WCDMA: '3G', TDSCDMA: '3G', LTE: '4G', NR: '5G'}[type] || ''; }
+	function tmCellId(c) { return [c.type, c.mcc, c.mnc, c.area, c.cid, c.pci, c.bsic, c.arfcn].join('/'); }
+	function tmCellServing(c) { return c.reg || c.second; }
+	// a turn of the timing advance is a fixed distance on the way to the tower
+	function tmCellFar(c) {
+		var step = {LTE: 78, GSM: 550}[c.type];
+		if (c.ta_us !== undefined && c.ta_us > 0) return c.ta_us * 150;
+		return step && c.ta !== undefined && c.ta >= 0 ? (c.ta + 1) * step : 0;
+	}
+	function tmCellNumber(v, digits) { return String(+v.toFixed(digits || 0)).replace('.', tmText.btPoint); }
+	function tmCellDistance(m) { return m < 1000 ? Math.round(m) + ' ' + tmText.clM : tmCellNumber(m / 1000, m < 10000 ? 1 : 0) + ' ' + tmText.clKm; }
+	function tmCellWay(a, b) {
+		var r = Math.PI / 180, dy = (b.lat - a.lat) * r, dx = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) / 2 * r);
+		return {m: Math.sqrt(dx * dx + dy * dy) * 6371000, side: tmText.clSides.split(',')[(Math.round(Math.atan2(dx, dy) / r / 45) + 8) % 8]};
+	}
+	function tmCellAbout(c) {
+		var res = [], f = tmCellBand(c), add = function (name, v) { if (v !== undefined && v !== '') res.push(name + ': ' + v); }, db = function (v) { return v === undefined ? undefined : tmCellNumber(v, 1) + ' dB'; };
+		if (c.mcc) add(tmText.clOperator, (c.name ? c.name + ' ' : '') + '(' + c.mcc + '-' + c.mnc + ')');
+		if (f.band || f.mhz) add(tmText.clBand, [f.band, f.mhz ? tmCellNumber(f.mhz, 1) + ' ' + tmText.wfMhz : ''].filter(Boolean).join(', '));
+		add({LTE: 'EARFCN', NR: 'NR-ARFCN', WCDMA: 'UARFCN'}[c.type] || 'ARFCN', c.arfcn);
+		if (c.bw) add(tmText.clWidth, tmCellNumber(c.bw / 1000, 1) + ' ' + tmText.wfMhz);
+		add(c.type == 'LTE' || c.type == 'NR' ? 'TAC' : 'LAC', c.area);
+		add(c.type == 'NR' ? 'NCI' : 'Cell ID', c.cid);
+		if (c.type == 'LTE' && c.cid) add('eNB / ' + tmText.clSector, Math.floor(c.cid / 256) + ' / ' + c.cid % 256);
+		if (c.type == 'WCDMA' && c.cid > 65535) add('RNC / Cell', Math.floor(c.cid / 65536) + ' / ' + c.cid % 65536);
+		add(c.type == 'WCDMA' ? 'PSC' : 'PCI', c.pci);
+		add('BSIC', c.bsic);
+		if (c.rsrp !== undefined) add('RSRP', c.rsrp + ' dBm');
+		add('RSRQ', db(c.rsrq));
+		add('SINR', db(c.sinr));
+		if (c.rssi !== undefined) add('RSSI', c.rssi + ' dBm');
+		add('Ec/No', db(c.ecno));
+		add('CQI', c.cqi);
+		add('ASU', c.asu);
+		if (c.ta !== undefined) add('Timing Advance', c.ta);
+		if (tmCellFar(c)) add(tmText.clFar, tmText.clUpTo + ' ' + tmCellDistance(tmCellFar(c)));
+		return res;
+	}
+	function tmCellTowerText(t) {
+		if (!t) return '';
+		if (t.wait) return '…';
+		if (t.error) return {not_found: tmText.clNoTower, no_answer: tmText.clNoAnswer}[t.error] || tmText.clNoAnswer + ' (' + t.error + ')';
+		var way = tmCell.place && tmCell.place.lat !== undefined && tmCellWay(tmCell.place, t);
+		return tmText.clTower + ': ' + t.lat.toFixed(5) + ', ' + t.lon.toFixed(5) + (t.accuracy ? ' (±' + tmCellDistance(t.accuracy) + ')' : '') + (way ? '\n' + tmText.clFromYou + ': ' + tmCellDistance(way.m) + ', ' + way.side : '');
+	}
+	function tmAppCell(x) {
+		if (x.state) tmCell.state = x.state;
+		if (x.cells) {
+			var now = Math.floor(Date.now() / 1000), seen = {};
+			// phones with two SIM cards may give a cell twice
+			tmCell.net = x.net || {};
+			var own = function (c) { return c.reg && c.mcc + c.mnc == tmCell.net.code ? 1 : 0; }; // of two SIM cards - the one whose network the phone names
+			tmCell.cells = x.cells.filter(function (c) { var id = tmCellId(c); if (seen[id]) return false; return seen[id] = true; }).sort(function (a, b) { return own(b) - own(a) || (tmCellServing(b) ? 1 : 0) - (tmCellServing(a) ? 1 : 0) || (b.reg ? 1 : 0) - (a.reg ? 1 : 0) || (b.dbm || -200) - (a.dbm || -200); });
+			tmCell.at = now;
+			var main = tmCell.cells.filter(function (c) { return c.reg && c.dbm !== undefined; })[0];
+			if (main) {
+				var id = tmCellId(main);
+				if (tmCell.main && tmCell.main != id) tmCell.moves = (tmCell.moves || 0) + 1;
+				tmCell.main = id;
+				tmCell.line = (tmCell.line || []).concat([[now, main.dbm]]).filter(function (p) { return p[0] > now - 300; });
+			}
+		}
+		if (x.place) tmCell.place = x.place;
+		if (x.time) { tmCell.time = x.time; tmCell.time.got = Date.now(); }
+		if (x.tower) tmCell.towers[x.tower.id] = x.tower;
+		if (tmCurrent == 'cell') tmCellDraw();
+	}
+	if (tmCellHas()) { try { window.top.tmAppCell = tmAppCell; } catch (e) { window.tmAppCell = tmAppCell; } }
+	function tmCellWatch() {
+		if (!tmCellHas()) return;
+		var want = tmCurrent == 'cell' && document.visibilityState != 'hidden' && (!tmNarrow() || tmApp.classList.contains('tg-open'));
+		if (want ? !tmCell.on || Date.now() - tmCell.beat > 8000 : tmCell.on) {
+			var start = want && !tmCell.on;
+			tmCell.on = want;
+			tmCell.beat = Date.now();
+			window.MajordomoApp.cellOpen(want);
+			if (start && Date.now() - tmCell.asked > 600000) { tmCell.asked = Date.now(); tmCellDo('time'); }
+		}
+		if (want) tmCellDraw();
+	}
+	setInterval(tmCellWatch, 1000);
+	document.addEventListener('visibilitychange', tmCellWatch);
+	function tmRenderCell() {
+		var list = document.getElementById('tm_list');
+		if (!list.querySelector('.tg-cell')) {
+			list.innerHTML = '';
+			var box = tmEl('div', 'tg-rss tg-ya tg-cell tg-net-body'), card = function (title) {
+				var el = tmEl('div', 'tg-ya-card');
+				el.appendChild(tmEl('div', 'tg-ble-note', title));
+				el.appendChild(tmEl('div', 'tg-ble-packs'));
+				el.appendChild(tmEl('div', 'tg-ya-row tg-ya-buttons'));
+				box.appendChild(el);
+				return el;
+			};
+			box.appendChild(tmEl('div', 'tg-ya-note'));
+			var me = tmEl('div', 'tg-ya-card');
+			me.appendChild(tmEl('div', 'tg-ble-note'));
+			me.appendChild(tmEl('div', 'tg-wifi-me')).appendChild(tmEl('span', ''));
+			me.lastChild.appendChild(tmEl('b', ''));
+			me.appendChild(tmEl('div', 'tg-cell-plot tg-wifi-plot'));
+			me.appendChild(tmEl('div', 'tg-ble-note'));
+			box.appendChild(me);
+			box.appendChild(tmEl('div', 'tg-wifi-list'));
+			var place = card(tmText.clPlace), time = card(tmText.clTime);
+			tmBleButton(place.lastChild, tmText.clLocate, function () { tmCell.place = {wait: 1}; tmCellDo('locate'); tmCellDraw(); });
+			tmBleButton(place.lastChild, tmText.clMap, function () { tmCellDo('map', {lat: tmCell.place.lat, lon: tmCell.place.lon, label: tmText.clPlace}); });
+			tmBleButton(time.lastChild, tmText.ntRefresh, function () { tmCell.time = null; tmCell.asked = Date.now(); tmCellDo('time'); tmCellDraw(); });
+			tmBleButton(box.appendChild(tmEl('div', 'tg-ya-row')), tmText.shareTo, function () {
+				tmAppShare({text: [tmCellHead()].concat(tmCell.cells.map(function (c) { return tmCellName(c) + ' ' + (c.dbm === undefined ? '' : c.dbm + ' dBm') + '\n' + tmCellAbout(c).join('\n') + (tmCell.towers[tmCellId(c)] ? '\n' + tmCellTowerText(tmCell.towers[tmCellId(c)]) : ''); })).join('\n\n'), items: []});
+			});
+			list.appendChild(box);
+			list.scrollTop = 0;
+			tmCell.rows = {};
+		}
+		tmCellWatch();
+		tmCellDraw();
+	}
+	function tmCellName(c) { return [tmCellGen(c.type), c.type == 'NR' ? '' : c.type, tmCellBand(c).band].filter(Boolean).join(' '); }
+	function tmCellHead() {
+		var net = tmCell.net, cells = tmCell.cells || [], main = cells.filter(function (c) { return c.reg; })[0], five = cells.some(function (c) { return c.type == 'NR' && tmCellServing(c); });
+		return [net.operator || (main && main.name) || tmText.clNoNet, main ? tmCellGen(main.type) + (five && main.type != 'NR' ? ' + 5G' : '') : '', net.roaming ? tmText.clRoaming : '', net.no_sim ? tmText.clNoSim : ''].filter(Boolean).join(' · ');
+	}
+	function tmCellRow(c) {
+		var id = tmCellId(c), open = !!tmCell.open[id], row = tmCell.rows[id], tower = tmCell.towers[id], can = c.mcc && c.cid !== undefined && c.area !== undefined && c.type != 'NR' && c.type != 'TDSCDMA', sig = JSON.stringify([open, !!can, !!(tower && tower.lat)]);
+		if (!row || row.sig != sig) {
+			var el = tmEl('div', 'tg-ya-card'), head = tmEl('button', 'tg-wifi-head'), name = tmEl('span', 'tg-ya-name');
+			row = {sig: sig, el: el, bars: tmEl('i', ''), title: tmEl('div', ''), sub: tmEl('span', ''), level: tmEl('b', ''), more: tmEl('div', 'tg-ble-packs'), tower: tmEl('div', 'tg-ble-packs')};
+			tmCell.rows[id] = row;
+			head.type = 'button';
+			head.setAttribute('aria-expanded', open ? 'true' : 'false');
+			name.appendChild(row.title);
+			name.appendChild(row.sub);
+			head.appendChild(row.bars);
+			head.appendChild(name);
+			head.appendChild(row.level);
+			head.addEventListener('click', function () { if (open) delete tmCell.open[id]; else tmCell.open[id] = 1; tmCellDraw(); });
+			el.appendChild(head);
+			if (open) {
+				el.appendChild(row.more);
+				el.appendChild(row.tower);
+				var line = tmEl('div', 'tg-ya-row tg-ya-buttons');
+				if (can) {
+					tmBleButton(line, tmText.clFind, function () { tmCell.towers[id] = {wait: 1}; tmCellDo('tower', {id: id, type: c.type, mcc: c.mcc, mnc: c.mnc, area: c.area, cid: c.cid}); tmCellDraw(); });
+					if (tower && tower.lat) tmBleButton(line, tmText.clMap, function () { tmCellDo('map', {lat: tower.lat, lon: tower.lon, label: tmText.clTower + ' ' + c.cid}); });
+				}
+				if (line.firstChild) el.appendChild(line);
+				if (can) el.appendChild(tmEl('div', 'tg-ble-note', tmText.clFindNote));
+			}
+		}
+		// levels of Android: 0 - 4
+		var bars = tmWifiBars([-90, -80, -70, -60, -50][c.level || 0]);
+		if (row.svg != bars) { row.svg = bars; row.bars.innerHTML = bars; }
+		row.el.classList.toggle('tg-wifi-mine', !!tmCellServing(c));
+		tmNetPut(row.title, tmCellName(c) + (c.second && !c.reg ? ' · ' + tmText.clSecond : (c.reg ? ' · ' + tmText.clServing : '')));
+		tmNetPut(row.sub, [c.name || (c.mcc ? c.mcc + '-' + c.mnc : ''), c.type == 'LTE' && c.cid ? 'eNB ' + Math.floor(c.cid / 256) : '', c.pci !== undefined ? (c.type == 'WCDMA' ? 'PSC ' : 'PCI ') + c.pci : (c.cid !== undefined ? 'Cell ' + c.cid : ''), c.sinr !== undefined ? 'SINR ' + tmCellNumber(c.sinr, 1) : ''].filter(Boolean).join(' · '));
+		tmNetPut(row.level, c.dbm === undefined ? '—' : c.dbm + '\u00a0dBm');
+		if (open) { tmNetPut(row.more, tmCellAbout(c).join('\n')); tmNetPut(row.tower, tmCellTowerText(tower)); }
+		return row.el;
+	}
+	function tmCellClock(shift) {
+		var t = new Date(Date.now() + shift);
+		return tmYaDate(t) + '.' + t.getFullYear() + ' ' + tmYaClock(t) + ':' + tmYaTwo(t.getSeconds());
+	}
+	function tmCellDraw() {
+		var box = document.querySelector('#tm_list .tg-cell');
+		if (!box) return;
+		var show = function (el, on) { el.style.display = on ? '' : 'none'; }, bad = tmCell.state && tmCell.state != 'ok', cells = bad ? null : tmCell.cells, note = box.children[0], me = box.children[1];
+		var text = bad ? {permission: tmText.clPermission, off: tmText.clOff, location: tmText.clLocation}[tmCell.state] || tmText.clUnsupported : (cells ? (cells.length ? '' : tmText.clEmpty) : tmText.clSearch);
+		if (note.getAttribute('data-text') !== text) {
+			note.setAttribute('data-text', text);
+			note.textContent = text;
+			var fix = {permission: tmText.btAllow, off: tmText.btSettings, location: tmText.btSettings}[bad ? tmCell.state : ''];
+			if (fix) tmBleButton(note.appendChild(tmEl('div', 'tg-ya-row')), fix, function () { tmCellDo('fix'); });
+			show(note, text);
+		}
+		var any = !!(cells && cells.length), main = any && cells.filter(function (c) { return c.reg; })[0];
+		show(me, cells);
+		show(box.children[2], any);
+		show(box.children[3], !bad);
+		show(box.lastChild, any);
+		if (cells) {
+			tmNetPut(me.children[0], tmText.clNet);
+			tmNetPut(me.children[1].firstChild, tmCellHead());
+			tmNetPut(me.children[1].lastChild, main && main.dbm !== undefined ? main.dbm + '\u00a0dBm' : '');
+			var line = tmCell.line || [], plot = me.children[2];
+			show(plot, line.length > 1);
+			if (line.length > 1 && plot.clientWidth && tmCell.drawn != line[line.length - 1][0]) {
+				tmCell.drawn = line[line.length - 1][0];
+				var values = line.map(function (p) { return p[1]; });
+				plot.innerHTML = '<svg role="img" aria-label="' + tmYaEscape(tmText.clLevel) + '">' + tmYaPlot({from: line[0][0], to: Math.max(tmCell.drawn, line[0][0] + 60), min: Math.min.apply(null, values), max: Math.max.apply(null, values), points: line, marks: true, gap: 30}, 1 / 12, plot.clientWidth, 130, {grid: 'var(--tg-border)', line: 'var(--tg-accent)'}).svg + '</svg>';
+			}
+			var ago = Math.max(0, Math.floor(Date.now() / 1000) - tmCell.at);
+			tmNetPut(me.children[3], [tmText.clLevel, tmText.clCells + ': ' + cells.length, tmCell.moves ? tmText.clMoves + ': ' + tmCell.moves : '', ago > 10 ? tmText.btSec.replace('%s', ago) : ''].filter(Boolean).join(' · '));
+			tmBlePlace(box.children[2], cells.map(tmCellRow));
+		}
+		var p = tmCell.place, place = box.children[3], known = p && p.lat !== undefined;
+		tmNetPut(place.children[1], !p ? tmText.clPlaceNote : (p.wait ? '…' : (p.error ? {no_provider: tmText.clNoProvider, location: tmText.clLocation}[p.error] || tmText.clNoPlace : p.lat.toFixed(5) + ', ' + p.lon.toFixed(5) + (p.accuracy ? '\n' + tmText.clAccuracy + ': ±' + tmCellDistance(p.accuracy) : '') + (p.at ? '\n' + tmYaStamp(p.at) : ''))));
+		show(place.lastChild.children[1], known);
+		var t = tmCell.time, time = box.children[4], shift = t && t.offset !== undefined ? t.offset : null, zone = t ? (t.shift < 0 ? '−' : '+') + tmYaTwo(Math.floor(Math.abs(t.shift) / 60)) + ':' + tmYaTwo(Math.abs(t.shift) % 60) : '';
+		tmNetPut(time.children[1], !t ? '…' : [shift === null ? tmText.clNoTime : tmText.clNetTime + ': ' + tmCellClock(shift) + ' (' + t.server + ')', tmText.clPhoneTime + ': ' + tmCellClock(0),
+			shift === null ? '' : tmText.clDiff + ': ' + (Math.abs(shift) < 100 ? tmText.clNoDiff : (shift > 0 ? tmText.clBehind : tmText.clAhead) + ' ' + tmCellNumber(Math.abs(shift) / 1000, 1) + ' ' + tmText.clSec),
+			tmText.clZone + ': ' + t.zone + ' (UTC' + zone + ')', tmCell.net.country ? tmText.clCountry + ': ' + tmCell.net.country.toUpperCase() : '', tmText.clAuto + ': ' + (t.auto ? tmText.clOn : tmText.clNotOn) + ', ' + tmText.clAutoZone + ': ' + (t.auto_zone ? tmText.clOn : tmText.clNotOn)].filter(Boolean).join('\n'));
 	}
 	// "Charts": pictures are drawn by the server one after another, a new one in 5 minutes
 	var tmChart = null, tmChartQueue = [], tmChartBusy = false;
