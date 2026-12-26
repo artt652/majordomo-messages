@@ -648,6 +648,7 @@ $dictionary = array(
 	'MESSAGES_CELL'                      => 'Сотовая сеть',
 	'MESSAGES_CELL_SUB'                  => 'соты, уровни, вышки',
 	'MESSAGES_CELL_NET'                  => 'Ваша сеть',
+	'MESSAGES_CELL_DATA'                 => 'интернет через эту SIM',
 	'MESSAGES_CELL_NO_NET'               => 'Нет сети',
 	'MESSAGES_CELL_NO_SIM'               => 'нет SIM',
 	'MESSAGES_CELL_ROAMING'              => 'роуминг',
