@@ -712,6 +712,25 @@ function messagesYandexFileName($data)
     return (!empty($data['file']) ? preg_replace('/\W+/', '_', $data['file']) : 'chart') . date('_Y-m-d_H-i');
 }
 
+// The history of a Bluetooth sensor is kept in the phone and comes with the request: {states: [no, yes] or [], raw: [[time, value], ...]}
+function messagesBluetoothData($title, $unit, $json)
+{
+    $data = strlen($json) <= 4 * 1024 * 1024 ? json_decode($json, true) : null;
+    $line = function ($text) {
+        return mb_substr(trim(preg_replace('/\s+/u', ' ', is_string($text) ? $text : '')), 0, 100, 'UTF-8');
+    };
+    $res = array('title' => $line($title), 'unit' => $line($unit), 'states' => array(), 'raw' => array(), 'file' => 'bluetooth');
+    if (isset($data['states']) && is_array($data['states']) && count($data['states']) == 2) {
+        $res['states'] = array_map($line, array_values($data['states']));
+    }
+    foreach (isset($data['raw']) && is_array($data['raw']) ? $data['raw'] : array() as $point) {
+        if (isset($point[0], $point[1]) && is_numeric($point[0]) && is_numeric($point[1])) {
+            $res['raw'][] = array((int)$point[0], (float)$point[1]);
+        }
+    }
+    return $res;
+}
+
 // All records of the period, not averaged. Returns the path from the site root or ''
 function messagesYandexCsv($data)
 {

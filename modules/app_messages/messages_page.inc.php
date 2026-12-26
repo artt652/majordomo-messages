@@ -1090,12 +1090,14 @@ if (gr('mode') == 'yandex') {
 if (gr('mode') == 'tuya') {
     $json_out($tuya_on ? messagesTuyaList($pin_owner) : array('error' => 'no_access'));
 }
-$ya_mode = preg_match('/^(yandex|tuya)_(view|history|csv|picture|send|set|station)$/', (string)gr('mode'), $m) ? $m[2] : '';
+$ya_mode = preg_match('/^(?:(yandex|tuya)_(view|history|csv|picture|send|set|station)|(bluetooth)_(csv|picture|send))$/', (string)gr('mode'), $m) ? end($m) : '';
 $ya_tuya = $ya_mode != '' && $m[1] == 'tuya';
-$ya_on = $ya_mode != '' && ($ya_tuya ? $tuya_on : $yandex_on);
+$ya_phone = $ya_mode != '' && !empty($m[3]); // sensors heard by the phone: only the export
+$ya_on = $ya_mode != '' && ($ya_phone ? $can_write : ($ya_tuya ? $tuya_on : $yandex_on));
 $ya_data = array();
 if ($ya_on && in_array($ya_mode, array('history', 'csv', 'picture', 'send'), true)) {
-    $ya_data = $ya_tuya ? messagesTuyaRaw(gr('id', 'int'), gr('hours', 'int')) : messagesYandexRaw(gr('id', 'int'), gr('hours', 'int'));
+    $ya_data = $ya_phone ? messagesBluetoothData((string)gr('title'), (string)gr('unit'), isset($_POST['data']) ? (string)$_POST['data'] : '')
+        : ($ya_tuya ? messagesTuyaRaw(gr('id', 'int'), gr('hours', 'int')) : messagesYandexRaw(gr('id', 'int'), gr('hours', 'int')));
 }
 if ($ya_mode == 'view') {
     $ok = $ya_on && $_SERVER['REQUEST_METHOD'] == 'POST' && messagesYandexViewSave($pin_owner != '' && $ya_tuya ? 'tuya:' . $pin_owner : $pin_owner, isset($_POST['data']) ? $_POST['data'] : '');
