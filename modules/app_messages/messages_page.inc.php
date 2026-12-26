@@ -585,6 +585,10 @@ if ($can_write) {
     $chats[] = array('key' => 'net', 'type' => 'net', 'title' => messagesLang('MESSAGES_NET'), 'members' => array(), 'readonly' => 1);
     $chats[] = array('key' => 'cell', 'type' => 'cell', 'title' => messagesLang('MESSAGES_CELL'), 'members' => array(), 'readonly' => 1);
 }
+// "This device": the app tells about the phone, a browser about itself
+if ($can_write) {
+    $chats[] = array('key' => 'device', 'type' => 'device', 'title' => messagesLang('MESSAGES_DEV'), 'members' => array(), 'readonly' => 1);
+}
 // "Location": where the users are, in browsers too
 $geo_on = $can_write && messagesGeoAllowed($this->config, $user_id, $cam_admin);
 if ($geo_on) {
@@ -668,7 +672,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|net|cell|geo|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|net|cell|geo|device|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
