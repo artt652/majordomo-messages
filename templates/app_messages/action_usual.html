@@ -1101,7 +1101,7 @@
 		chooseThis: '<#LANG_MESSAGES_CHOOSE_THIS#>', sending: '<#LANG_MESSAGES_SENDING#>', notSent: '<#LANG_MESSAGES_NOT_SENT#>',
 		sendError: '<#LANG_MESSAGES_SEND_ERROR#>', file: '<#LANG_MESSAGES_FILE#>', gone: '<#LANG_MESSAGES_FILE_GONE#>', video: '<#LANG_MESSAGES_VIDEO#>', send: '<#LANG_MESSAGES_SEND#>',
 		record: '<#LANG_MESSAGES_RECORD_VOICE#>', tooBig: '<#LANG_MESSAGES_FILE_TOO_BIG#>', badType: '<#LANG_MESSAGES_FILE_TYPE#>',
-		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', react: '<#LANG_MESSAGES_REACT#>', sticker: '<#LANG_MESSAGES_STICKER#>', recent: '<#LANG_MESSAGES_EMOJI_RECENT#>', reactMore: '<#LANG_MESSAGES_REACT_MORE#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
+		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', shareTo: '<#LANG_MESSAGES_SHARE_TO#>', react: '<#LANG_MESSAGES_REACT#>', sticker: '<#LANG_MESSAGES_STICKER#>', recent: '<#LANG_MESSAGES_EMOJI_RECENT#>', reactMore: '<#LANG_MESSAGES_REACT_MORE#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
 		yaAll: '<#LANG_MESSAGES_RSS_ALL#>', yaNoRoom: '<#LANG_MESSAGES_YANDEX_NO_ROOM#>', yaSub: '<#LANG_MESSAGES_YANDEX_SUB#>', yaOn: '<#LANG_MESSAGES_YANDEX_ON#>', yaOff: '<#LANG_MESSAGES_YANDEX_OFF#>',
 		yaChart: '<#LANG_MESSAGES_YANDEX_CHART#>', yaDay: '<#LANG_MESSAGES_YANDEX_DAY#>', yaWeek: '<#LANG_MESSAGES_YANDEX_WEEK#>', yaMonth: '<#LANG_MESSAGES_YANDEX_MONTH#>', yaDays3: '<#LANG_MESSAGES_YANDEX_DAYS_3#>', yaWeeks2: '<#LANG_MESSAGES_YANDEX_WEEKS_2#>', yaMin: '<#LANG_MESSAGES_YANDEX_MIN#>', yaMax: '<#LANG_MESSAGES_YANDEX_MAX#>', yaTimes: '<#LANG_MESSAGES_YANDEX_TIMES#>', yaHour: '<#LANG_MESSAGES_YANDEX_HOUR#>', yaMinute: '<#LANG_MESSAGES_YANDEX_MINUTE#>', yaPicture: '<#LANG_MESSAGES_YANDEX_PICTURE#>', yaTable: '<#LANG_MESSAGES_YANDEX_TABLE#>',
 		yaView: '<#LANG_MESSAGES_YANDEX_VIEW#>', yaGroup: '<#LANG_MESSAGES_YANDEX_GROUP#>', yaByRoom: '<#LANG_MESSAGES_YANDEX_GROUP_ROOM#>', yaByType: '<#LANG_MESSAGES_YANDEX_GROUP_TYPE#>', yaByNone: '<#LANG_MESSAGES_YANDEX_GROUP_NONE#>', yaSort: '<#LANG_MESSAGES_YANDEX_SORT#>', yaSortName: '<#LANG_MESSAGES_YANDEX_SORT_NAME#>', yaSortOn: '<#LANG_MESSAGES_YANDEX_SORT_ON#>', yaSortOwn: '<#LANG_MESSAGES_YANDEX_SORT_OWN#>',
@@ -1697,9 +1697,64 @@
 			}, function () { done(false); });
 		}
 	}
+	// "Share" of other apps on the phone: {text, items: [{path, name, type, size}]}, the app gives the files by path
+	var tmShareExt = {image: ['jpg', 'jpeg', 'png', 'gif', 'webp'], video: ['mp4', 'm4v', 'webm', 'mov', '3gp', 'mkv'], audio: ['mp3', 'wav', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'amr']};
+	function tmShareKindOf(item) {
+		var ext = (item.name.split('.').pop() || '').toLowerCase(), kind = (item.type || '').split('/')[0];
+		return tmShareExt[kind] && tmShareExt[kind].indexOf(ext) >= 0 ? kind : 'file';
+	}
+	function tmAppShare(data) {
+		if (!tmWho() || !tmChats.length) return false;
+		if (tmViewerEl.classList.contains('tg-show')) tmViewerDone();
+		var items = (data.items || []).map(function (i) { return Object.assign({kind: tmShareKindOf(i)}, i); });
+		tmFwdMsg = {text: data.text || ''};
+		tmFwdList = [];
+		tmFwdCam = {action: 'shared', items: items, text: data.text || ''};
+		document.getElementById('tm_fwd_title').textContent = tmText.shareTo;
+		document.getElementById('tm_fwd_duration_box').style.display = 'none';
+		document.getElementById('tm_fwd_share_box').style.display = 'none';
+		document.getElementById('tm_fwd_search').value = '';
+		document.getElementById('tm_fwd_status').textContent = items.length ? items[0].name + (items.length > 1 ? ' +' + (items.length - 1) : '') : (data.text || '').slice(0, 80);
+		tmForwardList();
+		tmFwdModal.classList.add('tg-show');
+		return true;
+	}
+	// into the fields of the chat, as if chosen there: a caption can be added before sending
+	function tmSharedTo(key, share) {
+		var status = document.getElementById('tm_status'), note = '';
+		tmForwardClose();
+		tmOpen(key);
+		var small = share.items.filter(function (i) {
+			var max = i.kind == 'image' || i.kind == 'audio' ? tmMaxMedia : tmMaxFile;
+			if (i.size > max * 1048576) note = tmText.tooBig.replace('%s', max);
+			return !(i.size > max * 1048576);
+		});
+		status.textContent = small.length ? tmText.loading : note;
+		Promise.all(small.map(function (i) {
+			return fetch(i.path).then(function (r) {
+				if (!r.ok) throw new Error('gone');
+				return r.blob();
+			}).then(function (b) { return {kind: i.kind, file: new File([b], i.name, {type: i.type})}; });
+		})).then(function (files) {
+			if (files.length) tmInputs().forEach(function (input) { input.value = ''; });
+			['image', 'video', 'audio', 'file'].forEach(function (kind) {
+				var dt = new DataTransfer();
+				files.forEach(function (f) { if (f.kind == kind) dt.items.add(f.file); });
+				if (!dt.files.length) return;
+				tmForm[kind].files = dt.files;
+				tmForm[kind].dispatchEvent(new Event('change'));
+			});
+			status.textContent = note;
+		}).catch(function () { status.textContent = tmText.uploadError; });
+		if (share.text) {
+			tmInput.value = (tmInput.value.trim() ? tmInput.value + '\n' : '') + share.text;
+			tmGrow();
+			tmSendIcon();
+		}
+	}
 	// the app talks to the main frame, the page may be in a frame of a home page
 	if (tmAppHas()) {
-		try { window.top.tmAppCommand = tmAppCommand; } catch (e) { window.tmAppCommand = tmAppCommand; }
+		try { window.top.tmAppCommand = tmAppCommand; window.top.tmAppShare = tmAppShare; } catch (e) { window.tmAppCommand = tmAppCommand; window.tmAppShare = tmAppShare; }
 	}
 	document.addEventListener('visibilitychange', tmUpdateTitle);
 
@@ -2962,7 +3017,8 @@
 			if (q && (c.title || '').toLowerCase().indexOf(q) < 0) return;
 			// общий чат MajorDoMo и комнаты: текст и фото, «Снимок в чат»; не голосовые, видео, файлы и не «Показать на…»
 			var noMembers = link && tmFwdCam.kind == 'chat' && !!c.text_only;
-			var shoutOk = tmFwdCam ? (link || tmFwdCam.action == 'cam_photo' || tmFwdCam.action == 'chart_send' || tmFwdCam.action == 'rss_send' || tmFwdCam.action == 'yandex_send' || tmFwdCam.action == 'tuya_send')
+			var shoutOk = tmFwdCam ? (link || tmFwdCam.action == 'cam_photo' || tmFwdCam.action == 'chart_send' || tmFwdCam.action == 'rss_send' || tmFwdCam.action == 'yandex_send' || tmFwdCam.action == 'tuya_send'
+				|| (tmFwdCam.action == 'shared' && tmFwdCam.items.every(function (i) { return i.kind == 'image'; })))
 				: tmFwdList.every(function (x) { return !x.sound && !x.video && !x.file && !tmHasMusic(x) && (x.text || x.image); });
 			var blocked = noMembers || !!(c.text_only && !shoutOk);
 			var row = tmEl('div', 'tg-chat' + (blocked ? ' tg-disabled' : ''));
@@ -2992,6 +3048,7 @@
 	}
 	function tmForwardTo(key) {
 		var list = tmFwdList.slice(), status = document.getElementById('tm_fwd_status');
+		if (tmFwdCam && tmFwdCam.action == 'shared') { tmSharedTo(key, tmFwdCam); return; }
 		if (tmFwdCam) {
 			// камера: показать на терминалах чата или снимок в чат
 			var cam = tmFwdCam;
