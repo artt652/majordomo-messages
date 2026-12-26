@@ -402,14 +402,14 @@
 	.tg-lock-list a { padding: 8px 14px; border-radius: 16px; background: var(--tg-accent); color: #fff; text-decoration: none; }
 	/* "Yandex devices": cards by rooms */
 	.tg-ya { max-width: 1000px; }
-	/* rooms in one line, moved sideways; the edges fade where there is more */
-	.tg-ya-top { flex-wrap: nowrap; align-items: center; }
-	.tg-ya-top > button { flex: none; }
-	.tg-ya-chips { display: flex; gap: 6px; flex: 0 1 auto; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 2px; margin: -2px; --l: 0px; --r: 0px;
+	/* tabs in one line, moved sideways; the edges fade where there is more */
+	.tg-chips-top { flex-wrap: nowrap; align-items: center; }
+	.tg-chips-top > button { flex: none; }
+	.tg-chips { display: flex; gap: 6px; flex: 0 1 auto; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 2px; margin: -2px; --l: 0px; --r: 0px;
 		-webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); }
-	.tg-ya-chips::-webkit-scrollbar { display: none; }
-	.tg-ya-chips button { flex: none; max-width: 240px; }
-	@media (max-width: 700px) { .tg-ya-top > button span { display: none; } }
+	.tg-chips::-webkit-scrollbar { display: none; }
+	.tg-chips button { flex: none; max-width: 240px; }
+	@media (max-width: 700px) { .tg-chips-top > button span { display: none; } }
 	.tg-ya-note { background: var(--tg-panel); color: var(--tg-text); border-radius: 12px; padding: 8px 12px; font-size: 13px; box-shadow: var(--tg-shadow); }
 	.tg-ya-room { align-self: flex-start; margin-top: 4px; padding: 3px 10px; border-radius: 12px; background: var(--tg-glass); color: var(--tg-text); font-size: 13px; font-weight: 600; }
 	.tg-ya-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 8px; align-items: start; }
@@ -4460,7 +4460,8 @@
 		tmYa.devices.forEach(function (d) { used[d.type] = 1; });
 		return tmYaRank(tmYa.types.filter(function (r) { return used[r.key]; }), tmYa.view.groups.type, function (r) { return r.key; });
 	}
-	function tmYaChips(chips, left, center, again) {
+	// tabs in one line: rooms of Yandex devices, RSS channels
+	function tmChips(chips, left, center, again) {
 		var edges = function () {
 			chips.style.setProperty('--l', Math.min(24, chips.scrollLeft) + 'px');
 			chips.style.setProperty('--r', Math.max(0, Math.min(24, chips.scrollWidth - chips.clientWidth - chips.scrollLeft)) + 'px');
@@ -4667,7 +4668,7 @@
 			return;
 		}
 		var groups = tmYaGroups();
-		var chips = box.querySelector('.tg-ya-chips'), left = chips ? chips.scrollLeft : 0, drawn = !!chips, center = !chips || tmYa.shown !== tmYa.room;
+		var chips = box.querySelector('.tg-chips'), left = chips ? chips.scrollLeft : 0, drawn = !!chips, center = !chips || tmYa.shown !== tmYa.room;
 		// the last chosen tab of this device, rooms and types separately
 		var kept = tmYa.view.group == 'type' ? 'ya_type' : 'ya_room';
 		if (tmYa.room === null) tmYa.room = tmStore(kept) || '';
@@ -4687,8 +4688,8 @@
 		box.innerHTML = '';
 		if (!tmYa.auth) box.appendChild(tmEl('div', 'tg-ya-note', tmText.yaNoAuth));
 		else if (!tmYa.live) box.appendChild(tmEl('div', 'tg-ya-note', tmText.yaNoCycle));
-		var tabs = tmEl('div', 'tg-rss-tabs tg-ya-top');
-		chips = tmEl('div', 'tg-ya-chips');
+		var tabs = tmEl('div', 'tg-rss-tabs tg-chips-top');
+		chips = tmEl('div', 'tg-chips');
 		(groups.length > 1 ? [{key: '', title: tmText.yaAll}].concat(groups) : []).forEach(function (r) {
 			var b = tmEl('button', r.key == tmYa.room ? 'tg-sel' : '', r.title);
 			b.type = 'button';
@@ -4705,7 +4706,7 @@
 		setup.addEventListener('click', function () { tmYa.setup = !tmYa.setup; tmYaDraw(); });
 		tabs.appendChild(setup);
 		box.appendChild(tabs);
-		tmYaChips(chips, left, center, drawn);
+		tmChips(chips, left, center, drawn);
 		tmYa.shown = tmYa.room;
 		if (tmYa.setup) tmYaSetup(box);
 		(tmYa.view.group == 'none' ? [{key: '', title: ''}] : groups).forEach(function (r) {
@@ -5754,7 +5755,12 @@
 			list.innerHTML = '';
 			box = tmEl('div', 'tg-rss');
 			list.appendChild(box);
-			tmRss.channel = tmRssPlace && (chat.channels || []).some(function (c) { return c.id == tmRssPlace.channel; }) ? tmRssPlace.channel : 0;
+			tmRss.channel = tmRssPlace && (chat.channels || []).some(function (c) { return c.id == tmRssPlace.channel; }) ? tmRssPlace.channel : null;
+			if (tmRss.channel === null) {
+				// the last chosen channel of this device
+				var kept = +tmStore('rss_channel') || 0;
+				tmRss.channel = (chat.channels || []).some(function (c) { return c.id == kept; }) ? kept : 0;
+			}
 			tmRss.seen = tmRssSeen(chat);
 		}
 		tmRss.last = last;
@@ -5779,16 +5785,21 @@
 	function tmRssDraw(box, more, fresh) {
 		var chat = tmChat('rss') || {}, list = document.getElementById('tm_list'), top = list.scrollTop, opened = {};
 		Array.prototype.forEach.call(box.querySelectorAll('.tg-rss-open'), function (el) { opened[el.getAttribute('data-id')] = 1; });
+		var chips = box.querySelector('.tg-chips'), drawn = !!chips, left = drawn ? chips.scrollLeft : 0;
 		box.innerHTML = '';
 		if ((chat.channels || []).length > 1) {
-			var tabs = tmEl('div', 'tg-rss-tabs');
+			var tabs = tmEl('div', 'tg-rss-tabs tg-chips-top');
+			chips = tmEl('div', 'tg-chips');
 			[{id: 0, title: tmText.rssAll}].concat(chat.channels).forEach(function (c) {
 				var b = tmEl('button', c.id == tmRss.channel ? 'tg-sel' : '', c.title);
 				b.type = 'button';
-				b.addEventListener('click', function () { tmRss.channel = c.id; tmRssLoad(box, true); });
-				tabs.appendChild(b);
+				b.addEventListener('click', function () { tmRss.channel = c.id; tmStore('rss_channel', c.id); tmRssLoad(box, true); });
+				chips.appendChild(b);
 			});
+			tabs.appendChild(chips);
 			box.appendChild(tabs);
+			tmChips(chips, left, !drawn || tmRss.shown !== tmRss.channel, drawn);
+			tmRss.shown = tmRss.channel;
 		}
 		if (!tmRss.items.length) box.appendChild(tmEl('div', 'tg-empty', tmText.rssEmpty));
 		tmRss.items.forEach(function (i) {
