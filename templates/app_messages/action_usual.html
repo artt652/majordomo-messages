@@ -559,6 +559,21 @@
 	.tg-wifi-me span { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 	.tg-wifi-me b { font-size: 22px; white-space: nowrap; }
 	.tg-wifi-plot { height: 190px; }
+	.tg-geo-map { height: 320px; border-radius: 10px; overflow: hidden; position: relative; z-index: 0; isolation: isolate; background: var(--tg-hover); }
+	.tg-geo-map .leaflet-control-attribution { font-size: 10px; }
+	.tg-geo .tg-avatar { width: 36px; height: 36px; font-size: 15px; }
+	.tg-geo .tg-geo-face { width: 34px; height: 34px; font-size: 14px; border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.5); box-sizing: border-box; }
+	.tg-geo-old { opacity: .6; }
+	.tg-geo-pic { position: relative; overflow: hidden; width: 260px; max-width: 100%; height: 150px; border-radius: 10px; background: #dcdcdc; cursor: pointer; margin: 2px 0 4px; display: block; }
+	.tg-geo-pic img, .tg-msg .tg-geo-pic img { position: absolute; width: 256px; height: 256px; max-width: none; max-height: none; border-radius: 0; margin: 0; }
+	.tg-geo-pic i { position: absolute; left: 50%; top: 50%; width: 22px; height: 30px; margin: -29px 0 0 -11px; line-height: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+	.tg-geo-pic small { position: absolute; right: 0; bottom: 0; padding: 0 4px; font-size: 10px; line-height: 14px; color: #333; background: rgba(255,255,255,.75); }
+	.tg-geo label { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; min-height: 28px; font-size: 14px; font-weight: normal; }
+	.tg-geo label > span { flex: 1; min-width: 0; }
+	.tg-geo input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--tg-accent); }
+	.tg-geo select { background: var(--tg-panel); color: var(--tg-text); border: 1px solid var(--tg-border); border-radius: 8px; padding: 4px 6px; font-size: 13px; }
+	#tm_geo_modal { position: fixed; z-index: 70; }
+	#tm_geo_modal .tg-geo-pic { width: auto; height: 200px; margin: 0 18px; }
 	.tg-cell-plot { height: 130px; margin-top: 6px; }
 	.tg-wifi-plot svg { display: block; width: 100%; height: 100%; }
 	.tg-wifi-plot text { font-size: 10px; fill: var(--tg-muted); }
@@ -927,6 +942,7 @@
 					<label>📄 <#LANG_MESSAGES_FILE#><input type="file" name="file" multiple style="display:none"></label>
 					<label>🎬 <#LANG_MESSAGES_VIDEO#><input type="file" name="video" accept="video/*" multiple style="display:none"></label>
 					<label id="tm_cam_video_btn">🎥 <#LANG_MESSAGES_VIDEO_CAMERA#><input type="file" name="video_camera" accept="video/*" capture="environment" style="display:none"></label>
+					<label id="tm_geo_item" role="button" tabindex="0">📍 <#LANG_MESSAGES_GEO_ITEM#></label>
 					<label>🎵 <#LANG_MESSAGES_AUDIO_FILE#><input type="file" name="audio" accept="audio/*" multiple style="display:none"></label>
 				</div>
 				<!-- emoji panel -->
@@ -1026,6 +1042,18 @@
 	</div>
 
 	<!-- переслать сообщение: выбор чата -->
+	<div class="tg-modal" id="tm_geo_modal">
+		<div class="tg-dialog">
+			<h3><#LANG_MESSAGES_GEO_ITEM#></h3>
+			<div id="tm_geo_pic"></div>
+			<div class="tg-hint" id="tm_geo_status" aria-live="polite"></div>
+			<div class="tg-buttons">
+				<div class="tg-grow"></div>
+				<button type="button" class="tg-btn" id="tm_geo_cancel"><#LANG_MESSAGES_CANCEL#></button>
+				<button type="button" class="tg-btn" id="tm_geo_send"><#LANG_MESSAGES_SEND#></button>
+			</div>
+		</div>
+	</div>
 	<div class="tg-modal" id="tm_fwd_modal">
 		<div class="tg-dialog">
 			<h3 id="tm_fwd_title"><#LANG_MESSAGES_FORWARD#></h3>
@@ -1111,7 +1139,7 @@
 	// в каких уже догружали (их ранние сообщения сохраняются при обновлении) и какие дочитаны до начала
 	var tmMore = [#MORE_JSON#], tmOlderChats = {}, tmMoreDone = {};
 	// вошедший на сайт пользователь MajorDoMo (user:ID) — пишет от своего имени; аватары пользователей (картинки)
-	var tmMeUser = '[#ME_USER_KEY#]', tmUserAvatars = [#AVATARS_JSON#];
+	var tmMeUser = '[#ME_USER_KEY#]', tmUserAvatars = [#AVATARS_JSON#], tmGeoTiles = [#GEO_TILES_JSON#];
 	// the chats of the devices and networks nearby: only where the app can listen
 	function tmOwnChats(list) { return list.filter(function (c) { return (c.type != 'bluetooth' || tmBleHas()) && (c.type != 'wifi' || tmWifiHas()) && (c.type != 'net' || tmNetHas()) && (c.type != 'cell' || tmCellHas()); }); }
 	var tmChats = tmOwnChats([#CHATS_JSON#]);
@@ -1151,6 +1179,7 @@
 		bookDom: '<#LANG_MESSAGES_READER_BAD_DOM#>', bookZip: '<#LANG_MESSAGES_READER_BAD_ZIP#>', bookSound: '<#LANG_MESSAGES_READER_BAD_SOUND#>',
 		bookWhere: '<#LANG_MESSAGES_READER_WHERE#>', bookHere: '<#LANG_MESSAGES_READER_HERE#>', bookOffline: '<#LANG_MESSAGES_READER_OFFLINE#>', bookNoPause: '<#LANG_MESSAGES_READER_NO_PAUSE#>', bookCastEnd: '<#LANG_MESSAGES_READER_CAST_END#>', bookSay: '<#LANG_MESSAGES_READER_ALOUD#>',
 		rssAll: '<#LANG_MESSAGES_RSS_ALL#>', rssSend: '<#LANG_MESSAGES_RSS_SEND#>', rssEmpty: '<#LANG_MESSAGES_RSS_EMPTY#>', rssSub: '<#LANG_MESSAGES_RSS_SUB#>',
+		geoSub: '<#LANG_MESSAGES_GEO_SUB#>', geoItem: '<#LANG_MESSAGES_GEO_ITEM#>', geoWait: '<#LANG_MESSAGES_GEO_WAIT#>', geoExact: '<#LANG_MESSAGES_GEO_EXACT#>', geoHttps: '<#LANG_MESSAGES_GEO_HTTPS#>', geoDenied: '<#LANG_MESSAGES_GEO_DENIED#>', geoNoPlace: '<#LANG_MESSAGES_GEO_NO_PLACE#>', geoPermission: '<#LANG_MESSAGES_GEO_PERMISSION#>', geoLocation: '<#LANG_MESSAGES_GEO_LOCATION#>', geoUnsupported: '<#LANG_MESSAGES_GEO_UNSUPPORTED#>', geoUsers: '<#LANG_MESSAGES_GEO_USERS#>', geoNobody: '<#LANG_MESSAGES_GEO_NOBODY#>', geoNoTiles: '<#LANG_MESSAGES_GEO_NO_TILES#>', geoHome: '<#LANG_MESSAGES_GEO_HOME#>', geoYou: '<#LANG_MESSAGES_GEO_YOU#>', geoNow: '<#LANG_MESSAGES_GEO_NOW#>', geoMin: '<#LANG_MESSAGES_GEO_MIN#>', geoHour: '<#LANG_MESSAGES_GEO_HOUR#>', geoDay: '<#LANG_MESSAGES_GEO_DAY#>', geoHereFor: '<#LANG_MESSAGES_GEO_HERE_FOR#>', geoMins: '<#LANG_MESSAGES_GEO_MINS#>', geoHours: '<#LANG_MESSAGES_GEO_HOURS#>', geoTrack: '<#LANG_MESSAGES_GEO_TRACK#>', geoTrackHide: '<#LANG_MESSAGES_GEO_TRACK_HIDE#>', geoNoTrack: '<#LANG_MESSAGES_GEO_NO_TRACK#>', geoOnMap: '<#LANG_MESSAGES_GEO_ON_MAP#>', geoPhone: '<#LANG_MESSAGES_GEO_PHONE#>', geoCoords: '<#LANG_MESSAGES_GEO_COORDS#>', geoAlt: '<#LANG_MESSAGES_GEO_ALT#>', geoSpeed: '<#LANG_MESSAGES_GEO_SPEED#>', geoKmh: '<#LANG_MESSAGES_GEO_KMH#>', geoWay: '<#LANG_MESSAGES_GEO_WAY#>', geoSource: '<#LANG_MESSAGES_GEO_SOURCE#>', geoByGps: '<#LANG_MESSAGES_GEO_BY_GPS#>', geoByNet: '<#LANG_MESSAGES_GEO_BY_NET#>', geoAt: '<#LANG_MESSAGES_GEO_AT#>', geoSats: '<#LANG_MESSAGES_GEO_SATS#>', geoSatsLine: '<#LANG_MESSAGES_GEO_SATS_LINE#>', geoSatsWait: '<#LANG_MESSAGES_GEO_SATS_WAIT#>', geoShare: '<#LANG_MESSAGES_GEO_SHARE#>', geoMark: '<#LANG_MESSAGES_GEO_MARK#>', geoMarkNote: '<#LANG_MESSAGES_GEO_MARK_NOTE#>', geoMarkApp: '<#LANG_MESSAGES_GEO_MARK_APP#>', geoMarkUser: '<#LANG_MESSAGES_GEO_MARK_USER#>', geoPeriod: '<#LANG_MESSAGES_GEO_PERIOD#>', geoBySats: '<#LANG_MESSAGES_GEO_BY_SATS#>', geoBySatsNote: '<#LANG_MESSAGES_GEO_BY_SATS_NOTE#>', geoMarkNow: '<#LANG_MESSAGES_GEO_MARK_NOW#>', geoMarked: '<#LANG_MESSAGES_GEO_MARKED#>', geoMarkError: '<#LANG_MESSAGES_GEO_MARK_ERROR#>', geoNoServer: '<#LANG_MESSAGES_GEO_NO_SERVER#>', geoNoAccess: '<#LANG_MESSAGES_GEO_NO_ACCESS#>', geoAlways: '<#LANG_MESSAGES_GEO_ALWAYS#>', geoAlwaysSet: '<#LANG_MESSAGES_GEO_ALWAYS_SET#>', geoForget: '<#LANG_MESSAGES_GEO_FORGET#>', geoForgetAsk: '<#LANG_MESSAGES_GEO_FORGET_ASK#>',
 		clSub: '<#LANG_MESSAGES_CELL_SUB#>', clNet: '<#LANG_MESSAGES_CELL_NET#>', clData: '<#LANG_MESSAGES_CELL_DATA#>', clNoNet: '<#LANG_MESSAGES_CELL_NO_NET#>', clNoSim: '<#LANG_MESSAGES_CELL_NO_SIM#>', clRoaming: '<#LANG_MESSAGES_CELL_ROAMING#>', clLevel: '<#LANG_MESSAGES_CELL_LEVEL#>', clCells: '<#LANG_MESSAGES_CELL_CELLS#>', clMoves: '<#LANG_MESSAGES_CELL_MOVES#>', clServing: '<#LANG_MESSAGES_CELL_SERVING#>', clSecond: '<#LANG_MESSAGES_CELL_SECOND#>', clOperator: '<#LANG_MESSAGES_CELL_OPERATOR#>', clBand: '<#LANG_MESSAGES_CELL_BAND#>', clWidth: '<#LANG_MESSAGES_CELL_WIDTH#>', clSector: '<#LANG_MESSAGES_CELL_SECTOR#>', clFar: '<#LANG_MESSAGES_CELL_FAR#>', clUpTo: '<#LANG_MESSAGES_CELL_UP_TO#>', clM: '<#LANG_MESSAGES_CELL_M#>', clKm: '<#LANG_MESSAGES_CELL_KM#>', clSec: '<#LANG_MESSAGES_CELL_SEC#>', clSides: '<#LANG_MESSAGES_CELL_SIDES#>', clTower: '<#LANG_MESSAGES_CELL_TOWER#>', clFromYou: '<#LANG_MESSAGES_CELL_FROM_YOU#>', clFind: '<#LANG_MESSAGES_CELL_FIND#>', clFindNote: '<#LANG_MESSAGES_CELL_FIND_NOTE#>', clNoTower: '<#LANG_MESSAGES_CELL_NO_TOWER#>', clNoAnswer: '<#LANG_MESSAGES_CELL_NO_ANSWER#>', clMap: '<#LANG_MESSAGES_CELL_MAP#>', clPlace: '<#LANG_MESSAGES_CELL_PLACE#>', clPlaceNote: '<#LANG_MESSAGES_CELL_PLACE_NOTE#>', clLocate: '<#LANG_MESSAGES_CELL_LOCATE#>', clAccuracy: '<#LANG_MESSAGES_CELL_ACCURACY#>', clNoProvider: '<#LANG_MESSAGES_CELL_NO_PROVIDER#>', clNoPlace: '<#LANG_MESSAGES_CELL_NO_PLACE#>', clTime: '<#LANG_MESSAGES_CELL_TIME#>', clNetTime: '<#LANG_MESSAGES_CELL_NET_TIME#>', clPhoneTime: '<#LANG_MESSAGES_CELL_PHONE_TIME#>', clDiff: '<#LANG_MESSAGES_CELL_DIFF#>', clNoDiff: '<#LANG_MESSAGES_CELL_NO_DIFF#>', clBehind: '<#LANG_MESSAGES_CELL_BEHIND#>', clAhead: '<#LANG_MESSAGES_CELL_AHEAD#>', clNoTime: '<#LANG_MESSAGES_CELL_NO_TIME#>', clZone: '<#LANG_MESSAGES_CELL_ZONE#>', clCountry: '<#LANG_MESSAGES_CELL_COUNTRY#>', clAuto: '<#LANG_MESSAGES_CELL_AUTO#>', clAutoZone: '<#LANG_MESSAGES_CELL_AUTO_ZONE#>', clOn: '<#LANG_MESSAGES_CELL_ON#>', clNotOn: '<#LANG_MESSAGES_CELL_NOT_ON#>', clSearch: '<#LANG_MESSAGES_CELL_SEARCH#>', clEmpty: '<#LANG_MESSAGES_CELL_EMPTY#>', clPermission: '<#LANG_MESSAGES_CELL_PERMISSION#>', clOff: '<#LANG_MESSAGES_CELL_OFF#>', clLocation: '<#LANG_MESSAGES_CELL_LOCATION#>', clUnsupported: '<#LANG_MESSAGES_CELL_UNSUPPORTED#>',
 		ntSub: '<#LANG_MESSAGES_NET_SUB#>', ntDevices: '<#LANG_MESSAGES_NET_DEVICES#>', ntTools: '<#LANG_MESSAGES_NET_TOOLS#>', ntPhone: '<#LANG_MESSAGES_NET_PHONE#>', ntThis: '<#LANG_MESSAGES_NET_THIS#>', ntRouter: '<#LANG_MESSAGES_NET_ROUTER#>', ntFind: '<#LANG_MESSAGES_NET_FIND#>', ntStop: '<#LANG_MESSAGES_NET_STOP#>', ntStart: '<#LANG_MESSAGES_NET_START#>', ntCheck: '<#LANG_MESSAGES_NET_CHECK#>', ntStopped: '<#LANG_MESSAGES_NET_STOPPED#>', ntScanning: '<#LANG_MESSAGES_NET_SCANNING#>', ntPart: '<#LANG_MESSAGES_NET_PART#>', ntOnline: '<#LANG_MESSAGES_NET_ONLINE#>', ntOffline: '<#LANG_MESSAGES_NET_OFFLINE#>', ntNoLan: '<#LANG_MESSAGES_NET_NO_LAN#>', ntNoServer: '<#LANG_MESSAGES_NET_NO_SERVER#>', ntMaker: '<#LANG_MESSAGES_NET_MAKER#>', ntRandom: '<#LANG_MESSAGES_NET_RANDOM#>', ntReply: '<#LANG_MESSAGES_NET_REPLY#>', ntMs: '<#LANG_MESSAGES_NET_MS#>', ntKb: '<#LANG_MESSAGES_NET_KB#>', ntSeen: '<#LANG_MESSAGES_NET_SEEN#>', ntWake: '<#LANG_MESSAGES_NET_WAKE#>', ntWakeNote: '<#LANG_MESSAGES_NET_WAKE_NOTE#>', ntWoke: '<#LANG_MESSAGES_NET_WOKE#>', ntFromPhone: '<#LANG_MESSAGES_NET_FROM_PHONE#>', ntFromServer: '<#LANG_MESSAGES_NET_FROM_SERVER#>', ntNotWoke: '<#LANG_MESSAGES_NET_NOT_WOKE#>', ntPing: '<#LANG_MESSAGES_NET_PING#>', ntTrace: '<#LANG_MESSAGES_NET_TRACE#>', ntPorts: '<#LANG_MESSAGES_NET_PORTS#>', ntBlock: '<#LANG_MESSAGES_NET_BLOCK#>', ntBlockNote: '<#LANG_MESSAGES_NET_BLOCK_NOTE#>', ntMyIp: '<#LANG_MESSAGES_NET_MY_IP#>', ntPrivate: '<#LANG_MESSAGES_NET_PRIVATE#>', ntOpen: '<#LANG_MESSAGES_NET_OPEN#>', ntEdit: '<#LANG_MESSAGES_NET_EDIT#>', ntName: '<#LANG_MESSAGES_NET_NAME#>', ntBadMac: '<#LANG_MESSAGES_NET_BAD_MAC#>', ntNoHost: '<#LANG_MESSAGES_NET_NO_HOST#>', ntHost: '<#LANG_MESSAGES_NET_HOST#>', ntUrl: '<#LANG_MESSAGES_NET_URL#>', ntAddress: '<#LANG_MESSAGES_NET_ADDRESS#>', ntPort: '<#LANG_MESSAGES_NET_PORT#>', ntPortList: '<#LANG_MESSAGES_NET_PORT_LIST#>', ntPortHint: '<#LANG_MESSAGES_NET_PORT_HINT#>', ntPortOpen: '<#LANG_MESSAGES_NET_PORT_OPEN#>', ntNoPorts: '<#LANG_MESSAGES_NET_NO_PORTS#>', ntClosed: '<#LANG_MESSAGES_NET_CLOSED#>', ntSilent: '<#LANG_MESSAGES_NET_SILENT#>', ntType: '<#LANG_MESSAGES_NET_TYPE#>', ntServer: '<#LANG_MESSAGES_NET_SERVER#>', ntServerHint: '<#LANG_MESSAGES_NET_SERVER_HINT#>', ntNoRecords: '<#LANG_MESSAGES_NET_NO_RECORDS#>', ntGot: '<#LANG_MESSAGES_NET_GOT#>', ntLoss: '<#LANG_MESSAGES_NET_LOSS#>', ntTimes: '<#LANG_MESSAGES_NET_TIMES#>', ntLoaded: '<#LANG_MESSAGES_NET_LOADED#>', ntCert: '<#LANG_MESSAGES_NET_CERT#>', ntIssuer: '<#LANG_MESSAGES_NET_ISSUER#>', ntUntil: '<#LANG_MESSAGES_NET_UNTIL#>', ntNames: '<#LANG_MESSAGES_NET_NAMES#>', ntTrusted: '<#LANG_MESSAGES_NET_TRUSTED#>', ntNotTrusted: '<#LANG_MESSAGES_NET_NOT_TRUSTED#>', ntNotFits: '<#LANG_MESSAGES_NET_NOT_FITS#>', ntExternal: '<#LANG_MESSAGES_NET_EXTERNAL#>', ntExternalNote: '<#LANG_MESSAGES_NET_EXTERNAL_NOTE#>', ntRefresh: '<#LANG_MESSAGES_NET_REFRESH#>', ntNone: '<#LANG_MESSAGES_NET_NONE#>', ntHiddenMac: '<#LANG_MESSAGES_NET_HIDDEN_MAC#>', ntActive: '<#LANG_MESSAGES_NET_ACTIVE#>', ntKind_wifi: '<#LANG_MESSAGES_NET_KIND_WIFI#>', ntKind_ethernet: '<#LANG_MESSAGES_NET_KIND_ETHERNET#>', ntKind_cellular: '<#LANG_MESSAGES_NET_KIND_CELLULAR#>', ntKind_vpn: '<#LANG_MESSAGES_NET_KIND_VPN#>', ntKind_ap: '<#LANG_MESSAGES_NET_KIND_AP#>', ntErrors: '<#LANG_MESSAGES_NET_ERRORS#>',
 		wfSub: '<#LANG_MESSAGES_WIFI_SUB#>', wfGhz: '<#LANG_MESSAGES_WIFI_GHZ#>', wfMhz: '<#LANG_MESSAGES_WIFI_MHZ#>', wfMbit: '<#LANG_MESSAGES_WIFI_MBIT#>', wfHidden: '<#LANG_MESSAGES_WIFI_HIDDEN#>', wfOpen: '<#LANG_MESSAGES_WIFI_OPEN#>', wfChannel: '<#LANG_MESSAGES_WIFI_CHANNEL#>', wfChannels: '<#LANG_MESSAGES_WIFI_CHANNELS#>', wfSignal: '<#LANG_MESSAGES_WIFI_SIGNAL#>', wfNetworks: '<#LANG_MESSAGES_WIFI_NETWORKS#>', wfMine: '<#LANG_MESSAGES_WIFI_MINE#>', wfFree: '<#LANG_MESSAGES_WIFI_FREE#>', wfUpdated: '<#LANG_MESSAGES_WIFI_UPDATED#>', wfSendAll: '<#LANG_MESSAGES_WIFI_SEND_ALL#>', wfSearch: '<#LANG_MESSAGES_WIFI_SEARCH#>', wfPermission: '<#LANG_MESSAGES_WIFI_PERMISSION#>', wfOff: '<#LANG_MESSAGES_WIFI_OFF#>', wfLocation: '<#LANG_MESSAGES_WIFI_LOCATION#>', wfUnsupported: '<#LANG_MESSAGES_WIFI_UNSUPPORTED#>',
@@ -1344,6 +1373,7 @@
 		bluetooth: {color: '#0a5fd8', svg: '<path d="M16 17l16 14-8 7V10l8 7-16 14" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>'},
 		wifi: {color: '#0f9d8a', svg: '<path d="M9.500 20.500a21 21 0 0 1 29 0M14.500 26a14 14 0 0 1 19 0M19.500 31.200a7 7 0 0 1 9 0" fill="none" stroke="#fff" stroke-width="3.400" stroke-linecap="round"/><circle cx="24" cy="36" r="2.600" fill="#fff"/>'},
 		net: {color: '#5a67d8', svg: '<path d="M24 19v5M13 30v-3.500a2.500 2.500 0 0 1 2.500-2.500h17a2.500 2.500 0 0 1 2.500 2.500V30" fill="none" stroke="#fff" stroke-width="2.800"/><rect x="18.500" y="9.500" width="11" height="9.500" rx="2" fill="#fff"/><rect x="8" y="29.500" width="10" height="9" rx="2" fill="#fff"/><rect x="30" y="29.500" width="10" height="9" rx="2" fill="#fff"/>'},
+		geo: {color: '#2e9e5b', svg: '<path d="M24 9a11 11 0 0 0-11 11c0 8 11 19 11 19s11-11 11-19A11 11 0 0 0 24 9z" fill="#fff"/><circle cx="24" cy="20" r="4.500" fill="#2e9e5b"/>'},
 		cell: {color: '#b7791f', svg: '<path d="M24 21v17M19 38h10M24 26l-4 12M24 26l4 12" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/><circle cx="24" cy="18" r="3" fill="#fff"/><path d="M17.500 24.500a9.200 9.200 0 0 1 0-13M30.500 11.500a9.200 9.200 0 0 1 0 13M13.500 28.500a14.800 14.800 0 0 1 0-21M34.500 7.500a14.800 14.800 0 0 1 0 21" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/>'},
 		saved: {color: '#3390ec', svg: '<path d="M16 11h16a2 2 0 0 1 2 2v24l-10-7-10 7V13a2 2 0 0 1 2-2z" fill="#fff"/>'},
 		rss: {color: '#d9541e', svg: '<circle cx="16" cy="33" r="3.500" fill="#fff"/><path d="M13 22a14 14 0 0 1 14 14M13 13a23 23 0 0 1 23 23" fill="none" stroke="#fff" stroke-width="4.200" stroke-linecap="round"/>'}
@@ -1354,7 +1384,7 @@
 			encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' + icon.svg + '</svg>') + '")';
 	}
 	// Chats with a tool instead of messages
-	function tmToolChat(chat) { return chat.type == 'cameras' || chat.type == 'music' || chat.type == 'charts' || chat.type == 'rss' || chat.type == 'yandex' || chat.type == 'tuya' || chat.type == 'reader' || chat.type == 'bluetooth' || chat.type == 'wifi' || chat.type == 'net' || chat.type == 'cell'; }
+	function tmToolChat(chat) { return chat.type == 'cameras' || chat.type == 'music' || chat.type == 'charts' || chat.type == 'rss' || chat.type == 'yandex' || chat.type == 'tuya' || chat.type == 'reader' || chat.type == 'bluetooth' || chat.type == 'wifi' || chat.type == 'net' || chat.type == 'cell' || chat.type == 'geo'; }
 	function tmAvatar(el, chat) {
 		var icons = {everyone: '🌐', all: '📢', room: '🏠', group: '👥', house: '💬', shoutroom: '🗨️', system: '⚙️'};
 		var emoji = tmEmojiMap[chat.key] || '';
@@ -1436,7 +1466,7 @@
 	// PHP gives an empty array for a message without music
 	function tmHasMusic(m) { return !!(m.music && m.music.type); }
 	function tmMessageText(m) {
-		return m.sticker ? (m.text + ' ' + tmText.sticker).trim() : m.text || (tmHasMusic(m) ? '🎵 ' + tmMusName(m.music) : '') || (m.image ? '📷 ' + tmText.photo : (m.video ? '🎬 ' + tmText.video : (m.sound ? '🎤 ' + tmText.voice : (m.file ? '📄 ' + (m.file_name || tmText.file) : ((m.gone || []).length ? tmGoneText(m, m.gone[0]) : '')))));
+		return m.sticker ? (m.text + ' ' + tmText.sticker).trim() : tmGeoPlain(m.text) || (tmHasMusic(m) ? '🎵 ' + tmMusName(m.music) : '') || (m.image ? '📷 ' + tmText.photo : (m.video ? '🎬 ' + tmText.video : (m.sound ? '🎤 ' + tmText.voice : (m.file ? '📄 ' + (m.file_name || tmText.file) : ((m.gone || []).length ? tmGoneText(m, m.gone[0]) : '')))));
 	}
 	function tmPreview(m, chat) {
 		var text = tmMessageText(m);
@@ -1814,6 +1844,7 @@
 		if (chat.type == 'wifi') return tmText.wfSub;
 		if (chat.type == 'net') return tmText.ntSub;
 		if (chat.type == 'cell') return tmText.clSub;
+		if (chat.type == 'geo') return tmText.geoSub;
 		if (chat.type == 'reader') return tmText.bookSub + ': ' + chat.total;
 		if (chat.type == 'rss') return tmText.rssSub + ': ' + (chat.channels || []).length;
 		if (chat.type == 'charts') return tmText.charts + ': ' + (chat.charts || []).length;
@@ -2091,20 +2122,24 @@
 		grid.scrollTop = 0;
 	}
 	function tmStickerSend(id) {
-		var status = document.getElementById('tm_status'), key = tmCurrent;
 		tmStore('sticker_recent', [id].concat(tmStickerRecent().filter(function (x) { return x != id; })).slice(0, 20).join(' '));
 		tmEmojiPanel.classList.remove('tg-show');
+		var src = '';
+		(tmStickerSets || []).forEach(function (set) { set.items.forEach(function (x) { if (x[0] == id) src = x[1]; }); });
+		tmSendNow([['sticker', id]], src);
+	}
+	// a message past the input field: a sticker, a place
+	function tmSendNow(fields, src) {
+		var status = document.getElementById('tm_status'), key = tmCurrent;
 		status.textContent = tmText.sending;
 		var data = new FormData(), later = function () {
-			var src = '';
-			(tmStickerSets || []).forEach(function (set) { set.items.forEach(function (x) { if (x[0] == id) src = x[1]; }); });
 			tmOutAdd(key, [data], src);
 			status.textContent = '';
 			tmOpen(tmCurrent, true);
 			if (tmCurrent == key) tmScrollEnd();
 			tmRefresh();
 		};
-		[['from', tmMe()], ['mode', 'send_message'], ['chat', key], ['voice', 0], ['sticker', id], ['client_id', tmOutId()]].forEach(function (f) { data.append(f[0], f[1]); });
+		[['from', tmMe()], ['mode', 'send_message'], ['chat', key], ['voice', 0], ['client_id', tmOutId()]].concat(fields).forEach(function (f) { data.append(f[0], f[1]); });
 		if (tmOffline || navigator.onLine === false || tmOutList(key).some(function (o) { return !o.error; })) { later(); return; }
 		tmPostPart(data).then(function (res) {
 			if (res.error == 'busy') { later(); return; }
@@ -2252,6 +2287,7 @@
 		if (chat.type == 'wifi') { tmRenderWifi(); return; }
 		if (chat.type == 'net') { tmRenderNet(); return; }
 		if (chat.type == 'cell') { tmRenderCell(); return; }
+		if (chat.type == 'geo') { tmRenderGeo(); return; }
 		var items = tmMessages(tmCurrent).map(function (m) {
 			return (m.image && tmBroken[m.image]) ? Object.assign({}, m, {image: '', sticker: 0, gone: (m.gone || []).concat(m.sticker ? [] : 'image')}) : m;
 		});
@@ -2493,14 +2529,14 @@
 				if (tmBigEmoji(m.text) && !m.image && !m.video && !m.file && !m.sound) {
 					div.appendChild(tmEl('span', 'tg-big-emoji', m.text));
 				} else {
-					tmAppendText(div, m.text);
+					tmGeoText(div, m.text);
 				}
 			}
 			if (m.link) div.appendChild(tmLinkCard(m.link));
 			if (tmHasMusic(m)) div.insertBefore(tmMusCard(m), t);
 			tmReactChips(div, album || [m]);
 			tmReactButton(div, m);
-			if (m.text && !m.sticker && tmBookCanSay() && /[a-z\u0400-\u04ff0-9]/i.test(m.text)) {
+			if (m.text && !m.sticker && !tmGeoOf(m.text) && tmBookCanSay() && /[a-z\u0400-\u04ff0-9]/i.test(m.text)) {
 				var say = tmMusButton('say', tmText.bookSay, function () { tmBookSay((m.kind || 'msg') + m.id, m.other_title || chat.title, m.text, say); });
 				say.className = 'tg-react-btn tg-say-btn';
 				div.appendChild(say);
@@ -2920,7 +2956,7 @@
 		var t = tmEl('span', 'tg-time', m.time.split(' ')[1]);
 		t.appendChild(tmClock());
 		div.appendChild(t);
-		if (m.text && !m.sticker) tmAppendText(div, m.text);
+		if (m.text && !m.sticker) tmGeoText(div, m.text);
 		if (o.error) div.appendChild(tmEl('div', 'tg-out-note', o.error == 'house' ? tmText.outHouse
 			: ({login: tmText.login, too_big: tmText.tooBig.replace('%s', tmMaxFile), type: tmText.badType, upload: tmText.uploadError, text_only: tmText.fwdTextOnly}[o.error] || tmText.notSent)));
 		if (o.sent) return div;
@@ -3211,7 +3247,7 @@
 					return;
 				}
 				tmForwardClose();
-				if (cam.action == 'yandex_send' || cam.action == 'bluetooth_send' || cam.action == 'tuya_send') tmYaChartClose();
+				if (cam.action == 'yandex_send' || (cam.action == 'bluetooth_send' && !cam.plain) || cam.action == 'tuya_send') tmYaChartClose();
 				if (cam.action != 'music_send' && tmViewerEl.classList.contains('tg-show')) tmViewerDone();
 				tmRefresh(function () { tmOpen(res.chat || key); });
 			});
@@ -3327,7 +3363,7 @@
 	// эмодзи-аватарка (терминалы, свои группы, чаты MajorDoMo) и цвет — общие для всех устройств
 	var tmEmojiList = ['🏠', '🍳', '🛋️', '🛏️', '🚪', '🛁', '🧸', '💻', '📺', '📱', '🖥️', '🔊', '🎵', '📻', '🎧', '🤖', '💡', '🌡️',
 		'📹', '👁️', '🎬', '🎸', '🌿', '🌞', '🌙', '⭐', '❤️', '🔔', '📢', '🎮', '📷', '🚗', '🏡', '👪', '👶', '👵', '🐱', '🐶', '☕', '🍽️', '🧺', '🔧', '🛡️', '🎉'];
-	function tmEmojiAllowed(key) { return /^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|net|cell|shout:\d+)$/.test(key); }
+	function tmEmojiAllowed(key) { return /^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|net|cell|geo|shout:\d+)$/.test(key); }
 	function tmInfoPalette(key) {
 		if (tmEmojiAllowed(key)) {
 			var esec = tmInfoSection(tmText.emoji);
@@ -5327,8 +5363,13 @@
 		return res;
 	}
 	function tmYaPicture(done) {
-		var d = tmYaChart.data, w = 800, h = d.states ? 220 : 340, head = 62, k = 2, title = tmYaChart.title, c = tmYaColors();
+		var d = tmYaChart.data, w = 800, h = d.states ? 220 : 340, title = tmYaChart.title, c = tmYaColors();
 		var period = tmYaStamp(d.from) + ' – ' + tmYaStamp(d.to), plot = tmYaPlot(d, tmYaChart.hours, w - 24, h, c);
+		tmPlotPicture(title, period + ' · ' + tmYaStat(d), h, plot.svg, c, done);
+	}
+	// svg of 776 x h -> PNG with a title
+	function tmPlotPicture(title, note, h, plot, c, done) {
+		var w = 800, head = 62, k = 2;
 		// the title in one line
 		var pen = document.createElement('canvas').getContext('2d');
 		pen.font = '600 18px sans-serif';
@@ -5338,8 +5379,8 @@
 		}
 		var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w * k + '" height="' + (h + head + 12) * k + '" viewBox="0 0 ' + w + ' ' + (h + head + 12) + '" font-family="sans-serif">' +
 			'<rect width="100%" height="100%" fill="' + c.back + '"/><text x="20" y="32" font-size="18" font-weight="600" fill="' + c.text + '">' + tmYaEscape(title) + '</text>' +
-			'<text x="20" y="54" font-size="13" fill="' + c.muted + '">' + tmYaEscape(period + ' · ' + tmYaStat(d)) + '</text>' +
-			'<g transform="translate(12 ' + head + ')" font-size="11" fill="' + c.muted + '">' + plot.svg + '</g></svg>';
+			'<text x="20" y="54" font-size="13" fill="' + c.muted + '">' + tmYaEscape(note) + '</text>' +
+			'<g transform="translate(12 ' + head + ')" font-size="11" fill="' + c.muted + '">' + plot + '</g></svg>';
 		var img = new Image(), fail = function () { done(null); };
 		img.onload = function () {
 			var canvas = document.createElement('canvas');
@@ -5350,6 +5391,27 @@
 		};
 		img.onerror = fail;
 		img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+	}
+	// a drawn chart to a chat: draw(w, h, colors) -> svg
+	function tmPlotSend(title, note, h, draw) {
+		if (!tmWho()) { alert(tmText.chooseThis); return; }
+		var c = tmYaColors();
+		tmPlotPicture(title, note, h, draw(776, h, c), c, function (blob) {
+			if (!blob) { alert(tmText.chartFailed); return; }
+			tmPictureSend({action: 'bluetooth_send', plain: 1, name: '', title: title, picture: blob});
+		});
+	}
+	function tmPictureSend(cam) {
+		tmFwdMsg = {image: '1'};
+		tmFwdList = [];
+		tmFwdCam = cam;
+		document.getElementById('tm_fwd_title').textContent = tmText.chartSend;
+		document.getElementById('tm_fwd_duration_box').style.display = 'none';
+		document.getElementById('tm_fwd_share_box').style.display = 'none';
+		document.getElementById('tm_fwd_search').value = '';
+		document.getElementById('tm_fwd_status').textContent = cam.title;
+		tmForwardList();
+		tmFwdModal.classList.add('tg-show');
 	}
 	function tmYaStamp(t) { t = new Date(t * 1000); return tmYaDate(t) + ' ' + tmYaClock(t); }
 	function tmYaExport() {
@@ -5377,16 +5439,7 @@
 			tmYaPicture(function (blob) {
 				busy = false;
 				if (!blob) { fail(); return; }
-				tmFwdMsg = {image: '1'};
-				tmFwdList = [];
-				tmFwdCam = {action: kind + '_send', name: '', id: id, title: title, picture: blob};
-				document.getElementById('tm_fwd_title').textContent = tmText.chartSend;
-				document.getElementById('tm_fwd_duration_box').style.display = 'none';
-				document.getElementById('tm_fwd_share_box').style.display = 'none';
-				document.getElementById('tm_fwd_search').value = '';
-				document.getElementById('tm_fwd_status').textContent = title;
-				tmForwardList();
-				tmFwdModal.classList.add('tg-show');
+				tmPictureSend({action: kind + '_send', name: '', id: id, title: title, picture: blob});
 			});
 		});
 		button(tmText.yaPicture, function () { tmYaPicture(function (blob) { if (blob) save({mode: kind + '_picture', id: id, picture: blob}); else fail(); }); });
@@ -7132,15 +7185,18 @@
 	}
 	// channels of a band: a hump for every network, as wide as its channel and as high as its signal
 	function tmWifiPlot(box, list, band) {
-		var w = box.clientWidth, h = 190, left = 34, right = 8, top = 18, bottom = 22;
-		if (!w) { tmWifi.fresh = true; return; } // not on the screen yet
+		if (!box.clientWidth) { tmWifi.fresh = true; return; } // not on the screen yet
+		box.innerHTML = '<svg role="img" aria-label="' + tmYaEscape(tmText.wfChannels) + '">' + tmWifiPlotSvg(list, band, box.clientWidth, 190, {grid: 'var(--tg-border)', text: 'var(--tg-text)'}) + '</svg>';
+	}
+	function tmWifiPlotSvg(list, band, w, h, c) {
+		var left = 34, right = 8, top = 18, bottom = 22;
 		var ticks = {'2.4': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], '5': [36, 52, 64, 100, 116, 132, 149, 165], '6': [1, 33, 65, 97, 129, 161, 193, 225]}[band];
 		var mhz = function (c) { return band == '2.4' ? 2407 + c * 5 : (band == '5' ? 5000 : 5950) + c * 5; };
 		var from = band == '2.4' ? 2397 : (band == '5' ? 5160 : 5935), to = band == '2.4' ? 2487 : (band == '5' ? 5905 : 7125);
 		var x = function (f) { return left + (f - from) / (to - from) * (w - left - right); }, y = function (l) { return top + (-25 - Math.max(-95, Math.min(-25, l))) / 70 * (h - top - bottom); };
 		var svg = '', labels = '', used = [];
-		[-30, -50, -70, -90].forEach(function (l) { svg += '<line x1="' + left + '" x2="' + (w - right) + '" y1="' + y(l) + '" y2="' + y(l) + '" stroke="var(--tg-border)"/><text x="' + (left - 5) + '" y="' + (y(l) + 4) + '" text-anchor="end">' + l + '</text>'; });
-		ticks.forEach(function (c) { svg += '<text x="' + x(mhz(c)) + '" y="' + (h - 6) + '" text-anchor="middle">' + c + '</text>'; });
+		[-30, -50, -70, -90].forEach(function (l) { svg += '<line x1="' + left + '" x2="' + (w - right) + '" y1="' + y(l) + '" y2="' + y(l) + '" stroke="' + c.grid + '"/><text x="' + (left - 5) + '" y="' + (y(l) + 4) + '" text-anchor="end">' + l + '</text>'; });
+		ticks.forEach(function (n) { svg += '<text x="' + x(mhz(n)) + '" y="' + (h - 6) + '" text-anchor="middle">' + n + '</text>'; });
 		list.slice().reverse().forEach(function (n) {
 			var a = x(n.center - n.width / 2), b = x(n.center + n.width / 2), t = y(tmWifiLevel(n)), base = y(-95), color = tmColor(n.bssid), mine = tmWifiMine(n), slope = Math.min(8, (b - a) / 4);
 			svg += '<path d="M' + a + ' ' + base + 'C' + (a + slope / 2) + ' ' + t + ' ' + (a + slope / 2) + ' ' + t + ' ' + (a + slope) + ' ' + t + 'H' + (b - slope) + 'C' + (b - slope / 2) + ' ' + t + ' ' + (b - slope / 2) + ' ' + t + ' ' + b + ' ' + base + 'Z" fill="' + color + '" fill-opacity="' + (mine ? '.35' : '.12') + '" stroke="' + color + '" stroke-width="' + (mine ? 3 : 1.5) + '"/>';
@@ -7150,9 +7206,9 @@
 			var text = tmWifiName(n).slice(0, 14), half = text.length * 3.4, at = Math.max(left + half, Math.min(w - right - half, x(n.center))), t = y(tmWifiLevel(n)) - 4;
 			if (used.some(function (u) { return Math.abs(u[0] - at) < u[2] + half + 4 && Math.abs(u[1] - t) < 12; })) return;
 			used.push([at, t, half]);
-			labels += '<text x="' + at + '" y="' + t + '" text-anchor="middle" style="fill:var(--tg-text)">' + tmYaEscape(text) + '</text>';
+			labels += '<text x="' + at + '" y="' + t + '" text-anchor="middle" style="fill:' + c.text + '">' + tmYaEscape(text) + '</text>';
 		});
-		box.innerHTML = '<svg role="img" aria-label="' + tmYaEscape(tmText.wfChannels) + '">' + svg + labels + '</svg>';
+		return svg + labels;
 	}
 	function tmRenderWifi() {
 		var list = document.getElementById('tm_list');
@@ -7262,6 +7318,10 @@
 				plot.appendChild(tmEl('div', 'tg-ble-note', tmText.wfChannels));
 				plot.appendChild(tmEl('div', 'tg-wifi-plot'));
 				plot.appendChild(tmEl('div', 'tg-ble-note'));
+				tmBleButton(plot.appendChild(tmEl('div', 'tg-ya-row')), tmText.chartSend, function () {
+					var band = tmWifi.band, nets = tmWifiShown();
+					tmPlotSend(tmText.wfChannels + ', ' + tmWifiGhz(band), tmYaStamp(tmWifi.at / 1000) + ' · ' + tmText.wfNetworks + ': ' + nets.length, 340, function (w, h, c) { return tmWifiPlotSvg(nets, band, w, h, c); });
+				});
 			}
 			if (tmWifi.band != '60') tmWifiPlot(plot.children[1], shown, tmWifi.band);
 			tmBlePlace(box.children[4], shown.map(tmWifiRow));
@@ -7846,6 +7906,10 @@
 			me.lastChild.appendChild(tmEl('b', ''));
 			me.appendChild(tmEl('div', 'tg-cell-plot tg-wifi-plot'));
 			me.appendChild(tmEl('div', 'tg-ble-note'));
+			tmBleButton(me.appendChild(tmEl('div', 'tg-ya-row')), tmText.chartSend, function () {
+				var sim = tmCellSim(), d = sim && tmCellLevels(sim);
+				if (d) tmPlotSend(tmText.clLevel + ', dBm', [tmCellHead(sim), tmYaStamp(d.to), d.min + ' … ' + d.max].join(' · '), 340, function (w, h, c) { return tmYaPlot(d, 1 / 12, w, h, c).svg; });
+			});
 			box.appendChild(me);
 			box.appendChild(tmEl('div', 'tg-wifi-list'));
 			var place = card(tmText.clPlace), time = card(tmText.clTime);
@@ -7908,6 +7972,11 @@
 		var t = new Date(Date.now() + shift);
 		return tmYaDate(t) + '.' + t.getFullYear() + ' ' + tmYaClock(t) + ':' + tmYaTwo(t.getSeconds());
 	}
+	function tmCellLevels(sim) {
+		var line = sim.line, values = line.map(function (p) { return p[1]; });
+		if (line.length < 2) return null;
+		return {from: line[0][0], to: Math.max(line[line.length - 1][0], line[0][0] + 60), min: Math.min.apply(null, values), max: Math.max.apply(null, values), points: line, marks: true, gap: 30};
+	}
 	function tmCellDraw() {
 		var box = document.querySelector('#tm_list .tg-cell');
 		if (!box) return;
@@ -7942,11 +8011,11 @@
 			tmNetPut(me.children[1].lastChild, main && main.dbm !== undefined ? main.dbm + '\u00a0dBm' : '');
 			var line = sim.line, plot = me.children[2];
 			show(plot, line.length > 1);
+			show(me.children[4], line.length > 1);
 			if (line.length > 1 && plot.clientWidth && tmCell.drawn != sim.key + line[line.length - 1][0]) {
 				var last = line[line.length - 1][0];
 				tmCell.drawn = sim.key + last;
-				var values = line.map(function (p) { return p[1]; });
-				plot.innerHTML = '<svg role="img" aria-label="' + tmYaEscape(tmText.clLevel) + '">' + tmYaPlot({from: line[0][0], to: Math.max(last, line[0][0] + 60), min: Math.min.apply(null, values), max: Math.max.apply(null, values), points: line, marks: true, gap: 30}, 1 / 12, plot.clientWidth, 130, {grid: 'var(--tg-border)', line: 'var(--tg-accent)'}).svg + '</svg>';
+				plot.innerHTML = '<svg role="img" aria-label="' + tmYaEscape(tmText.clLevel) + '">' + tmYaPlot(tmCellLevels(sim), 1 / 12, plot.clientWidth, 130, {grid: 'var(--tg-border)', line: 'var(--tg-accent)'}).svg + '</svg>';
 			}
 			var ago = Math.max(0, Math.floor(Date.now() / 1000) - tmCell.at);
 			tmNetPut(me.children[3], [tmText.clLevel, tmText.clCells + ': ' + cells.length, sim.moves ? tmText.clMoves + ': ' + sim.moves : '', ago > 10 ? tmText.btSec.replace('%s', ago) : ''].filter(Boolean).join(' · '));
@@ -7959,6 +8028,451 @@
 		tmNetPut(time.children[1], !t ? '…' : [shift === null ? tmText.clNoTime : tmText.clNetTime + ': ' + tmCellClock(shift) + ' (' + t.server + ')', tmText.clPhoneTime + ': ' + tmCellClock(0),
 			shift === null ? '' : tmText.clDiff + ': ' + (Math.abs(shift) < 100 ? tmText.clNoDiff : (shift > 0 ? tmText.clBehind : tmText.clAhead) + ' ' + tmCellNumber(Math.abs(shift) / 1000, 1) + ' ' + tmText.clSec),
 			tmText.clZone + ': ' + t.zone + ' (UTC' + zone + ')', country ? tmText.clCountry + ': ' + country.toUpperCase() : '', tmText.clAuto + ': ' + (t.auto ? tmText.clOn : tmText.clNotOn) + ', ' + tmText.clAutoZone + ': ' + (t.auto_zone ? tmText.clOn : tmText.clNotOn)].filter(Boolean).join('\n'));
+	}
+	// A place in a message is a link to OpenStreetMap: Telegram and other devices open it too, the page draws a map
+	var tmGeoLink = /https?:\/\/(?:www\.)?openstreetmap\.org\/\?mlat=(-?\d+(?:\.\d+)?)&(?:amp;)?mlon=(-?\d+(?:\.\d+)?)[^\s]*/;
+	function tmGeoOf(text) {
+		var m = tmGeoLink.exec(text || ''), lat = m && +m[1], lon = m && +m[2];
+		return m && Math.abs(lat) <= 85 && Math.abs(lon) <= 180 ? {lat: lat, lon: lon, rest: text.replace(m[0], '').trim()} : null;
+	}
+	function tmGeoPlain(text) { var g = tmGeoOf(text); return g ? g.rest || '📍 ' + tmText.geoItem : text; }
+	function tmGeoText(el, text) {
+		var g = tmGeoOf(text);
+		if (!g) { tmAppendText(el, text); return; }
+		var pic = tmGeoPicture(g.lat, g.lon, 260, 150);
+		pic.setAttribute('role', 'button');
+		pic.tabIndex = 0;
+		pic.title = tmText.geoOnMap;
+		var open = function (e) { e.stopPropagation(); tmGeoOpenMap(g.lat, g.lon, g.rest.replace('📍', '').trim()); };
+		pic.addEventListener('click', open);
+		pic.addEventListener('keydown', function (e) { if (e.key == 'Enter') open(e); });
+		var time = el.querySelector('.tg-time');
+		if (time && time.parentNode === el) el.insertBefore(pic, time); else el.appendChild(pic);
+		tmAppendText(el, g.rest || g.lat.toFixed(5) + ', ' + g.lon.toFixed(5));
+	}
+	function tmGeoUrl(lat, lon) { return 'https://www.openstreetmap.org/?mlat=' + lat.toFixed(6) + '&mlon=' + lon.toFixed(6) + '#map=16/' + lat.toFixed(5) + '/' + lon.toFixed(5); }
+	function tmGeoOpenMap(lat, lon, label) {
+		if (tmGeoApp()) tmGeoDo('map', {lat: lat, lon: lon, label: label || tmText.geoItem});
+		else window.open(tmGeoUrl(lat, lon), '_blank', 'noopener');
+	}
+	// a still map: tiles around the point, the pin in the middle
+	function tmGeoPicture(lat, lon, w, h) {
+		var box = tmEl('div', 'tg-geo-pic'), z = 15, n = Math.pow(2, z), r = lat * Math.PI / 180;
+		var x = (lon + 180) / 360 * n, y = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n;
+		for (var i = Math.floor(x - w / 512); i <= Math.floor(x + w / 512); i++) for (var j = Math.floor(y - h / 512); j <= Math.floor(y + h / 512); j++) {
+			if (j < 0 || j >= n) continue;
+			var img = document.createElement('img');
+			img.alt = '';
+			img.loading = 'lazy';
+			img.referrerPolicy = 'strict-origin-when-cross-origin'; // asked by the OpenStreetMap servers
+			img.style.left = 'calc(50% + ' + Math.round((i - x) * 256) + 'px)';
+			img.style.top = 'calc(50% + ' + Math.round((j - y) * 256) + 'px)';
+			img.addEventListener('error', function () { this.style.visibility = 'hidden'; });
+			img.src = tmGeoTiles.replace('{s}', 'a').replace('{r}', '').replace('{z}', z).replace('{x}', ((i % n) + n) % n).replace('{y}', j);
+			box.appendChild(img);
+		}
+		box.appendChild(tmEl('i', '')).innerHTML = '<svg width="22" height="30" viewBox="0 0 22 30" aria-hidden="true"><path d="M11 0a11 11 0 0 0-11 11c0 8 11 19 11 19s11-11 11-19A11 11 0 0 0 11 0z" fill="#e53935"/><circle cx="11" cy="11" r="4.500" fill="#fff"/></svg>';
+		box.appendChild(tmEl('small', '', '© OpenStreetMap'));
+		return box;
+	}
+	// The position of this device: the app (majordomo-messenger 1.16.0) sends {state}, {fix}, {sats}, {back} to tmAppGeo(), a browser gives it itself
+	var tmGeo = {state: '', fix: null, at: 0, sats: null, back: null, users: null, zones: [], me: 0, got: 0, asked: 0, on: false, beat: 0, watch: null, ask: false, marking: 0, status: '', open: 0, rows: {}, map: null, marks: {}, layer: null, track: 0, trackNote: '', fitted: false, drawn: ''};
+	function tmGeoApp() { return !!(window.MajordomoApp && window.MajordomoApp.geoDo); }
+	function tmGeoDo(what, params) { window.MajordomoApp.geoDo(JSON.stringify(Object.assign({}, params, {'do': what}))); }
+	function tmGeoProblem(state) { return {permission: tmText.geoPermission, location: tmText.geoLocation, https: tmText.geoHttps, denied: tmText.geoDenied, no_place: tmText.geoNoPlace}[state] || tmText.geoUnsupported; }
+	function tmGeoBad() { return tmGeo.state && tmGeo.state != 'ok'; }
+	function tmAppGeo(x) {
+		if (x.state) tmGeo.state = x.state;
+		if (x.fix) { tmGeo.fix = x.fix; tmGeo.at = Date.now(); }
+		if (x.sats) tmGeo.sats = x.sats;
+		if (x.back) {
+			if (tmGeo.back && tmGeo.back.at != x.back.at) tmGeo.asked = 0; // marked just now
+			tmGeo.back = x.back;
+		}
+		tmGeoAskDraw();
+		tmGeoMarkTry();
+		if (tmCurrent == 'geo') tmGeoDraw();
+	}
+	if (tmGeoApp()) { try { window.top.tmAppGeo = tmAppGeo; } catch (e) { window.tmAppGeo = tmAppGeo; } }
+	function tmGeoBrowser(on) {
+		if (!on) {
+			if (tmGeo.watch !== null) navigator.geolocation.clearWatch(tmGeo.watch);
+			tmGeo.watch = null;
+			return;
+		}
+		if (!navigator.geolocation || !window.isSecureContext) { tmAppGeo({state: 'https'}); return; }
+		tmGeo.watch = navigator.geolocation.watchPosition(function (p) {
+			var c = p.coords, fix = {lat: c.latitude, lon: c.longitude, accuracy: Math.round(c.accuracy), at: Math.floor(Date.now() / 1000), provider: ''};
+			if (c.altitude !== null) fix.alt = Math.round(c.altitude * 10) / 10;
+			if (c.speed) fix.speed = Math.round(c.speed * 36) / 10;
+			tmAppGeo({state: 'ok', fix: fix});
+		}, function (e) { if (e.code == 1 || !tmGeo.fix) tmAppGeo({state: e.code == 1 ? 'denied' : 'no_place'}); }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 5000});
+	}
+	// the position is asked for only while the chat or the dialog is on the screen
+	function tmGeoWatch() {
+		var seen = document.visibilityState != 'hidden', chat = tmCurrent == 'geo' && seen && (!tmNarrow() || tmApp.classList.contains('tg-open')), app = tmGeoApp();
+		var want = seen && (tmGeo.ask || !!tmGeo.marking || (app && chat));
+		if (want ? !tmGeo.on || (app && Date.now() - tmGeo.beat > 8000) : tmGeo.on) {
+			if (want && !tmGeo.on) { tmGeo.state = ''; if (Date.now() - tmGeo.at > 30000) tmGeo.fix = null; if (app) tmGeoDo('back'); }
+			tmGeo.on = want;
+			tmGeo.beat = Date.now();
+			if (app) window.MajordomoApp.geoOpen(want); else tmGeoBrowser(want);
+		}
+		tmGeoMarkTry();
+		if (!chat) return;
+		if (Date.now() - tmGeo.asked > 30000) tmGeoLoad();
+		tmGeoDraw();
+	}
+	setInterval(tmGeoWatch, 1000);
+	document.addEventListener('visibilitychange', tmGeoWatch);
+	function tmGeoLoad() {
+		tmGeo.asked = Date.now();
+		tmGroupPost({mode: 'geo'}, function (res) {
+			if (!res.ok) return;
+			tmGeo.users = res.users;
+			tmGeo.zones = res.zones;
+			tmGeo.me = res.me;
+			tmGeo.got = Date.now();
+			if (tmCurrent == 'geo') tmGeoDraw();
+		});
+	}
+	// "Location" of the attachment menu
+	var tmGeoModal = document.getElementById('tm_geo_modal');
+	function tmGeoAsk(open) {
+		tmGeo.ask = open;
+		tmGeoModal.classList.toggle('tg-show', open);
+		document.getElementById('tm_geo_pic').innerHTML = '';
+		tmGeo.shown = null;
+		tmGeoWatch();
+		tmGeoAskDraw();
+	}
+	function tmGeoAskDraw() {
+		if (!tmGeo.ask) return;
+		var f = tmGeo.fix, bad = tmGeoBad(), status = document.getElementById('tm_geo_status'), pic = document.getElementById('tm_geo_pic'), text = bad ? tmGeoProblem(tmGeo.state) : (f ? tmGeoHow(f) : tmText.geoWait);
+		document.getElementById('tm_geo_send').disabled = bad || !f;
+		if (status.getAttribute('data-text') !== text) {
+			status.setAttribute('data-text', text);
+			status.textContent = text;
+			if (bad && tmGeoApp() && (tmGeo.state == 'permission' || tmGeo.state == 'location')) tmBleButton(status.appendChild(tmEl('div', 'tg-ya-row')), tmGeo.state == 'permission' ? tmText.btAllow : tmText.btSettings, function () { tmGeoDo('fix'); });
+		}
+		// the map moves only when the point has really changed
+		if (f && !bad && (!tmGeo.shown || tmCellWay(tmGeo.shown, f).m > 15)) {
+			tmGeo.shown = f;
+			pic.innerHTML = '';
+			pic.appendChild(tmGeoPicture(f.lat, f.lon, 380, 200));
+		}
+	}
+	function tmGeoHow(f) { return f.lat.toFixed(5) + ', ' + f.lon.toFixed(5) + (f.accuracy ? ' · ±' + tmCellDistance(f.accuracy) : ''); }
+	function tmGeoMessage(f, name) { return '📍 ' + (name || tmText.geoItem) + (f.accuracy ? ' (±' + tmCellDistance(f.accuracy) + ')' : '') + '\n' + tmGeoUrl(f.lat, f.lon); }
+	(function () {
+		var item = document.getElementById('tm_geo_item'), open = function () {
+			tmMenu.style.display = 'none';
+			if (!tmWho()) { document.getElementById('tm_status').textContent = tmText.chooseThis; return; }
+			tmGeoAsk(true);
+		};
+		item.addEventListener('click', open);
+		item.addEventListener('keydown', function (e) { if (e.key == 'Enter') open(); });
+		document.getElementById('tm_geo_cancel').addEventListener('click', function () { tmGeoAsk(false); });
+		tmGeoModal.addEventListener('click', function (e) { if (e.target === tmGeoModal) tmGeoAsk(false); });
+		document.getElementById('tm_geo_send').addEventListener('click', function () {
+			if (!tmGeo.fix || tmGeoBad()) return;
+			var text = tmGeoMessage(tmGeo.fix);
+			tmGeoAsk(false);
+			tmSendNow([['message', text]]);
+		});
+	})();
+	// "Mark now": a good point, or the best one of 15 seconds
+	function tmGeoMarkTry() {
+		if (!tmGeo.marking) return;
+		var f = tmGeo.fix, late = Date.now() - tmGeo.marking > 15000, end = function (text) { tmGeo.marking = 0; tmGeo.status = text; };
+		if (tmGeoBad()) { end(tmGeoProblem(tmGeo.state)); return; }
+		if (!f || (!late && !(f.accuracy <= 50 && Date.now() - tmGeo.at < 30000))) {
+			if (late && Date.now() - tmGeo.marking > 40000) end(tmText.geoNoPlace);
+			return;
+		}
+		end('…');
+		tmGroupPost(Object.assign({mode: 'geo_mark'}, f), function (res) {
+			tmGeo.status = res.ok ? tmText.geoMarked + ': ' + tmText.geoNow : tmText.geoNoAccess;
+			tmGeoLoad();
+			tmGeoDraw();
+		}, function () { tmGeo.status = tmText.geoNoServer; tmGeoDraw(); });
+	}
+	function tmGeoSpan(sec) { return sec < 3600 ? tmText.geoMins.replace('%s', Math.max(1, Math.round(sec / 60))) : tmText.geoHours.replace('%s', Math.round(sec / 3600)); }
+	function tmGeoAgo(sec) {
+		if (sec < 60) return tmText.geoNow;
+		return sec < 3600 ? tmText.geoMin.replace('%s', Math.floor(sec / 60)) : (sec < 86400 ? tmText.geoHour.replace('%s', Math.floor(sec / 3600)) : tmText.geoDay.replace('%s', Math.floor(sec / 86400)));
+	}
+	function tmGeoUserAgo(u) { return u.ago + Math.round((Date.now() - tmGeo.got) / 1000); }
+	function tmGeoName(u) { return tmTitles['user:' + u.id] || '#' + u.id; }
+	function tmGeoFace(u, cls) {
+		var el = tmEl('div', 'tg-avatar' + (cls || ''));
+		tmAvatar(el, {key: 'user:' + u.id, type: 'user', title: tmGeoName(u)});
+		return el;
+	}
+	// the map library is loaded when the chat is opened for the first time
+	function tmGeoLibrary(done) {
+		if (window.L && window.L.map) { done(); return; }
+		tmGeo.waiting = done;
+		if (tmGeo.loading) return;
+		tmGeo.loading = true;
+		var path = '<#ROOTHTML#>templates/app_messages/js/leaflet/leaflet', css = document.createElement('link'), js = document.createElement('script');
+		css.rel = 'stylesheet';
+		css.href = path + '.css';
+		js.src = path + '.js';
+		js.onload = function () { tmGeo.loading = false; tmGeo.waiting(); };
+		js.onerror = function () { tmGeo.loading = false; };
+		document.head.appendChild(css);
+		document.head.appendChild(js);
+	}
+	function tmGeoMapStart(el) {
+		if (tmGeo.map) { try { tmGeo.map.remove(); } catch (e) {} tmGeo.map = null; }
+		tmGeoLibrary(function () {
+			if (!document.contains(el) || tmGeo.map) return;
+			var map = L.map(el, {attributionControl: true}).setView([50, 40], 3);
+			map.attributionControl.setPrefix(false);
+			L.tileLayer(tmGeoTiles, {maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>', referrerPolicy: 'strict-origin-when-cross-origin'})
+				.on('tileerror', function () { tmGeo.noTiles = true; }).on('tileload', function () { tmGeo.noTiles = false; }).addTo(map);
+			tmGeo.map = map;
+			tmGeo.marks = {};
+			tmGeo.layer = L.layerGroup().addTo(map);
+			tmGeo.fitted = false;
+			tmGeo.drawn = '';
+			tmGeoDraw();
+			if (tmGeo.track) tmGeoTrack(tmGeo.track);
+		});
+	}
+	function tmGeoMapDraw() {
+		var map = tmGeo.map, users = tmGeo.users || [], f = !tmGeoBad() && tmGeo.fix, keep = {};
+		if (!map) return;
+		map.invalidateSize();
+		var zones = JSON.stringify(tmGeo.zones);
+		if (tmGeo.drawn != zones) {
+			tmGeo.drawn = zones;
+			tmGeo.layer.clearLayers();
+			tmGeo.zones.forEach(function (z) { L.circle([z.lat, z.lon], {radius: z.range, color: '#2e9e5b', weight: 1, fillOpacity: .1}).bindTooltip(tmEl('span', '', z.title)).addTo(tmGeo.layer); });
+		}
+		users.forEach(function (u) {
+			keep['u' + u.id] = 1;
+			var m = tmGeo.marks['u' + u.id], old = tmGeoUserAgo(u) > 7200;
+			if (!m) {
+				m = tmGeo.marks['u' + u.id] = L.marker([u.lat, u.lon], {title: tmGeoName(u), icon: L.divIcon({html: tmGeoFace(u, ' tg-geo-face'), className: '', iconSize: [34, 34]})}).addTo(map);
+				m.on('click', function () { tmGeo.open = u.id; tmGeo.rows = {}; tmGeoDraw(); });
+			}
+			m.setLatLng([u.lat, u.lon]);
+			m.setOpacity(old ? .6 : 1);
+		});
+		if (f) {
+			keep.me = keep.circle = 1;
+			if (!tmGeo.marks.me) {
+				tmGeo.marks.circle = L.circle([f.lat, f.lon], {radius: f.accuracy || 1, color: '#1e88e5', weight: 1, fillOpacity: .12, interactive: false}).addTo(map);
+				tmGeo.marks.me = L.circleMarker([f.lat, f.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#1e88e5', fillOpacity: 1}).addTo(map);
+			}
+			tmGeo.marks.me.setLatLng([f.lat, f.lon]);
+			tmGeo.marks.circle.setLatLng([f.lat, f.lon]).setRadius(f.accuracy || 1);
+		}
+		Object.keys(tmGeo.marks).forEach(function (k) { if (!keep[k]) { map.removeLayer(tmGeo.marks[k]); delete tmGeo.marks[k]; } });
+		if (!tmGeo.fitted && (tmGeo.users || f)) {
+			var points = users.map(function (u) { return [u.lat, u.lon]; }).concat(f ? [[f.lat, f.lon]] : []);
+			if (points.length) { tmGeo.fitted = true; map.fitBounds(points, {padding: [40, 40], maxZoom: 15}); }
+		}
+	}
+	function tmGeoTrack(id) {
+		if (tmGeo.line && tmGeo.map) tmGeo.map.removeLayer(tmGeo.line);
+		tmGeo.line = null;
+		tmGeo.track = id;
+		tmGeo.trackNote = id ? '…' : '';
+		tmGeo.rows = {};
+		tmGeoDraw();
+		if (!id) return;
+		tmGroupPost({mode: 'geo_track', id: id}, function (res) {
+			if (!res.ok || tmGeo.track != id || !tmGeo.map) return;
+			var points = res.track.map(function (p) { return [p[1], p[2]]; }), way = 0;
+			res.track.forEach(function (p, n) { if (n) way += tmCellWay({lat: res.track[n - 1][1], lon: res.track[n - 1][2]}, {lat: p[1], lon: p[2]}).m; });
+			tmGeo.trackNote = points.length > 1 ? tmText.geoTrack + ': ' + tmCellDistance(way) : tmText.geoNoTrack;
+			if (points.length > 1) {
+				tmGeo.line = L.layerGroup([L.polyline(points, {color: '#e53935', weight: 4, opacity: .7})].concat(res.track.map(function (p) { return L.circleMarker([p[1], p[2]], {radius: 4, color: '#e53935', weight: 1, fillColor: '#fff', fillOpacity: 1}).bindTooltip(tmYaStamp(p[0])); }))).addTo(tmGeo.map);
+				tmGeo.map.fitBounds(points, {padding: [30, 30], maxZoom: 16});
+			}
+			tmGeoDraw();
+		}, function () { tmGeo.trackNote = tmText.geoNoServer; tmGeoDraw(); });
+	}
+	function tmGeoRow(u) {
+		var open = tmGeo.open == u.id, sig = JSON.stringify([open, tmGeo.track == u.id]), row = tmGeo.rows[u.id], f = !tmGeoBad() && tmGeo.fix, home = tmGeo.zones.filter(function (z) { return z.home; })[0], ago = tmGeoUserAgo(u);
+		if (!row || row.sig != sig) {
+			var el = tmEl('div', 'tg-ya-card'), head = tmEl('button', 'tg-wifi-head'), name = tmEl('span', 'tg-ya-name');
+			row = tmGeo.rows[u.id] = {sig: sig, el: el, sub: tmEl('span', ''), ago: tmEl('b', ''), more: tmEl('div', 'tg-ble-packs')};
+			head.type = 'button';
+			head.setAttribute('aria-expanded', open ? 'true' : 'false');
+			head.appendChild(tmGeoFace(u));
+			name.appendChild(tmEl('div', '', tmGeoName(u)));
+			name.appendChild(row.sub);
+			head.appendChild(name);
+			head.appendChild(row.ago);
+			head.addEventListener('click', function () {
+				tmGeo.open = open ? 0 : u.id;
+				var now = tmGeo.users.filter(function (x) { return x.id == u.id; })[0];
+				if (!open && now && tmGeo.map) tmGeo.map.setView([now.lat, now.lon], Math.max(tmGeo.map.getZoom(), 15));
+				tmGeoDraw();
+			});
+			el.appendChild(head);
+			if (open) {
+				el.appendChild(row.more);
+				var line = el.appendChild(tmEl('div', 'tg-ya-row tg-ya-buttons')), last = function () { return tmGeo.users.filter(function (x) { return x.id == u.id; })[0] || u; };
+				tmBleButton(line, tmGeo.track == u.id ? tmText.geoTrackHide : tmText.geoTrack, function () { tmGeoTrack(tmGeo.track == u.id ? 0 : u.id); });
+				tmBleButton(line, tmText.geoOnMap, function () { tmGeoOpenMap(last().lat, last().lon, tmGeoName(u)); });
+			}
+		}
+		var stay = u.since ? u.ts - u.since : 0;
+		tmNetPut(row.sub, [u.place || (home ? tmText.geoHome + ' ' + tmCellDistance(tmCellWay(home, u).m) : ''), u.speed >= 3 ? tmCellNumber(u.speed) + ' ' + tmText.geoKmh : (stay >= 600 ? tmText.geoHereFor + ' ' + tmGeoSpan(stay) : ''), u.battery >= 0 ? (u.charging ? '⚡' : '🔋') + u.battery + '%' : ''].filter(Boolean).join(' · '));
+		tmNetPut(row.ago, tmGeoAgo(ago));
+		row.el.classList.toggle('tg-geo-old', ago > 7200);
+		if (open) {
+			var way = f && u.id != tmGeo.me ? tmCellWay(f, u) : null;
+			tmNetPut(row.more, [tmGeoHow(u), way ? tmText.geoYou + ': ' + tmCellDistance(way.m) + ', ' + way.side : '', u.device || '', tmGeo.track == u.id ? tmGeo.trackNote : ''].filter(Boolean).join('\n'));
+		}
+		return row.el;
+	}
+	// signals of the satellites by systems: solid ones are used for the position
+	function tmGeoSatsSvg(sats, w, h, c) {
+		var short = {GPS: 'GPS', GLONASS: 'GLO', BeiDou: 'BDS', Galileo: 'GAL', QZSS: 'QZS', SBAS: 'SBAS', NavIC: 'NAV'}, order = Object.keys(short), left = 24, right = 4, top = 8, bottom = 20;
+		var groups = order.map(function (name) { return {name: name, list: sats.filter(function (s) { return s.system == name && s.cn0 > 0; }).sort(function (a, b) { return a.id - b.id; })}; }).filter(function (g) { return g.list.length; });
+		var units = groups.reduce(function (n, g) { return n + Math.max(4, g.list.length) + 1; }, 0) || 1, unit = Math.min(28, (w - left - right) / units), x = left + 4, y = function (v) { return top + (1 - Math.min(55, v) / 55) * (h - top - bottom); }, svg = '';
+		[0, 20, 40].forEach(function (v) { svg += '<line x1="' + left + '" x2="' + (w - right) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="' + c.grid + '"/><text x="' + (left - 4) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + '</text>'; });
+		groups.forEach(function (g) {
+			var color = tmColors[order.indexOf(g.name)], size = Math.max(4, g.list.length) * unit, at = x + (size - g.list.length * unit) / 2;
+			g.list.forEach(function (s) {
+				svg += '<rect x="' + (at + unit * .1) + '" y="' + y(s.cn0) + '" width="' + unit * .8 + '" height="' + (y(0) - y(s.cn0)) + '" rx="' + Math.min(3, unit * .2) + '" fill="' + color + '" fill-opacity="' + (s.used ? 1 : .25) + '" stroke="' + color + '"><title>' + g.name + ' ' + s.id + ': ' + s.cn0 + ' dB-Hz</title></rect>';
+				at += unit;
+			});
+			svg += '<text x="' + (x + size / 2) + '" y="' + (h - 5) + '" text-anchor="middle">' + short[g.name] + '</text>';
+			x += size + unit;
+		});
+		return svg;
+	}
+	function tmGeoSatsNote() {
+		var seen = (tmGeo.sats || []).filter(function (s) { return s.cn0 > 0; });
+		return seen.length ? tmText.geoSatsLine.replace('%s', seen.length).replace('%s', seen.filter(function (s) { return s.used; }).length) : '';
+	}
+	function tmRenderGeo() {
+		var list = document.getElementById('tm_list');
+		if (!list.querySelector('.tg-geo')) {
+			list.innerHTML = '';
+			var box = tmEl('div', 'tg-rss tg-ya tg-geo tg-net-body'), card = function (title) {
+				var el = box.appendChild(tmEl('div', 'tg-ya-card'));
+				if (title) el.appendChild(tmEl('div', 'tg-ble-note', title));
+				return el;
+			};
+			var map = card('');
+			map.appendChild(tmEl('div', 'tg-geo-map'));
+			map.appendChild(tmEl('div', 'tg-ble-note'));
+			box.appendChild(tmEl('div', 'tg-ya-note'));
+			box.appendChild(tmEl('div', 'tg-wifi-list'));
+			var phone = card(tmText.geoPhone);
+			phone.appendChild(tmEl('div', 'tg-ble-packs'));
+			phone.appendChild(tmEl('div', 'tg-ya-row tg-ya-buttons'));
+			tmBleButton(phone.lastChild, tmText.geoShare, function () { if (tmGeo.fix) tmAppShare({text: tmGeoMessage(tmGeo.fix), items: []}); });
+			tmBleButton(phone.lastChild, tmText.geoOnMap, function () { if (tmGeo.fix) tmGeoOpenMap(tmGeo.fix.lat, tmGeo.fix.lon); });
+			var sats = card(tmText.geoSats);
+			sats.appendChild(tmEl('div', 'tg-cell-plot tg-wifi-plot'));
+			sats.appendChild(tmEl('div', 'tg-ble-note'));
+			tmBleButton(sats.appendChild(tmEl('div', 'tg-ya-row')), tmText.chartSend, function () {
+				var now = tmGeo.sats;
+				tmPlotSend(tmText.geoSats + ', dB-Hz', tmYaStamp(Date.now() / 1000) + ' · ' + tmGeoSatsNote(), 340, function (w, h, c) { return tmGeoSatsSvg(now, w, h, c); });
+			});
+			card('');
+			list.appendChild(box);
+			list.scrollTop = 0;
+			tmGeo.rows = {};
+			tmGeo.asked = 0;
+			tmGeoMapStart(map.firstChild);
+		}
+		tmGeoWatch();
+		tmGeoDraw();
+	}
+	function tmGeoDraw() {
+		var box = document.querySelector('#tm_list .tg-geo');
+		if (!box) return;
+		var show = function (el, on) { el.style.display = on ? '' : 'none'; }, app = tmGeoApp(), bad = tmGeoBad(), f = !bad && tmGeo.fix, users = tmGeo.users, note = box.children[1], phone = box.children[3], sats = box.children[4];
+		tmGeoMapDraw();
+		tmNetPut(box.children[0].lastChild, tmGeo.noTiles ? tmText.geoNoTiles : (users ? (users.length ? tmText.geoUsers + ': ' + users.length : tmText.geoNobody) : '…'));
+		var text = app && bad ? tmGeoProblem(tmGeo.state) : '';
+		if (note.getAttribute('data-text') !== text) {
+			note.setAttribute('data-text', text);
+			note.textContent = text;
+			var fix = {permission: tmText.btAllow, location: tmText.btSettings}[tmGeo.state];
+			if (text && fix) tmBleButton(note.appendChild(tmEl('div', 'tg-ya-row')), fix, function () { tmGeoDo('fix'); });
+			show(note, text);
+		}
+		tmBlePlace(box.children[2], (users || []).map(tmGeoRow));
+		show(phone, app && !bad);
+		show(sats, app && !bad);
+		show(phone.lastChild, f);
+		if (app && !bad) {
+			var way = f && f.bearing !== undefined && f.speed >= 1 ? tmText.clSides.split(',')[Math.round(f.bearing / 45) % 8] + ' (' + f.bearing + '°)' : '', line = function (name, v) { return v === undefined || v === '' ? '' : name + ': ' + v; };
+			tmNetPut(phone.children[1], !f ? tmText.geoWait : [line(tmText.geoCoords, f.lat.toFixed(6) + ', ' + f.lon.toFixed(6)), line(tmText.geoExact, f.accuracy ? '±' + tmCellDistance(f.accuracy) : ''),
+				line(tmText.geoAlt, f.alt === undefined ? '' : tmCellNumber(f.alt) + ' ' + tmText.clM + (f.alt_accuracy ? ' (±' + f.alt_accuracy + ')' : '')), line(tmText.geoSpeed, f.speed === undefined ? '' : tmCellNumber(f.speed, 1) + ' ' + tmText.geoKmh), line(tmText.geoWay, way),
+				line(tmText.geoSource, {gps: tmText.geoByGps, network: tmText.geoByNet}[f.provider] || f.provider), line(tmText.geoAt, tmYaClock(new Date(f.at * 1000)) + ', ' + tmGeoAgo((Date.now() - tmGeo.at) / 1000))].filter(Boolean).join('\n'));
+			var info = tmGeoSatsNote(), plot = sats.children[1], sig = JSON.stringify(tmGeo.sats) + plot.clientWidth;
+			show(plot, info);
+			show(sats.lastChild, info);
+			tmNetPut(sats.children[2], info || tmText.geoSatsWait);
+			if (info && plot.clientWidth && tmGeo.plotted != sig || (info && !plot.firstChild && plot.clientWidth)) {
+				tmGeo.plotted = sig;
+				plot.innerHTML = '<svg role="img" aria-label="' + tmYaEscape(tmText.geoSats + ': ' + info) + '">' + tmGeoSatsSvg(tmGeo.sats, plot.clientWidth, 130, {grid: 'var(--tg-border)'}) + '</svg>';
+			}
+		}
+		tmGeoMarkDraw(box.children[5]);
+	}
+	// "Mark my position": the settings are kept by the app, in this phone
+	function tmGeoMarkDraw(card) {
+		var b = tmGeoApp() ? tmGeo.back : null, mine = (tmGeo.users || []).some(function (u) { return u.id == tmGeo.me; });
+		var sig = JSON.stringify([tmGeo.users && tmGeo.me, mine, b && [b.on, b.minutes, b.exact, b.always]]);
+		var set = function (change) {
+			var on = !b.on && change.on;
+			tmGeo.back = Object.assign({}, b, change);
+			tmGeoDo('back', {on: tmGeo.back.on, minutes: tmGeo.back.minutes, exact: tmGeo.back.exact});
+			if (on && tmGeo.state == 'permission') tmGeoDo('fix');
+			tmGeoDraw();
+		};
+		if (card.getAttribute('data-sig') !== sig) {
+			card.setAttribute('data-sig', sig);
+			card.innerHTML = '';
+			card.style.display = tmGeo.users ? '' : 'none';
+			var check = function (title, on, change) {
+				var row = card.appendChild(tmEl('label', '')), input = document.createElement('input');
+				input.type = 'checkbox';
+				input.checked = on;
+				input.addEventListener('change', function () { change(input.checked); });
+				row.appendChild(tmEl('span', '', title));
+				row.appendChild(input);
+			};
+			if (tmGeo.me) {
+				if (b) {
+					check(tmText.geoMark, b.on, function (on) { set({on: on}); });
+					card.appendChild(tmEl('div', 'tg-ble-note', tmText.geoMarkNote));
+					if (b.on) {
+						var row = card.appendChild(tmEl('label', '')), select = document.createElement('select');
+						b.periods.forEach(function (n) { var o = tmEl('option', '', tmGeoSpan(n * 60)); o.value = n; o.selected = n == b.minutes; select.appendChild(o); });
+						select.addEventListener('change', function () { set({minutes: +select.value}); });
+						row.appendChild(tmEl('span', '', tmText.geoPeriod));
+						row.appendChild(select);
+						check(tmText.geoBySats + ' (' + tmText.geoBySatsNote + ')', b.exact, function (on) { set({exact: on}); });
+						if (!b.always) {
+							card.appendChild(tmEl('div', 'tg-ble-note', tmText.geoAlways));
+							tmBleButton(card.appendChild(tmEl('div', 'tg-ya-row')), tmText.geoAlwaysSet, function () { tmGeoDo('always'); });
+						}
+					}
+				} else if (!tmGeoApp()) card.appendChild(tmEl('div', 'tg-ble-note', tmText.geoMarkApp));
+				var buttons = card.appendChild(tmEl('div', 'tg-ya-row tg-ya-buttons'));
+				tmBleButton(buttons, tmText.geoMarkNow, function () { tmGeo.marking = Date.now(); tmGeo.status = tmText.geoWait; tmGeoWatch(); tmGeoDraw(); });
+				if (mine) tmBleButton(buttons, tmText.geoForget, function () {
+					if (confirm(tmText.geoForgetAsk)) tmGroupPost({mode: 'geo_forget'}, function (res) { tmGeo.status = res.ok ? '' : tmText.geoNoAccess; tmGeoLoad(); }, function () { tmGeo.status = tmText.geoNoServer; tmGeoDraw(); });
+				});
+			}
+			card.appendChild(tmEl('div', 'tg-ble-note'));
+		}
+		var errors = {permission: tmText.geoPermission, location: tmText.geoLocation, no_place: tmText.geoNoPlace, no_server: tmText.geoNoServer};
+		tmNetPut(card.lastChild, tmGeo.me ? tmGeo.status || (b && b.on ? [b.at ? tmText.geoMarked + ': ' + tmYaStamp(b.at) : '', b.error ? tmText.geoMarkError + ': ' + (errors[b.error] || tmText.geoNoAccess) : ''].filter(Boolean).join(' · ') : '') : tmText.geoMarkUser);
 	}
 	// "Charts": pictures are drawn by the server one after another, a new one in 5 minutes
 	var tmChart = null, tmChartQueue = [], tmChartBusy = false;

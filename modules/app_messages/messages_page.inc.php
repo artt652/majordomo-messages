@@ -275,7 +275,7 @@ if ($lock != '') {
     foreach (array('TITLES_JSON', 'STATUS_JSON', 'COLORS_JSON', 'EMOJIS_JSON', 'REACTIONS_JSON', 'MORE_JSON', 'AVATARS_JSON', 'PINS_JSON') as $k) {
         $out[$k] = '{}';
     }
-    $out['USER_NAME_JSON'] = '""';
+    $out['USER_NAME_JSON'] = $out['GEO_TILES_JSON'] = '""';
     $out['ME_USER_KEY'] = '';
     $out['USER_BY_KEY'] = 0;
     $out['WS_EXTERNAL_JSON'] = '""';
@@ -585,6 +585,11 @@ if ($can_write) {
     $chats[] = array('key' => 'net', 'type' => 'net', 'title' => messagesLang('MESSAGES_NET'), 'members' => array(), 'readonly' => 1);
     $chats[] = array('key' => 'cell', 'type' => 'cell', 'title' => messagesLang('MESSAGES_CELL'), 'members' => array(), 'readonly' => 1);
 }
+// "Location": where the users are, in browsers too
+$geo_on = $can_write && messagesGeoAllowed($this->config, $user_id, $cam_admin);
+if ($geo_on) {
+    $chats[] = array('key' => 'geo', 'type' => 'geo', 'title' => messagesLang('MESSAGES_GEO'), 'members' => array(), 'readonly' => 1);
+}
 // rooms: the terminals of the room and all users
 $rooms = SQLSelect("SELECT ID, TITLE FROM locations ORDER BY PRIORITY DESC, TITLE");
 foreach ($rooms as $room) {
@@ -663,7 +668,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|net|cell|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|net|cell|geo|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
@@ -1159,6 +1164,34 @@ if (gr('mode') == 'net_arp' || gr('mode') == 'net_wake') {
     }
     $finish_session();
     $json_out(gr('mode') == 'net_arp' ? messagesNetArp((string)gr('ips')) : array('ok' => messagesNetWake((string)gr('mac')) ? 1 : 0));
+}
+// Positions of the users: the list, the way of one of them, a mark and deleting the marks
+if (in_array(gr('mode'), array('geo', 'geo_track', 'geo_mark', 'geo_forget'), true)) {
+    if (!$geo_on) {
+        $json_out(array('ok' => 0, 'error' => 'no_access'));
+    }
+    if (gr('mode') == 'geo') {
+        $json_out(array_merge(array('ok' => 1, 'me' => $user_id), messagesGeoList($all_users)));
+    }
+    if (gr('mode') == 'geo_track') {
+        $json_out(array('ok' => 1, 'id' => gr('id', 'int'), 'track' => isset($all_users[gr('id', 'int')]) ? messagesGeoTrack(gr('id', 'int')) : array()));
+    }
+    if (!$user_id || $peek || $_SERVER['REQUEST_METHOD'] != 'POST') {
+        $json_out(array('ok' => 0, 'error' => 'no_access'));
+    }
+    $finish_session();
+    if (gr('mode') == 'geo_forget') {
+        messagesGeoForget($user_id);
+        $json_out(array('ok' => 1));
+    }
+    $point = messagesGeoPoint($_POST);
+    if (isset($point['error'])) {
+        $json_out(array('ok' => 0, 'error' => $point['error']));
+    }
+    messagesGeoSave($user_id, $point);
+    $respond_now(array('ok' => 1)); // scenarios may take long
+    messagesGeoTell(SQLSelectOne("SELECT * FROM users WHERE ID=" . (int)$user_id), $point);
+    exit;
 }
 // News: a page of the list, title and link to a chat
 if (gr('mode') == 'rss') {
@@ -2002,6 +2035,7 @@ $out['USER_BY_KEY'] = $user_by_key ? 1 : 0;
 $out['USER_ONLY'] = ($me_name == '' && $user_id) ? 1 : 0;
 $out['USER_TITLE'] = $user_id ? htmlspecialchars($titles['user:' . $user_id], ENT_QUOTES, 'UTF-8') : '';
 $out['AVATARS_JSON'] = json_encode((object)$user_avatars, $flags);
+$out['GEO_TILES_JSON'] = json_encode(messagesGeoTiles($this->config), $flags);
 $out['TITLES_JSON'] = json_encode((object)$titles, $flags);
 $out['STATUS_JSON'] = json_encode((object)$statuses, $flags);
 $out['COLORS_JSON'] = json_encode((object)$colors, $flags);
