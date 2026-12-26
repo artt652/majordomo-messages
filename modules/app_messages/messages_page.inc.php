@@ -583,6 +583,7 @@ if ($can_write) {
     $chats[] = array('key' => 'bluetooth', 'type' => 'bluetooth', 'title' => messagesLang('MESSAGES_BT'), 'members' => array(), 'readonly' => 1);
     $chats[] = array('key' => 'wifi', 'type' => 'wifi', 'title' => messagesLang('MESSAGES_WIFI'), 'members' => array(), 'readonly' => 1);
     $chats[] = array('key' => 'net', 'type' => 'net', 'title' => messagesLang('MESSAGES_NET'), 'members' => array(), 'readonly' => 1);
+    $chats[] = array('key' => 'cell', 'type' => 'cell', 'title' => messagesLang('MESSAGES_CELL'), 'members' => array(), 'readonly' => 1);
 }
 // rooms: the terminals of the room and all users
 $rooms = SQLSelect("SELECT ID, TITLE FROM locations ORDER BY PRIORITY DESC, TITLE");
@@ -662,7 +663,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|net|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|net|cell|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
