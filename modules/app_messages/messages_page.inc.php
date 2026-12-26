@@ -578,9 +578,10 @@ if ($reader_on) {
     $chats[] = array('key' => 'reader', 'type' => 'reader', 'title' => messagesLang('MESSAGES_READER'), 'members' => array(), 'readonly' => 1,
         'total' => messagesReaderCount(($me_name != '') ? 'terminal:' . $me_id : $me_user_key), 'terminals' => messagesMusicTerminals());
 }
-// devices nearby: heard by the phone itself, the page shows the chat only in the Android app
+// devices and networks nearby: heard by the phone itself, the page shows the chats only in the Android app
 if ($can_write) {
     $chats[] = array('key' => 'bluetooth', 'type' => 'bluetooth', 'title' => messagesLang('MESSAGES_BT'), 'members' => array(), 'readonly' => 1);
+    $chats[] = array('key' => 'wifi', 'type' => 'wifi', 'title' => messagesLang('MESSAGES_WIFI'), 'members' => array(), 'readonly' => 1);
 }
 // rooms: the terminals of the room and all users
 $rooms = SQLSelect("SELECT ID, TITLE FROM locations ORDER BY PRIORITY DESC, TITLE");
@@ -660,7 +661,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
