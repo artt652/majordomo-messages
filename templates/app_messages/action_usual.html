@@ -396,11 +396,8 @@
 	.tg-player-line { position: absolute; left: 0; right: 0; bottom: -9px; height: 20px; cursor: pointer; touch-action: none; }
 	.tg-player-line::before, .tg-player-line span { content: ""; position: absolute; left: 0; bottom: 9px; height: 3px; background: rgba(127,127,127,.3); width: 100%; transition: height .12s, bottom .12s; }
 	.tg-player-line span { width: 0; background: var(--tg-accent); }
-	.tg-player-line span::after { content: ""; position: absolute; right: -8px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: var(--tg-accent);
-		box-shadow: 0 1px 4px rgba(0,0,0,.4); transform: scale(0); transition: transform .12s; }
 	.tg-player.tg-seek .tg-player-line::before, .tg-player.tg-seek .tg-player-line span { height: 9px; bottom: 6px; }
 	.tg-player.tg-seek .tg-player-line::before { background: rgb(127,127,127); background: color-mix(in srgb, var(--tg-panel) 65%, rgb(127,127,127)); }
-	.tg-player.tg-seek .tg-player-line span::after { transform: none; }
 	.tg-player.tg-seek .tg-mus-time { font-size: 15px; font-weight: 600; color: var(--tg-accent); }
 	/* a swipe changes the track: the cover and the name follow the finger */
 	#tm_player { touch-action: pan-y; }
