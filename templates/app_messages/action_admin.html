@@ -33,6 +33,7 @@
 	<li><a href="#tab_rss" data-tab="tab_rss"><#LANG_MESSAGES_RSS#></a></li>
 	<li><a href="#tab_yandex" data-tab="tab_yandex"><#LANG_MESSAGES_YANDEX#></a></li>
 	<li><a href="#tab_tuya" data-tab="tab_tuya"><#LANG_MESSAGES_TUYA#></a></li>
+	<li><a href="#tab_geo" data-tab="tab_geo"><#LANG_MESSAGES_GEO#></a></li>
 	<li><a href="#tab_reader" data-tab="tab_reader"><#LANG_MESSAGES_READER#></a></li>
 	<li><a href="#tab_telegram" data-tab="tab_telegram">Telegram</a></li>
 	<li><a href="#tab_push" data-tab="tab_push">Android</a></li>
@@ -359,6 +360,35 @@
 </table>
 </div>
 [#endif PUSH_ENABLED#]
+</div>
+<div class="tab-pane" id="tab_geo">
+[#if SAVED="geo"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
+<p class="help-block">[#if GEO_MODULE="1"#]<#LANG_MESSAGES_GEO_MODULE#> <a href="?(panel:{action=app_gpstrack})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else GEO_MODULE#]<#LANG_MESSAGES_GEO_NO_MODULE#>[#endif GEO_MODULE#]</p>
+<form action="?" method="post" class="form-horizontal">
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_GEO_ACCESS#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="geo_access" class="form-control">
+			<option value="users"[#if GEO_ACCESS="users"#] selected[#endif GEO_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_USERS#></option>
+			<option value="admins"[#if GEO_ACCESS="admins"#] selected[#endif GEO_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_ADMINS#></option>
+			<option value="off"[#if GEO_ACCESS="off"#] selected[#endif GEO_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
+		</select>
+		<p class="help-block"><#LANG_MESSAGES_GEO_ACCESS_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_GEO_TILES#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<input type="text" name="geo_tiles" class="form-control" value="<#GEO_TILES#>" placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png">
+		<p class="help-block"><#LANG_MESSAGES_GEO_TILES_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button></div>
+</div>
+<input type="hidden" name="geo_save" value="1">
+<input type="hidden" name="tab" value="geo">
+</form>
 </div>
 <div class="tab-pane" id="tab_reader">
 [#if SAVED="reader"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
