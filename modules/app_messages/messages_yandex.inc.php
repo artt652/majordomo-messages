@@ -141,11 +141,12 @@ function messagesYandexViewReady()
 }
 
 // Grouping and order of the devices: each user and each terminal has its own, as the pinned chats. $owner: user:ID or terminal:ID
+// ($group - the default one); the Tuya chat uses the same table with "tuya:" before the owner
 // group - room, type, none; sort - name, on, own; devices - IDs; groups - keys of rooms and types in the own order
-function messagesYandexViewClean($data)
+function messagesYandexViewClean($data, $group = 'room')
 {
     $data = is_array($data) ? $data : array();
-    $view = array('group' => 'room', 'sort' => 'name', 'devices' => array(), 'groups' => array('room' => array(), 'type' => array()));
+    $view = array('group' => $group, 'sort' => 'name', 'devices' => array(), 'groups' => array('room' => array(), 'type' => array()));
     foreach (array('group' => array('room', 'type', 'none'), 'sort' => array('name', 'on', 'own')) as $key => $allowed) {
         if (isset($data[$key]) && in_array($data[$key], $allowed, true)) {
             $view[$key] = $data[$key];
@@ -166,11 +167,11 @@ function messagesYandexViewClean($data)
     return $view;
 }
 
-function messagesYandexView($owner)
+function messagesYandexView($owner, $group = 'room')
 {
     messagesYandexViewReady();
     $row = $owner != '' ? SQLSelectOne("SELECT DATA FROM messages_yandex_view WHERE OWNER='" . DBSafe($owner) . "' ORDER BY ID DESC LIMIT 1") : array();
-    return messagesYandexViewClean(!empty($row['DATA']) ? json_decode($row['DATA'], true) : array());
+    return messagesYandexViewClean(!empty($row['DATA']) ? json_decode($row['DATA'], true) : array(), $group);
 }
 
 function messagesYandexViewSave($owner, $json)
@@ -444,15 +445,27 @@ define('MESSAGES_YANDEX_BEAT', 3600);
 define('MESSAGES_YANDEX_DAYS', 30);
 define('MESSAGES_YANDEX_DIR', 'cms/cached/yandex_charts');
 
-function messagesYandexHistoryReady()
+// $table: messages_yandex_history or messages_tuya_history
+function messagesYandexHistoryReady($table = 'messages_yandex_history')
 {
-    static $ready = false;
-    if (!$ready) {
-        SQLExec("CREATE TABLE IF NOT EXISTS messages_yandex_history (ID int(10) unsigned NOT NULL auto_increment, CAP_ID int(10) NOT NULL DEFAULT '0',"
+    static $ready = array();
+    if (empty($ready[$table])) {
+        SQLExec("CREATE TABLE IF NOT EXISTS $table (ID int(10) unsigned NOT NULL auto_increment, CAP_ID int(10) NOT NULL DEFAULT '0',"
             . " VALUE float NOT NULL DEFAULT '0', ADDED int(10) NOT NULL DEFAULT '0', PRIMARY KEY (ID), KEY CAP_ID (CAP_ID, ADDED))");
-        $ready = true;
+        $ready[$table] = true;
     }
-    return $ready;
+}
+
+// The last record of everything: CAP_ID => row
+function messagesYandexHistoryLast($table = 'messages_yandex_history')
+{
+    messagesYandexHistoryReady($table);
+    $last = array();
+    foreach (SQLSelect("SELECT h.CAP_ID, h.VALUE, h.ADDED FROM $table h JOIN (SELECT CAP_ID, MAX(ADDED) AS ADDED FROM $table"
+        . " GROUP BY CAP_ID) l ON l.CAP_ID=h.CAP_ID AND l.ADDED=h.ADDED ORDER BY h.ID") as $row) {
+        $last[$row['CAP_ID']] = $row;
+    }
+    return $last;
 }
 
 // Every minute from processSubscription()
@@ -465,14 +478,9 @@ function messagesYandexRecord($config)
     if (!$state['live']) {
         return;
     }
-    messagesYandexHistoryReady();
     $now = time();
     $numbers = (int)date('i') % (MESSAGES_YANDEX_STEP / 60) == 0;
-    $last = array();
-    foreach (SQLSelect("SELECT h.CAP_ID, h.VALUE, h.ADDED FROM messages_yandex_history h JOIN (SELECT CAP_ID, MAX(ADDED) AS ADDED FROM messages_yandex_history"
-        . " GROUP BY CAP_ID) l ON l.CAP_ID=h.CAP_ID AND l.ADDED=h.ADDED ORDER BY h.ID") as $row) {
-        $last[$row['CAP_ID']] = $row;
-    }
+    $last = messagesYandexHistoryLast();
     $values = array();
     foreach (SQLSelect("SELECT c.ID, c.TITLE, c.VALUE, c.UPDATED, d.UPDATED AS REFRESHED FROM yadevices_capabilities c JOIN yadevices d ON d.ID=c.YADEVICE_ID"
         . " LEFT JOIN yadevices_capabilities o ON o.YADEVICE_ID=c.YADEVICE_ID AND o.TITLE='devices.online' WHERE c.VALUE!='' AND (o.ID IS NULL OR o.VALUE!='0')"
@@ -510,8 +518,10 @@ function messagesYandexRecord($config)
 
 function messagesYandexCleanup()
 {
-    if (SQLSelectOne("SHOW TABLES LIKE 'messages_yandex_history'")) {
-        SQLExec("DELETE FROM messages_yandex_history WHERE ADDED<" . (time() - MESSAGES_YANDEX_DAYS * 86400));
+    foreach (array('messages_yandex_history', 'messages_tuya_history') as $table) {
+        if (SQLSelectOne("SHOW TABLES LIKE '$table'")) {
+            SQLExec("DELETE FROM $table WHERE ADDED<" . (time() - MESSAGES_YANDEX_DAYS * 86400));
+        }
     }
     foreach ((array)glob(ROOT . MESSAGES_YANDEX_DIR . '/*', GLOB_ONLYDIR) as $dir) {
         if (filemtime($dir) < time() - 86400) {
@@ -521,13 +531,13 @@ function messagesYandexCleanup()
     }
 }
 
-// History of the property linked in the module, if MajorDoMo keeps it
-function messagesYandexLinked($cap, $from, $to = 0)
+// History of the property linked in the module, if MajorDoMo keeps it. $number($cap, $value) - a number or null
+function messagesYandexLinked($cap, $from, $to, $number)
 {
     $points = array();
     if ($cap['LINKED_OBJECT'] != '' && $cap['LINKED_PROPERTY'] != '' && getHistoryValueId($cap['LINKED_OBJECT'] . '.' . $cap['LINKED_PROPERTY'])) {
         foreach (getHistory($cap['LINKED_OBJECT'] . '.' . $cap['LINKED_PROPERTY'], $from, $to) as $row) {
-            $value = messagesYandexNumber($cap['TITLE'], $row['VALUE']);
+            $value = call_user_func($number, $cap, $row['VALUE']);
             if ($value !== null) {
                 $points[] = array(strtotime($row['ADDED']), $value);
             }
@@ -536,31 +546,20 @@ function messagesYandexLinked($cap, $from, $to = 0)
     return $points;
 }
 
-// Records of a sensor or a switch: cap, states (words "no" and "yes"), from, to, linked, raw - [time, value]; array() - not found
-function messagesYandexRaw($id, $hours)
+// Records of the period: from, to, linked, raw - [time, value]
+function messagesYandexRecords($cap, $hours, $states, $table, $number)
 {
-    $cap = SQLSelectOne("SELECT c.*, d.TITLE AS DEVICE FROM yadevices_capabilities c JOIN yadevices d ON d.ID=c.YADEVICE_ID WHERE c.ID=" . (int)$id);
-    $states = !empty($cap['ID']) ? messagesYandexStates($cap['TITLE']) : array();
-    if (empty($cap['ID']) || (empty($states) && strpos($cap['TITLE'], 'devices.properties.float.') !== 0)) {
-        return array();
-    }
     $now = time();
     $from = $now - (in_array($hours, array(1, 3, 6, 12, 24, 72, 168, 336, 720), true) ? $hours : 24) * 3600;
-    $instance = preg_replace('/^devices\.(properties\.\w+|capabilities)\./', '', $cap['TITLE']);
-    $words = array();
-    foreach ($states as $value) {
-        $words[] = $states[1] === '1' ? messagesLang($value ? 'MESSAGES_YANDEX_ON' : 'MESSAGES_YANDEX_OFF') : messagesYandexValue($instance, $value);
-    }
     $linked = true;
-    $raw = messagesYandexLinked($cap, $from);
+    $raw = messagesYandexLinked($cap, $from, 0, $number);
     // the last record before the period: a state can last for days, a number - for longer than a short period
-    $before = messagesYandexLinked($cap, $from - ($states ? 7 : 1) * 86400, $from - 1);
+    $before = messagesYandexLinked($cap, $from - ($states ? 7 : 1) * 86400, $from - 1, $number);
     if (!count($raw) && !count($before)) {
         $linked = false;
-        messagesYandexHistoryReady();
-        $raw = $before = array();
+        messagesYandexHistoryReady($table);
         $since = $from - MESSAGES_YANDEX_BEAT - 2 * MESSAGES_YANDEX_STEP;
-        foreach (SQLSelect("SELECT ADDED, VALUE FROM messages_yandex_history WHERE CAP_ID=" . (int)$cap['ID'] . " AND ADDED>=$since ORDER BY ADDED, ID") as $row) {
+        foreach (SQLSelect("SELECT ADDED, VALUE FROM $table WHERE CAP_ID=" . (int)$cap['ID'] . " AND ADDED>=$since ORDER BY ADDED, ID") as $row) {
             if ($row['ADDED'] < $from) {
                 $before = array(array((int)$row['ADDED'], (float)$row['VALUE']));
             } else {
@@ -572,13 +571,41 @@ function messagesYandexRaw($id, $hours)
         $before = end($before);
         array_unshift($raw, array($from, $before[1]));
     }
-    return array('cap' => $cap, 'instance' => $instance, 'states' => $words, 'from' => $from, 'to' => $now, 'linked' => $linked, 'raw' => $raw);
+    return array('from' => $from, 'to' => $now, 'linked' => $linked, 'raw' => $raw);
+}
+
+// Records of a sensor or a switch with states (words "no" and "yes"), unit, title and file (its name); array() - not found
+function messagesYandexRaw($id, $hours)
+{
+    $cap = SQLSelectOne("SELECT c.*, d.TITLE AS DEVICE FROM yadevices_capabilities c JOIN yadevices d ON d.ID=c.YADEVICE_ID WHERE c.ID=" . (int)$id);
+    $states = !empty($cap['ID']) ? messagesYandexStates($cap['TITLE']) : array();
+    if (empty($cap['ID']) || (empty($states) && strpos($cap['TITLE'], 'devices.properties.float.') !== 0)) {
+        return array();
+    }
+    $instance = messagesYandexInstance($cap['TITLE']);
+    $words = array();
+    foreach ($states as $value) {
+        $words[] = $states[1] === '1' ? messagesLang($value ? 'MESSAGES_YANDEX_ON' : 'MESSAGES_YANDEX_OFF') : messagesYandexValue($instance, $value);
+    }
+    $name = $instance == 'on_off' ? '' : messagesYandexName(preg_replace('/^toggle\./', '', $instance));
+    return messagesYandexRecords($cap, $hours, count($states) > 0, 'messages_yandex_history', 'messagesYandexCapNumber')
+        + array('states' => $words, 'unit' => messagesYandexUnit(preg_replace('/^.*\./', '', $cap['TITLE'])),
+            'title' => $cap['DEVICE'] . ($name != '' ? ' - ' . $name : ''), 'file' => $instance);
+}
+
+function messagesYandexCapNumber($cap, $value)
+{
+    return messagesYandexNumber($cap['TITLE'], $value);
+}
+
+function messagesYandexInstance($title)
+{
+    return preg_replace('/^devices\.(properties\.\w+|capabilities)\./', '', $title);
 }
 
 // Points for the chart: [time, value]; breaks in the own records are null values
-function messagesYandexHistory($id, $hours)
+function messagesYandexHistory($data)
 {
-    $data = messagesYandexRaw($id, $hours);
     if (empty($data)) {
         return array('error' => 'not_found');
     }
@@ -586,7 +613,7 @@ function messagesYandexHistory($id, $hours)
     $linked = $data['linked'];
     $from = $data['from'];
     $now = $data['to'];
-    $res = array('from' => $from, 'to' => $now, 'points' => array(), 'unit' => messagesYandexUnit(preg_replace('/^.*\./', '', $data['cap']['TITLE'])), 'linked' => $linked ? 1 : 0);
+    $res = array('from' => $from, 'to' => $now, 'points' => array(), 'unit' => $data['unit'], 'linked' => $linked ? 1 : 0);
     if (count($data['states'])) {
         return messagesYandexStateHistory($data, array('unit' => '', 'states' => $data['states'], 'min' => 0, 'max' => 1) + $res);
     }
@@ -680,43 +707,39 @@ function messagesYandexFolder()
     return (is_dir(ROOT . $dir) || @mkdir(ROOT . $dir, 0777, true)) ? $dir . '/' : '';
 }
 
-function messagesYandexFileName($id)
+function messagesYandexFileName($data)
 {
-    $cap = SQLSelectOne("SELECT TITLE FROM yadevices_capabilities WHERE ID=" . (int)$id);
-    return preg_replace('/\W+/', '_', !empty($cap['TITLE']) ? preg_replace('/^devices\.(properties\.\w+|capabilities)\./', '', $cap['TITLE']) : 'chart') . date('_Y-m-d_H-i');
+    return (!empty($data['file']) ? preg_replace('/\W+/', '_', $data['file']) : 'chart') . date('_Y-m-d_H-i');
 }
 
 // All records of the period, not averaged. Returns the path from the site root or ''
-function messagesYandexCsv($id, $hours)
+function messagesYandexCsv($data)
 {
-    $data = messagesYandexRaw($id, $hours);
     $dir = !empty($data['raw']) ? messagesYandexFolder() : '';
     if ($dir == '') {
         return '';
     }
     // spreadsheets with these languages expect a decimal comma
     $comma = defined('SETTINGS_SITE_LANGUAGE') && in_array(SETTINGS_SITE_LANGUAGE, array('ru', 'ua'), true);
-    $unit = messagesYandexUnit(preg_replace('/^.*\./', '', $data['cap']['TITLE']));
-    $name = $data['instance'] == 'on_off' ? '' : messagesYandexName(preg_replace('/^toggle\./', '', $data['instance']));
-    $title = str_replace('"', '""', $data['cap']['DEVICE'] . ($name != '' ? ' - ' . $name : '') . ($unit != '' && !$data['states'] ? ', ' . $unit : ''));
+    $title = str_replace('"', '""', $data['title'] . ($data['unit'] != '' && !$data['states'] ? ', ' . $data['unit'] : ''));
     // a cell must not start a formula
     $text = "\xEF\xBB\xBF" . messagesLang('MESSAGES_YANDEX_TIME') . ($comma ? ';' : ',') . '"' . (preg_match('/^[=+\-@]/', $title) ? "'" : '') . $title . "\"\r\n";
     foreach ($data['raw'] as $point) {
         $value = count($data['states']) ? $data['states'][$point[1] ? 1 : 0] : (string)round($point[1], 3);
         $text .= date('Y-m-d H:i:s', $point[0]) . ($comma ? ';' . str_replace('.', ',', $value) : ',' . str_replace(',', '.', $value)) . "\r\n";
     }
-    $path = $dir . messagesYandexFileName($id) . '.csv';
+    $path = $dir . messagesYandexFileName($data) . '.csv';
     return @file_put_contents(ROOT . $path, $text) ? $path : '';
 }
 
 // The page draws the picture; $file - an item of $_FILES. Returns the path from the site root or ''
-function messagesYandexPicture($id, $file)
+function messagesYandexPicture($data, $file)
 {
     $info = (!empty($file['tmp_name']) && is_uploaded_file($file['tmp_name']) && (int)$file['size'] <= 3 * 1024 * 1024) ? @getimagesize($file['tmp_name']) : false;
     if (!$info || $info[2] != IMAGETYPE_PNG || $info[0] > 4000 || $info[1] > 4000) {
         return '';
     }
     $dir = messagesYandexFolder();
-    $path = $dir . messagesYandexFileName($id) . '.png';
+    $path = $dir . messagesYandexFileName($data) . '.png';
     return ($dir != '' && move_uploaded_file($file['tmp_name'], ROOT . $path)) ? $path : '';
 }

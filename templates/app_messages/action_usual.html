@@ -431,6 +431,10 @@
 	.tg-ya-row b { min-width: 48px; text-align: right; font-weight: 500; white-space: nowrap; }
 	.tg-ya-row select, .tg-ya-row input[type=text] { flex: 1.6; min-width: 0; height: 34px; border: 1px solid var(--tg-muted); border-radius: 10px; padding: 0 8px; font-size: 16px; background: transparent; color: inherit; }
 	.tg-ya-row select option { color: #000; }
+	.tg-ya-row input[type=color] { width: 56px; height: 34px; padding: 2px; border: 1px solid var(--tg-muted); border-radius: 10px; background: transparent; cursor: pointer; }
+	.tg-ya-buttons { flex-wrap: wrap; }
+	.tg-ya-buttons > span { flex: 1 0 100%; }
+	.tg-ya-buttons .tg-ya-btn { min-height: 36px; max-width: 100%; overflow-wrap: anywhere; }
 	.tg-ya-more { border: 0; background: none; padding: 6px 0 0; font-size: 13px; color: var(--tg-accent); cursor: pointer; }
 	.tg-ya-play { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 	.tg-ya-play img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; }
@@ -1000,6 +1004,7 @@
 		yaNoHistory: '<#LANG_MESSAGES_YANDEX_NO_HISTORY#>', yaEmpty: '<#LANG_MESSAGES_YANDEX_EMPTY#>',
 		yaMore: '<#LANG_MESSAGES_YANDEX_MORE#>', yaText: '<#LANG_MESSAGES_YANDEX_TEXT#>', yaSay: '<#LANG_MESSAGES_YANDEX_SAY#>', yaDo: '<#LANG_MESSAGES_YANDEX_DO#>',
 		yaOffline: '<#LANG_MESSAGES_YANDEX_OFFLINE#>', yaNoAuth: '<#LANG_MESSAGES_YANDEX_NO_AUTH#>', yaNoCycle: '<#LANG_MESSAGES_YANDEX_NO_CYCLE#>', yaFailed: '<#LANG_MESSAGES_YANDEX_FAILED#>', yaStation: '<#LANG_MESSAGES_YANDEX_STATION#>',
+		tuNoAuth: '<#LANG_MESSAGES_TUYA_NO_AUTH#>', tuNoCycle: '<#LANG_MESSAGES_TUYA_NO_CYCLE#>', tuFailed: '<#LANG_MESSAGES_TUYA_FAILED#>', tuNoAnswer: '<#LANG_MESSAGES_TUYA_NO_ANSWER#>', tuNoHistory: '<#LANG_MESSAGES_TUYA_NO_HISTORY#>', tuRun: '<#LANG_MESSAGES_TUYA_RUN#>',
 		bookCancel: '<#LANG_MESSAGES_CANCEL#>', bookAll: '<#LANG_MESSAGES_READER_LIBRARY#>', bookAdd: '<#LANG_MESSAGES_READER_ADD#>', bookPaste: '<#LANG_MESSAGES_READER_PASTE#>', bookNew: '<#LANG_MESSAGES_READER_NEW#>', bookShared: '<#LANG_MESSAGES_READER_SHARED#>', bookShare: '<#LANG_MESSAGES_READER_SHARE#>',
 		bookUnshare: '<#LANG_MESSAGES_READER_UNSHARE#>', bookDelete: '<#LANG_MESSAGES_READER_DELETE#>', bookDeleteAsk: '<#LANG_MESSAGES_READER_DELETE_CONFIRM#>', bookEmpty: '<#LANG_MESSAGES_READER_EMPTY#>', bookTitle: '<#LANG_MESSAGES_READER_TITLE#>', bookText: '<#LANG_MESSAGES_READER_TEXT#>',
 		bookSave: '<#LANG_MESSAGES_READER_SAVE#>', bookLoading: '<#LANG_MESSAGES_READER_LOADING#>', bookChapter: '<#LANG_MESSAGES_READER_CHAPTER#>', bookPrev: '<#LANG_MESSAGES_READER_PREV#>', bookNext: '<#LANG_MESSAGES_READER_NEXT#>', bookVoice: '<#LANG_MESSAGES_READER_VOICE#>',
@@ -1260,6 +1265,7 @@
 		cameras: {color: '#0b0b0b', svg: '<rect x="8" y="15" width="22" height="18" rx="4" fill="#fff"/><path d="M32 21.500l8-5v15l-8-5z" fill="#fff"/><circle cx="19" cy="24" r="5" fill="#e0101f"/>'},
 		charts: {color: '#2f6fde', svg: '<path d="M12 11v25h25" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 29l6-8 5 4 8-11" fill="none" stroke="#ffd54a" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>'},
 		yandex: {color: '#5b46c9', svg: '<path d="M24 10a10 10 0 0 0-6 18c1.300 1 2 2.200 2 3.500h8c0-1.300.7-2.500 2-3.500a10 10 0 0 0-6-18z" fill="#ffd54a"/><path d="M20.500 35h7M22 38.500h4" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>'},
+		tuya: {color: '#0f7f8c', svg: '<path d="M10 24.500l14-12.500 14 12.500" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.500 24v11.500h19V24" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 21.500l-5 7h3.500l-.800 5 5.300-7h-3.600z" fill="#ffd54a"/>'},
 		reader: {color: '#2e8b6f', svg: '<path d="M24 15c-3-2.500-7-3.500-12-3.500v20c5 0 9 1 12 3.500 3-2.500 7-3.500 12-3.500v-20c-5 0-9 1-12 3.500z" fill="#fff"/><path d="M24 15v20" stroke="#2e8b6f" stroke-width="2"/><path d="M16 18.500c1.500.2 3 .6 4.500 1.200M16 23.500c1.500.2 3 .6 4.500 1.200M32 18.500c-1.500.2-3 .6-4.500 1.200M32 23.500c-1.500.2-3 .6-4.500 1.200" stroke="#2e8b6f" stroke-width="1.800" stroke-linecap="round" fill="none"/>'},
 		rss: {color: '#d9541e', svg: '<circle cx="16" cy="33" r="3.500" fill="#fff"/><path d="M13 22a14 14 0 0 1 14 14M13 13a23 23 0 0 1 23 23" fill="none" stroke="#fff" stroke-width="4.200" stroke-linecap="round"/>'}
 	};
@@ -1269,7 +1275,7 @@
 			encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' + icon.svg + '</svg>') + '")';
 	}
 	// Chats with a tool instead of messages
-	function tmToolChat(chat) { return chat.type == 'cameras' || chat.type == 'music' || chat.type == 'charts' || chat.type == 'rss' || chat.type == 'yandex' || chat.type == 'reader'; }
+	function tmToolChat(chat) { return chat.type == 'cameras' || chat.type == 'music' || chat.type == 'charts' || chat.type == 'rss' || chat.type == 'yandex' || chat.type == 'tuya' || chat.type == 'reader'; }
 	function tmAvatar(el, chat) {
 		var icons = {everyone: '🌐', all: '📢', room: '🏠', group: '👥', house: '💬', shoutroom: '🗨️', system: '⚙️'};
 		var emoji = tmEmojiMap[chat.key] || '';
@@ -1667,7 +1673,7 @@
 		if (chat.type == 'shoutroom') return tmText.shoutroomSub;
 		if (chat.type == 'system') return tmText.systemSub;
 		if (chat.type == 'music') return tmText.musSub;
-		if (chat.type == 'yandex') return tmText.yaSub + ': ' + chat.total;
+		if (chat.type == 'yandex' || chat.type == 'tuya') return tmText.yaSub + ': ' + chat.total;
 		if (chat.type == 'reader') return tmText.bookSub + ': ' + chat.total;
 		if (chat.type == 'rss') return tmText.rssSub + ': ' + (chat.channels || []).length;
 		if (chat.type == 'charts') return tmText.charts + ': ' + (chat.charts || []).length;
@@ -2100,7 +2106,7 @@
 		if (chat.type == 'music') { tmRenderMusic(); return; }
 		if (chat.type == 'charts') { tmRenderCharts(chat); return; }
 		if (chat.type == 'rss') { tmRenderRss(chat); return; }
-		if (chat.type == 'yandex') { tmRenderYa(); return; }
+		if (chat.type == 'yandex' || chat.type == 'tuya') { tmRenderYa(chat.type); return; }
 		if (chat.type == 'reader') { tmRenderReader(); return; }
 		var items = tmMessages(tmCurrent).map(function (m) {
 			return (m.image && tmBroken[m.image]) ? Object.assign({}, m, {image: '', sticker: 0, gone: (m.gone || []).concat(m.sticker ? [] : 'image')}) : m;
@@ -2919,7 +2925,7 @@
 			if (q && (c.title || '').toLowerCase().indexOf(q) < 0) return;
 			// общий чат MajorDoMo и комнаты: текст и фото, «Снимок в чат»; не голосовые, видео, файлы и не «Показать на…»
 			var noMembers = link && tmFwdCam.kind == 'chat' && !!c.text_only;
-			var shoutOk = tmFwdCam ? (link || tmFwdCam.action == 'cam_photo' || tmFwdCam.action == 'chart_send' || tmFwdCam.action == 'rss_send' || tmFwdCam.action == 'yandex_send')
+			var shoutOk = tmFwdCam ? (link || tmFwdCam.action == 'cam_photo' || tmFwdCam.action == 'chart_send' || tmFwdCam.action == 'rss_send' || tmFwdCam.action == 'yandex_send' || tmFwdCam.action == 'tuya_send')
 				: tmFwdList.every(function (x) { return !x.sound && !x.video && !x.file && !tmHasMusic(x) && (x.text || x.image); });
 			var blocked = noMembers || !!(c.text_only && !shoutOk);
 			var row = tmEl('div', 'tg-chat' + (blocked ? ' tg-disabled' : ''));
@@ -2983,7 +2989,7 @@
 					return;
 				}
 				tmForwardClose();
-				if (cam.action == 'yandex_send') tmYaChartClose();
+				if (cam.action == 'yandex_send' || cam.action == 'tuya_send') tmYaChartClose();
 				if (cam.action != 'music_send' && tmViewerEl.classList.contains('tg-show')) tmViewerDone();
 				tmRefresh(function () { tmOpen(res.chat || key); });
 			});
@@ -3099,7 +3105,7 @@
 	// эмодзи-аватарка (терминалы, свои группы, чаты MajorDoMo) и цвет — общие для всех устройств
 	var tmEmojiList = ['🏠', '🍳', '🛋️', '🛏️', '🚪', '🛁', '🧸', '💻', '📺', '📱', '🖥️', '🔊', '🎵', '📻', '🎧', '🤖', '💡', '🌡️',
 		'📹', '👁️', '🎬', '🎸', '🌿', '🌞', '🌙', '⭐', '❤️', '🔔', '📢', '🎮', '📷', '🚗', '🏡', '👪', '👶', '👵', '🐱', '🐶', '☕', '🍽️', '🧺', '🔧', '🛡️', '🎉'];
-	function tmEmojiAllowed(key) { return /^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|shout:\d+)$/.test(key); }
+	function tmEmojiAllowed(key) { return /^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|shout:\d+)$/.test(key); }
 	function tmInfoPalette(key) {
 		if (tmEmojiAllowed(key)) {
 			var esec = tmInfoSection(tmText.emoji);
@@ -4370,12 +4376,18 @@
 			});
 		}, 4000);
 	}
-	// "Yandex devices": the list is asked every 4 seconds while the chat is on the screen
-	var tmYa = {devices: null, room: null, open: {}, wait: {}, text: {}, say: {}, live: 1, auth: 1, seq: 0, sig: '',
-		types: [], view: null, reload: false, rank: null, setup: false, edit: false};
-	function tmRenderYa() {
+	// "Yandex devices" and "Tuya devices": the list is asked every 4 seconds while the chat is on the screen
+	var tmYaKinds = {}, tmYa = null;
+	['yandex', 'tuya'].forEach(function (kind) {
+		tmYaKinds[kind] = {kind: kind, devices: null, room: null, open: {}, wait: {}, text: {}, say: {}, live: 1, auth: 1, seq: 0, sig: '',
+			types: [], view: null, reload: false, rank: null, setup: false, edit: false};
+	});
+	// texts that name the module
+	function tmYaText(key) { return tmText[(tmYa.kind == 'tuya' ? 'tu' : 'ya') + key]; }
+	function tmRenderYa(kind) {
 		var list = document.getElementById('tm_list');
-		if (list.querySelector('.tg-ya')) return;
+		if (tmYa && tmYa.kind == kind && list.querySelector('.tg-ya')) return;
+		tmYa = tmYaKinds[kind];
 		list.innerHTML = '';
 		list.appendChild(tmEl('div', 'tg-rss tg-ya'));
 		tmYa.sig = '';
@@ -4386,24 +4398,24 @@
 		tmYaLoad();
 	}
 	function tmYaLoad() {
-		var seq = ++tmYa.seq;
-		tmFetch(tmUrl('ajax=1&mode=yandex'), {credentials: 'same-origin', cache: 'no-store'}, 15000).then(function (r) { return r.json(); }).then(function (res) {
-			if (seq != tmYa.seq || !res.devices) return;
-			tmYa.devices = res.devices;
-			tmYa.live = res.live;
-			tmYa.auth = res.auth;
-			tmYa.types = res.types || [];
+		var ya = tmYa, seq = ++ya.seq;
+		tmFetch(tmUrl('ajax=1&mode=' + ya.kind), {credentials: 'same-origin', cache: 'no-store'}, 15000).then(function (r) { return r.json(); }).then(function (res) {
+			if (seq != ya.seq || !res.devices) return;
+			ya.devices = res.devices;
+			ya.live = res.live;
+			ya.auth = res.auth;
+			ya.types = res.types || [];
 			// later only this page changes the view
-			if (tmYa.reload && res.view) {
-				if (JSON.stringify(res.view) != JSON.stringify(tmYa.view)) tmYa.rank = null;
-				tmYa.view = res.view;
-				tmYa.reload = false;
+			if (ya.reload && res.view) {
+				if (JSON.stringify(res.view) != JSON.stringify(ya.view)) ya.rank = null;
+				ya.view = res.view;
+				ya.reload = false;
 			}
-			tmYaDraw();
+			if (ya == tmYa) tmYaDraw();
 		}).catch(function () {});
 	}
 	setInterval(function () {
-		if (tmCurrent == 'yandex' && document.visibilityState != 'hidden' && document.querySelector('#tm_list .tg-ya')) tmYaLoad();
+		if (tmYa && tmCurrent == tmYa.kind && document.visibilityState != 'hidden' && document.querySelector('#tm_list .tg-ya')) tmYaLoad();
 	}, 4000);
 	// the sent value is shown until the module gets the new state, but not longer than 10 seconds
 	function tmYaValue(key, value) {
@@ -4413,28 +4425,25 @@
 		return w.value;
 	}
 	function tmYaPost(mode, id, value, command, key) {
-		var data = new FormData();
-		data.append('mode', mode);
+		var data = new FormData(), ya = tmYa;
+		data.append('mode', ya.kind + '_' + mode);
 		data.append('from', tmMe());
 		data.append('id', id);
 		data.append('value', value);
 		if (command) data.append('command', command);
-		if (key) tmYa.wait[key] = {value: value, until: Date.now() + 10000};
+		if (key) ya.wait[key] = {value: value, until: Date.now() + 10000};
 		tmYaDraw();
-		return tmPostPart(data).then(function (res) {
-			if (!res.ok) {
-				if (key) delete tmYa.wait[key];
-				tmYaDraw();
-				alert(res.error == 'auth' ? tmText.yaNoAuth : (res.error == 'station' ? tmText.yaStation : tmText.yaFailed));
-			}
-			setTimeout(function () { if (document.querySelector('#tm_list .tg-ya')) tmYaLoad(); }, 1200);
-			return res.ok;
-		}).catch(function () {
-			if (key) delete tmYa.wait[key];
+		var fail = function (error) {
+			if (key) delete ya.wait[key];
+			if (ya != tmYa) return;
 			tmYaDraw();
-			alert(tmText.yaFailed);
-			return 0;
-		});
+			alert(error == 'auth' ? tmYaText('NoAuth') : (error == 'station' ? tmText.yaStation : (error == 'offline' ? tmText.tuNoAnswer : tmYaText('Failed'))));
+		};
+		return tmPostPart(data).then(function (res) {
+			if (!res.ok) fail(res.error);
+			setTimeout(function () { if (ya == tmYa && document.querySelector('#tm_list .tg-ya')) tmYaLoad(); }, 1200);
+			return res.ok;
+		}).catch(function () { fail(''); return 0; });
 	}
 	function tmYaRoom(d) { return d.house + '|' + d.room; }
 	// The own order first, what is not in it - after it, as it was
@@ -4503,7 +4512,7 @@
 		tmYa.rank = null;
 		tmYa.reload = false;
 		var fail = function () { document.getElementById('tm_status').textContent = tmText.yaOrderFailed; };
-		tmGroupPost({mode: 'yandex_view', data: JSON.stringify(tmYa.view)}, function (res) { if (!res.ok) fail(); }, fail);
+		tmGroupPost({mode: tmYa.kind + '_view', data: JSON.stringify(tmYa.view)}, function (res) { if (!res.ok) fail(); }, fail);
 	}
 	function tmYaSetup(box) {
 		var card = tmEl('div', 'tg-ya-card');
@@ -4670,7 +4679,7 @@
 		var groups = tmYaGroups();
 		var chips = box.querySelector('.tg-chips'), left = chips ? chips.scrollLeft : 0, drawn = !!chips, center = !chips || tmYa.shown !== tmYa.room;
 		// the last chosen tab of this device, rooms and types separately
-		var kept = tmYa.view.group == 'type' ? 'ya_type' : 'ya_room';
+		var kept = (tmYa.kind == 'tuya' ? 'tu' : 'ya') + (tmYa.view.group == 'type' ? '_type' : '_room');
 		if (tmYa.room === null) tmYa.room = tmStore(kept) || '';
 		if (!groups.some(function (r) { return r.key == tmYa.room; })) tmYa.room = '';
 		var show = tmYaSorted().filter(function (d) { return !tmYa.room || tmYaKey(d) == tmYa.room; });
@@ -4686,8 +4695,8 @@
 		}
 		tmYa.sig = sig;
 		box.innerHTML = '';
-		if (!tmYa.auth) box.appendChild(tmEl('div', 'tg-ya-note', tmText.yaNoAuth));
-		else if (!tmYa.live) box.appendChild(tmEl('div', 'tg-ya-note', tmText.yaNoCycle));
+		if (!tmYa.auth) box.appendChild(tmEl('div', 'tg-ya-note', tmYaText('NoAuth')));
+		else if (!tmYa.live) box.appendChild(tmEl('div', 'tg-ya-note', tmYaText('NoCycle')));
 		var tabs = tmEl('div', 'tg-rss-tabs tg-chips-top');
 		chips = tmEl('div', 'tg-chips');
 		(groups.length > 1 ? [{key: '', title: tmText.yaAll}].concat(groups) : []).forEach(function (r) {
@@ -4751,7 +4760,7 @@
 		input.min = c.min; input.max = c.max; input.step = c.step;
 		input.value = known ? value : c.min;
 		input.setAttribute('aria-label', name);
-		var num = tmEl('b', '', known ? text(Math.round(value)) : '—');
+		var num = tmEl('b', '', known ? text(c.step < 1 ? +(+value).toFixed(2) : Math.round(value)) : '—');
 		input.addEventListener('input', function () { num.textContent = text(input.value); });
 		input.addEventListener('change', function () { input.blur(); change(input.value); });
 		row.appendChild(input);
@@ -4765,11 +4774,12 @@
 		head.appendChild(tmEl('div', 'tg-ya-icon', d.icon));
 		name.appendChild(tmEl('div', '', d.title));
 		var info = d.online ? [] : [tmText.yaOffline];
-		if (!d.on && !st && !d.controls.length && !d.sensors.length) info.push(tmText.yaEmpty);
+		if (!d.on && !st && !d.run && !d.controls.length && !d.sensors.length) info.push(tmText.yaEmpty);
 		if (info.length) name.appendChild(tmEl('span', '', info.join(' · ')));
 		head.appendChild(name);
+		if (d.run) head.appendChild(tmYaButton(tmText.tuRun, function () { tmYaPost('set', d.id, '', 'scene'); }));
 		if (d.on) {
-			var set = function (v) { tmYaPost('yandex_set', d.on.id, v, '', d.on.id); };
+			var set = function (v) { tmYaPost('set', d.on.id, v, '', d.on.id); };
 			if (d.on.chart) head.appendChild(tmYaHistoryButton(d.on.chart, d.title));
 			if (on === '') { // the state is unknown, for example a remote control
 				head.appendChild(tmYaButton(tmText.yaOn, function () { set(1); }));
@@ -4795,35 +4805,49 @@
 		}
 		var waits = [on];
 		if (st) waits = waits.concat(tmYaStation(card, d, st));
-		if (d.controls.length) {
+		var control = function (c, shown) {
+			var value = tmYaValue(c.id, c.value), send = function (v) { tmYaPost('set', c.id, v, '', c.id); };
+			waits.push(value);
+			if (!shown) return;
+			if (c.type == 'range') { card.appendChild(tmYaRange(c.name, value, c, send)); return; }
+			var row = tmEl('div', 'tg-ya-row');
+			if (c.name) row.appendChild(tmEl('span', '', c.name));
+			if (c.type == 'toggle' && c.chart) row.appendChild(tmYaHistoryButton(c.chart, d.title + ' · ' + c.name));
+			if (c.type == 'toggle') row.appendChild(tmYaSwitch(value == 1, c.name, function () { send(value == 1 ? 0 : 1); }));
+			else if (c.type == 'buttons') {
+				row.classList.add('tg-ya-buttons');
+				c.items.forEach(function (i) { row.appendChild(tmYaButton(i.title, function () { tmYaPost('set', c.id, i.value, c.command); })); });
+			} else if (c.type == 'color') {
+				var color = document.createElement('input');
+				color.type = 'color';
+				color.value = value || '#ffffff';
+				color.setAttribute('aria-label', c.name);
+				color.addEventListener('change', function () { color.blur(); send(color.value); });
+				row.appendChild(color);
+			} else {
+				var select = document.createElement('select');
+				select.setAttribute('aria-label', c.name);
+				var known = c.items.some(function (i) { return i.value == value; });
+				(known ? [] : [{value: '', title: '—'}]).concat(c.items).forEach(function (i) {
+					var o = tmEl('option', '', i.title);
+					o.value = i.value;
+					select.appendChild(o);
+				});
+				select.value = known ? value : '';
+				select.addEventListener('change', function () { select.blur(); if (select.value) send(select.value); });
+				row.appendChild(select);
+			}
+			card.appendChild(row);
+		};
+		// the main ones are always shown, the rest are under the button
+		var rest = d.controls.filter(function (c) { return !c.top; });
+		d.controls.forEach(function (c) { if (c.top) control(c, true); });
+		if (rest.length) {
 			var more = tmEl('button', 'tg-ya-more', tmText.yaMore + (tmYa.open[d.id] ? ' ▴' : ' ▾'));
 			more.type = 'button';
 			more.addEventListener('click', function () { tmYa.open[d.id] = !tmYa.open[d.id]; tmYaDraw(); });
 			card.appendChild(more);
-			d.controls.forEach(function (c) {
-				var value = tmYaValue(c.id, c.value), send = function (v) { tmYaPost('yandex_set', c.id, v, '', c.id); };
-				waits.push(value);
-				if (!tmYa.open[d.id]) return;
-				if (c.type == 'range') { card.appendChild(tmYaRange(c.name, value, c, send)); return; }
-				var row = tmEl('div', 'tg-ya-row');
-				row.appendChild(tmEl('span', '', c.name));
-				if (c.type == 'toggle' && c.chart) row.appendChild(tmYaHistoryButton(c.chart, d.title + ' · ' + c.name));
-				if (c.type == 'toggle') row.appendChild(tmYaSwitch(value == 1, c.name, function () { send(value == 1 ? 0 : 1); }));
-				else {
-					var select = document.createElement('select');
-					select.setAttribute('aria-label', c.name);
-					var known = c.items.some(function (i) { return i.value == value; });
-					(known ? [] : [{value: '', title: '—'}]).concat(c.items).forEach(function (i) {
-						var o = tmEl('option', '', i.title);
-						o.value = i.value;
-						select.appendChild(o);
-					});
-					select.value = known ? value : '';
-					select.addEventListener('change', function () { select.blur(); if (select.value) send(select.value); });
-					row.appendChild(select);
-				}
-				card.appendChild(row);
-			});
+			rest.forEach(function (c) { control(c, tmYa.open[d.id]); });
 		}
 		card.tmSig = JSON.stringify([d, waits, !!tmYa.open[d.id]]);
 		return card;
@@ -4853,15 +4877,15 @@
 			b.addEventListener('click', function () { tmYaChart.hours = p[0]; tmYaChartLoad(); });
 			tabs.appendChild(b);
 		});
-		tmFetch(tmUrl('ajax=1&mode=yandex_history&id=' + tmYaChart.id + '&hours=' + tmYaChart.hours), {credentials: 'same-origin', cache: 'no-store'}, 20000)
+		tmFetch(tmUrl('ajax=1&mode=' + tmYa.kind + '_history&id=' + tmYaChart.id + '&hours=' + tmYaChart.hours), {credentials: 'same-origin', cache: 'no-store'}, 20000)
 			.then(function (r) { return r.json(); })
 			.then(function (res) {
 				if (seq != tmYaChart.seq || !tmYaChart.id) return;
-				if (!res.points || res.points.length < 2) { stat.textContent = tmText.yaNoHistory; return; }
+				if (!res.points || res.points.length < 2) { stat.textContent = tmYaText('NoHistory'); return; }
 				tmYaChart.data = res;
 				tmYaChartDraw();
 				tmYaExport();
-			}).catch(function () { if (seq == tmYaChart.seq) stat.textContent = tmText.yaFailed; });
+			}).catch(function () { if (seq == tmYaChart.seq) stat.textContent = tmYaText('Failed'); });
 	}
 	function tmYaTicks(min, max) {
 		var span = max - min || 1, step = Math.pow(10, Math.floor(Math.log(span / 4) / Math.LN10)), k = span / 4 / step, ticks = [];
@@ -5008,7 +5032,7 @@
 				if (!blob) { fail(); return; }
 				tmFwdMsg = {image: '1'};
 				tmFwdList = [];
-				tmFwdCam = {action: 'yandex_send', name: '', id: id, title: title, picture: blob};
+				tmFwdCam = {action: tmYa.kind + '_send', name: '', id: id, title: title, picture: blob};
 				document.getElementById('tm_fwd_title').textContent = tmText.chartSend;
 				document.getElementById('tm_fwd_duration_box').style.display = 'none';
 				document.getElementById('tm_fwd_share_box').style.display = 'none';
@@ -5018,12 +5042,12 @@
 				tmFwdModal.classList.add('tg-show');
 			});
 		});
-		button(tmText.yaPicture, function () { tmYaPicture(function (blob) { if (blob) save({mode: 'yandex_picture', id: id, picture: blob}); else fail(); }); });
-		button(tmText.yaTable, function () { save({mode: 'yandex_csv', id: id, hours: hours}); });
+		button(tmText.yaPicture, function () { tmYaPicture(function (blob) { if (blob) save({mode: tmYa.kind + '_picture', id: id, picture: blob}); else fail(); }); });
+		button(tmText.yaTable, function () { save({mode: tmYa.kind + '_csv', id: id, hours: hours}); });
 	}
 	function tmYaStation(card, d, st) {
 		var keys = {play: 'play' + d.id, volume: 'volume' + d.id}, playing = tmYaValue(keys.play, st.playing), volume = tmYaValue(keys.volume, st.volume);
-		var row = tmEl('div', 'tg-ya-play'), name = tmEl('div', 'tg-ya-name'), cmd = function (c) { return function () { tmYaPost('yandex_station', d.id, '', c); }; };
+		var row = tmEl('div', 'tg-ya-play'), name = tmEl('div', 'tg-ya-name'), cmd = function (c) { return function () { tmYaPost('station', d.id, '', c); }; };
 		if (st.cover) {
 			var img = document.createElement('img');
 			img.alt = '';
@@ -5038,11 +5062,11 @@
 		row.appendChild(tmMusButton('prev', tmText.musPrev, cmd('prev')));
 		row.appendChild(tmMusButton(playing == 1 ? 'pause' : 'play', playing == 1 ? tmText.pause : tmText.play, function () {
 			var v = playing == 1 ? 0 : 1;
-			tmYaPost('yandex_station', d.id, v, v ? 'play' : 'stop', keys.play);
+			tmYaPost('station', d.id, v, v ? 'play' : 'stop', keys.play);
 		}));
 		row.appendChild(tmMusButton('next', tmText.musNext, cmd('next')));
 		card.appendChild(row);
-		card.appendChild(tmYaRange(tmText.musVolume, Math.min(10, volume), {min: 0, max: 10, step: 1}, function (v) { tmYaPost('yandex_station', d.id, v, 'setVolume', keys.volume); }));
+		card.appendChild(tmYaRange(tmText.musVolume, Math.min(10, volume), {min: 0, max: 10, step: 1}, function (v) { tmYaPost('station', d.id, v, 'setVolume', keys.volume); }));
 		var form = tmEl('div', 'tg-ya-row'), input = document.createElement('input');
 		input.type = 'text';
 		input.maxLength = st.cloud ? 99 : 500; // the module cuts phrases for the cloud
@@ -5055,7 +5079,7 @@
 				if (!text) { input.focus(); return; }
 				tmYa.text[d.id] = input.value = '';
 				input.blur();
-				tmYaPost('yandex_station', d.id, text, c).then(function (ok) { if (!ok && !tmYa.text[d.id]) { tmYa.text[d.id] = text; tmYa.sig = ''; tmYaDraw(); } });
+				tmYaPost('station', d.id, text, c).then(function (ok) { if (!ok && !tmYa.text[d.id]) { tmYa.text[d.id] = text; tmYa.sig = ''; tmYaDraw(); } });
 			};
 		};
 		input.addEventListener('input', function () { tmYa.text[d.id] = input.value; });

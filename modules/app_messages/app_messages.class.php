@@ -18,6 +18,7 @@ include_once(DIR_MODULES . 'app_messages/messages_music.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_charts.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_rss.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_yandex.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_tuya.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reader.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_player.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
@@ -147,7 +148,7 @@ class app_messages extends module
             return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
         };
         // вкладка, которую открыть после сохранения (у каждой вкладки своя форма)
-        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'reader', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
+        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'tuya', 'reader', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
         $this->adminTelegram($out, $h);
         $this->adminPush($out, $h);
         if (gr('ws_save')) {
@@ -176,6 +177,10 @@ class app_messages extends module
             $this->config['MESSAGES_YANDEX_ACCESS'] = messagesYandexAccess(array('MESSAGES_YANDEX_ACCESS' => gr('yandex_access')));
             $this->saveConfig();
             $out['SAVED'] = 'yandex';
+        } elseif (gr('tuya_save')) {
+            $this->config['MESSAGES_TUYA_ACCESS'] = messagesTuyaAccess(array('MESSAGES_TUYA_ACCESS' => gr('tuya_access')));
+            $this->saveConfig();
+            $out['SAVED'] = 'tuya';
         } elseif (gr('reader_save')) {
             $this->config['MESSAGES_READER_ACCESS'] = messagesReaderAccess(array('MESSAGES_READER_ACCESS' => gr('reader_access')));
             $this->saveConfig();
@@ -207,6 +212,8 @@ class app_messages extends module
         $out['RSS_ENABLED'] = messagesRssEnabled() ? 1 : 0;
         $out['YANDEX_ENABLED'] = messagesYandexEnabled() ? 1 : 0;
         $out['YANDEX_ACCESS'] = messagesYandexAccess($this->config);
+        $out['TUYA_ENABLED'] = messagesTuyaEnabled() ? 1 : 0;
+        $out['TUYA_ACCESS'] = messagesTuyaAccess($this->config);
         $out['RSS_ACCESS'] = messagesRssAccess($this->config);
         $out['READER_ENABLED'] = messagesReaderEngines() ? 1 : 0;
         $out['READER_ENGINES'] = $h(implode(', ', array_column(messagesReaderEngines(), 'title')));
@@ -723,6 +730,7 @@ class app_messages extends module
             }
             messagesUnreadUpdate();
             messagesYandexRecord($this->config);
+            messagesTuyaRecord($this->config);
             if (messagesPushEnabled() && !messagesTelegramCycleRunning()) {
                 messagesPushProcess();
             }
@@ -763,6 +771,7 @@ class app_messages extends module
         SQLDropTable('messages_pins');
         SQLDropTable('messages_sent');
         SQLDropTable('messages_yandex_history');
+        SQLDropTable('messages_tuya_history');
         SQLDropTable('messages_yandex_view');
         SQLDropTable('messages_books');
         SQLDropTable('messages_book_chapters');
@@ -849,6 +858,11 @@ class app_messages extends module
  messages_yandex_history: VALUE float NOT NULL DEFAULT '0'
  messages_yandex_history: ADDED int(10) NOT NULL DEFAULT '0'
  messages_yandex_history: INDEX (CAP_ID, ADDED)
+ messages_tuya_history: ID int(10) unsigned NOT NULL auto_increment
+ messages_tuya_history: CAP_ID int(10) NOT NULL DEFAULT '0'
+ messages_tuya_history: VALUE float NOT NULL DEFAULT '0'
+ messages_tuya_history: ADDED int(10) NOT NULL DEFAULT '0'
+ messages_tuya_history: INDEX (CAP_ID, ADDED)
  messages_yandex_view: ID int(10) unsigned NOT NULL auto_increment
  messages_yandex_view: OWNER varchar(50) NOT NULL DEFAULT ''
  messages_yandex_view: DATA text

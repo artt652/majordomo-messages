@@ -562,6 +562,12 @@ if ($yandex_on) {
     $chats[] = array('key' => 'yandex', 'type' => 'yandex', 'title' => messagesLang('MESSAGES_YANDEX'), 'members' => array(), 'readonly' => 1,
         'total' => messagesYandexCount());
 }
+// Tuya devices (the tuya module): states and control
+$tuya_on = $can_write && messagesTuyaAllowed($this->config, $user_id, $cam_admin);
+if ($tuya_on) {
+    $chats[] = array('key' => 'tuya', 'type' => 'tuya', 'title' => messagesLang('MESSAGES_TUYA'), 'members' => array(), 'readonly' => 1,
+        'total' => messagesTuyaCount());
+}
 // "Reader": books and texts read aloud by the TTS modules
 $reader_on = $can_write && messagesReaderAllowed($this->config, $user_id, $cam_admin);
 if ($reader_on) {
@@ -646,7 +652,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|reader|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
@@ -1066,36 +1072,46 @@ if (strpos((string)gr('mode'), 'reader') === 0) {
     $json_out(array('ok' => $ok ? 1 : 0));
 }
 
-// Yandex devices: the list with states, a command to a device, a command to a station
+// Yandex and Tuya devices: the list with states, history, a command to a device, a command to a station
 if (gr('mode') == 'yandex') {
     $json_out($yandex_on ? array('devices' => messagesYandexDevices(), 'types' => messagesYandexTypes(), 'view' => messagesYandexView($pin_owner)) + messagesYandexState() : array('error' => 'no_access'));
 }
-if (gr('mode') == 'yandex_view') {
-    $ok = $yandex_on && $_SERVER['REQUEST_METHOD'] == 'POST' && messagesYandexViewSave($pin_owner, isset($_POST['data']) ? $_POST['data'] : '');
+if (gr('mode') == 'tuya') {
+    $json_out($tuya_on ? messagesTuyaList($pin_owner) : array('error' => 'no_access'));
+}
+$ya_mode = preg_match('/^(yandex|tuya)_(view|history|csv|picture|send|set|station)$/', (string)gr('mode'), $m) ? $m[2] : '';
+$ya_tuya = $ya_mode != '' && $m[1] == 'tuya';
+$ya_on = $ya_mode != '' && ($ya_tuya ? $tuya_on : $yandex_on);
+$ya_data = array();
+if ($ya_on && in_array($ya_mode, array('history', 'csv', 'picture', 'send'), true)) {
+    $ya_data = $ya_tuya ? messagesTuyaRaw(gr('id', 'int'), gr('hours', 'int')) : messagesYandexRaw(gr('id', 'int'), gr('hours', 'int'));
+}
+if ($ya_mode == 'view') {
+    $ok = $ya_on && $_SERVER['REQUEST_METHOD'] == 'POST' && messagesYandexViewSave($pin_owner != '' && $ya_tuya ? 'tuya:' . $pin_owner : $pin_owner, isset($_POST['data']) ? $_POST['data'] : '');
     $json_out(array('ok' => $ok ? 1 : 0));
 }
-if (gr('mode') == 'yandex_history') {
-    $json_out($yandex_on ? messagesYandexHistory(gr('id', 'int'), gr('hours', 'int')) : array('error' => 'no_access'));
+if ($ya_mode == 'history') {
+    $json_out($ya_on ? messagesYandexHistory($ya_data) : array('error' => 'no_access'));
 }
-if (gr('mode') == 'yandex_csv' || gr('mode') == 'yandex_picture') {
+if ($ya_mode == 'csv' || $ya_mode == 'picture') {
     $path = '';
-    if ($yandex_on && $_SERVER['REQUEST_METHOD'] == 'POST') {
-        $path = gr('mode') == 'yandex_csv' ? messagesYandexCsv(gr('id', 'int'), gr('hours', 'int'))
-            : messagesYandexPicture(gr('id', 'int'), isset($_FILES['picture']) ? $_FILES['picture'] : array());
+    if ($ya_on && $_SERVER['REQUEST_METHOD'] == 'POST') {
+        $path = $ya_mode == 'csv' ? messagesYandexCsv($ya_data)
+            : messagesYandexPicture($ya_data, isset($_FILES['picture']) ? $_FILES['picture'] : array());
     }
-    $json_out($path != '' ? array('ok' => 1, 'url' => ROOTHTML . $path, 'name' => basename($path)) : array('ok' => 0, 'error' => $yandex_on ? 'file' : 'no_access'));
+    $json_out($path != '' ? array('ok' => 1, 'url' => ROOTHTML . $path, 'name' => basename($path)) : array('ok' => 0, 'error' => $ya_on ? 'file' : 'no_access'));
 }
-if (gr('mode') == 'yandex_send') {
+if ($ya_mode == 'send') {
     $chat = $find_chat((string)gr('chat'));
     $title = mb_substr(trim((string)gr('title')), 0, 255, 'UTF-8');
-    if (!$yandex_on || empty($chat['key']) || !empty($chat['readonly'])) {
+    if (!$ya_on || empty($chat['key']) || !empty($chat['readonly'])) {
         $json_out(array('sent' => 0, 'error' => 'not_found'));
     }
     $shout = $chat['type'] == 'house' || $chat['type'] == 'shoutroom';
     if ($shout && !$user_id) {
         $json_out(array('sent' => 0, 'error' => 'login'));
     }
-    $path = messagesYandexPicture(gr('id', 'int'), isset($_FILES['picture']) ? $_FILES['picture'] : array());
+    $path = messagesYandexPicture($ya_data, isset($_FILES['picture']) ? $_FILES['picture'] : array());
     $picture = $messages_dir . '/' . md5(uniqid('', true) . mt_rand()) . '.png';
     if (!is_dir(ROOT . $messages_dir)) {
         @mkdir(ROOT . $messages_dir, 0777, true);
@@ -1111,12 +1127,12 @@ if (gr('mode') == 'yandex_send') {
     }
     $json_out(array('sent' => $sent, 'error' => $sent ? '' : 'not_sent', 'chat' => $chat['key']));
 }
-if (gr('mode') == 'yandex_set' || gr('mode') == 'yandex_station') {
-    $finish_session(); // Yandex may answer for several seconds
+if ($ya_mode == 'set' || $ya_mode == 'station') {
+    $finish_session(); // the device or the cloud may answer for several seconds
     $error = 'no_access';
-    if ($yandex_on && $_SERVER['REQUEST_METHOD'] == 'POST') {
-        $error = gr('mode') == 'yandex_set' ? messagesYandexSet(gr('id', 'int'), gr('value'))
-            : messagesYandexCommand(gr('id', 'int'), (string)gr('command'), gr('value'));
+    if ($ya_on && $_SERVER['REQUEST_METHOD'] == 'POST') {
+        $error = $ya_tuya ? messagesTuyaSet(gr('id', 'int'), gr('value'), (string)gr('command'))
+            : ($ya_mode == 'set' ? messagesYandexSet(gr('id', 'int'), gr('value')) : messagesYandexCommand(gr('id', 'int'), (string)gr('command'), gr('value')));
     }
     $json_out(array('ok' => $error == '' ? 1 : 0, 'error' => $error));
 }
