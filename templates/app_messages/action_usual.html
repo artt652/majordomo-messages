@@ -549,6 +549,18 @@
 	.tg-ble-note { margin-top: 6px; font-size: 12px; color: var(--tg-muted); overflow-wrap: anywhere; }
 	.tg-ble-note:empty { display: none; }
 	.tg-ble-packs { margin-top: 6px; font: 12px/1.5 monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+	.tg-wifi-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 6px; align-items: start; }
+	.tg-wifi-list .tg-ya-card { padding: 4px 12px; }
+	.tg-wifi-list .tg-wifi-mine { outline: 2px solid var(--tg-accent); }
+	.tg-wifi-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 0; border: 0; background: none; color: var(--tg-text); text-align: left; cursor: pointer; }
+	.tg-wifi-head i { color: var(--tg-accent); line-height: 0; flex: none; }
+	.tg-wifi-head b { font-size: 13px; font-weight: 600; white-space: nowrap; }
+	.tg-wifi-me { display: flex; align-items: baseline; gap: 10px; }
+	.tg-wifi-me span { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+	.tg-wifi-me b { font-size: 22px; white-space: nowrap; }
+	.tg-wifi-plot { height: 190px; }
+	.tg-wifi-plot svg { display: block; width: 100%; height: 100%; }
+	.tg-wifi-plot text { font-size: 10px; fill: var(--tg-muted); }
 	.tg-ble-people { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 	.tg-ble-people button { border: 0; border-radius: 14px; min-height: 34px; padding: 6px 12px; font-size: 13px; background: var(--tg-input); color: var(--tg-text); cursor: pointer; }
 	.tg-ble-people button.tg-sel { background: var(--tg-accent); color: #fff; }
@@ -1096,8 +1108,8 @@
 	var tmMore = [#MORE_JSON#], tmOlderChats = {}, tmMoreDone = {};
 	// вошедший на сайт пользователь MajorDoMo (user:ID) — пишет от своего имени; аватары пользователей (картинки)
 	var tmMeUser = '[#ME_USER_KEY#]', tmUserAvatars = [#AVATARS_JSON#];
-	// the chat of the devices nearby: only where the app can listen
-	function tmOwnChats(list) { return list.filter(function (c) { return c.type != 'bluetooth' || tmBleHas(); }); }
+	// the chats of the devices and networks nearby: only where the app can listen
+	function tmOwnChats(list) { return list.filter(function (c) { return (c.type != 'bluetooth' || tmBleHas()) && (c.type != 'wifi' || tmWifiHas()); }); }
 	var tmChats = tmOwnChats([#CHATS_JSON#]);
 	var tmByKey = [#if BY_KEY="1"#]true[#else BY_KEY#]false[#endif BY_KEY#];
 	var tmUserByKey = [#if USER_BY_KEY="1"#]true[#else USER_BY_KEY#]false[#endif USER_BY_KEY#];
@@ -1135,6 +1147,7 @@
 		bookDom: '<#LANG_MESSAGES_READER_BAD_DOM#>', bookZip: '<#LANG_MESSAGES_READER_BAD_ZIP#>', bookSound: '<#LANG_MESSAGES_READER_BAD_SOUND#>',
 		bookWhere: '<#LANG_MESSAGES_READER_WHERE#>', bookHere: '<#LANG_MESSAGES_READER_HERE#>', bookOffline: '<#LANG_MESSAGES_READER_OFFLINE#>', bookNoPause: '<#LANG_MESSAGES_READER_NO_PAUSE#>', bookCastEnd: '<#LANG_MESSAGES_READER_CAST_END#>', bookSay: '<#LANG_MESSAGES_READER_ALOUD#>',
 		rssAll: '<#LANG_MESSAGES_RSS_ALL#>', rssSend: '<#LANG_MESSAGES_RSS_SEND#>', rssEmpty: '<#LANG_MESSAGES_RSS_EMPTY#>', rssSub: '<#LANG_MESSAGES_RSS_SUB#>',
+		wfSub: '<#LANG_MESSAGES_WIFI_SUB#>', wfGhz: '<#LANG_MESSAGES_WIFI_GHZ#>', wfMhz: '<#LANG_MESSAGES_WIFI_MHZ#>', wfMbit: '<#LANG_MESSAGES_WIFI_MBIT#>', wfHidden: '<#LANG_MESSAGES_WIFI_HIDDEN#>', wfOpen: '<#LANG_MESSAGES_WIFI_OPEN#>', wfChannel: '<#LANG_MESSAGES_WIFI_CHANNEL#>', wfChannels: '<#LANG_MESSAGES_WIFI_CHANNELS#>', wfSignal: '<#LANG_MESSAGES_WIFI_SIGNAL#>', wfNetworks: '<#LANG_MESSAGES_WIFI_NETWORKS#>', wfMine: '<#LANG_MESSAGES_WIFI_MINE#>', wfFree: '<#LANG_MESSAGES_WIFI_FREE#>', wfUpdated: '<#LANG_MESSAGES_WIFI_UPDATED#>', wfSendAll: '<#LANG_MESSAGES_WIFI_SEND_ALL#>', wfSearch: '<#LANG_MESSAGES_WIFI_SEARCH#>', wfPermission: '<#LANG_MESSAGES_WIFI_PERMISSION#>', wfOff: '<#LANG_MESSAGES_WIFI_OFF#>', wfLocation: '<#LANG_MESSAGES_WIFI_LOCATION#>', wfUnsupported: '<#LANG_MESSAGES_WIFI_UNSUPPORTED#>',
 		btSub: '<#LANG_MESSAGES_BT_SUB#>', btNames: '<#LANG_MESSAGES_BT_NAMES#>', btStates: '<#LANG_MESSAGES_BT_STATES#>', btPoint: '<#LANG_MESSAGES_BT_POINT#>', btSearch: '<#LANG_MESSAGES_BT_SEARCH#>', btOthers: '<#LANG_MESSAGES_BT_OTHERS#>', btSilent: '<#LANG_MESSAGES_BT_SILENT#>', btNow: '<#LANG_MESSAGES_BT_NOW#>', btSec: '<#LANG_MESSAGES_BT_SEC#>', btMin: '<#LANG_MESSAGES_BT_MIN#>', btNeedKey: '<#LANG_MESSAGES_BT_NEED_KEY#>', btBadKey: '<#LANG_MESSAGES_BT_BAD_KEY#>', btWeighing: '<#LANG_MESSAGES_BT_WEIGHING#>', btLast: '<#LANG_MESSAGES_BT_LAST#>', btWait: '<#LANG_MESSAGES_BT_WAIT#>', btMore: '<#LANG_MESSAGES_BT_MORE#>', btRename: '<#LANG_MESSAGES_BT_RENAME#>', btPin: '<#LANG_MESSAGES_BT_PIN#>', btUnpin: '<#LANG_MESSAGES_BT_UNPIN#>', btHide: '<#LANG_MESSAGES_BT_HIDE#>', btShow: '<#LANG_MESSAGES_BT_SHOW#>', btKey: '<#LANG_MESSAGES_BT_KEY#>', btKeyHint: '<#LANG_MESSAGES_BT_KEY_HINT#>', btPermission: '<#LANG_MESSAGES_BT_PERMISSION#>', btAllow: '<#LANG_MESSAGES_BT_ALLOW#>', btOff: '<#LANG_MESSAGES_BT_OFF#>', btTurnOn: '<#LANG_MESSAGES_BT_TURN_ON#>', btLocation: '<#LANG_MESSAGES_BT_LOCATION#>', btSettings: '<#LANG_MESSAGES_BT_SETTINGS#>', btUnsupported: '<#LANG_MESSAGES_BT_UNSUPPORTED#>', btError: '<#LANG_MESSAGES_BT_ERROR#>', btPackets: '<#LANG_MESSAGES_BT_PACKETS#>', btService: '<#LANG_MESSAGES_BT_SERVICE#>', btMaker: '<#LANG_MESSAGES_BT_MAKER#>', btNoData: '<#LANG_MESSAGES_BT_NO_DATA#>', btNoHistory: '<#LANG_MESSAGES_BT_NO_HISTORY#>', btClear: '<#LANG_MESSAGES_CLEAR_HISTORY#>', btClearAsk: '<#LANG_MESSAGES_BT_CLEAR_ASK#>', btBack: '<#LANG_MESSAGES_BT_BACK#>', btBackNote: '<#LANG_MESSAGES_BT_BACK_NOTE#>', btBackOn: '<#LANG_MESSAGES_BT_BACK_ON#>', btBackNone: '<#LANG_MESSAGES_BT_BACK_NONE#>', btBody: '<#LANG_MESSAGES_BT_BODY#>', btGuest: '<#LANG_MESSAGES_BT_GUEST#>', btAddPerson: '<#LANG_MESSAGES_BT_ADD_PERSON#>', btEditPerson: '<#LANG_MESSAGES_BT_EDIT_PERSON#>', btPersonName: '<#LANG_MESSAGES_BT_PERSON_NAME#>', btSex: '<#LANG_MESSAGES_BT_SEX#>', btMale: '<#LANG_MESSAGES_BT_MALE#>', btFemale: '<#LANG_MESSAGES_BT_FEMALE#>', btBorn: '<#LANG_MESSAGES_BT_BORN#>', btHeight: '<#LANG_MESSAGES_BT_HEIGHT#>', btPersonBad: '<#LANG_MESSAGES_BT_PERSON_BAD#>', btDeleteAsk: '<#LANG_MESSAGES_BT_DELETE_ASK#>', btLow: '<#LANG_MESSAGES_BT_LOW#>', btNormal: '<#LANG_MESSAGES_BT_NORMAL#>', btHigh: '<#LANG_MESSAGES_BT_HIGH#>', btAdults: '<#LANG_MESSAGES_BT_ADULTS#>', btEstimate: '<#LANG_MESSAGES_BT_ESTIMATE#>', btBarefoot: '<#LANG_MESSAGES_BT_BAREFOOT#>', btCancel: '<#LANG_MESSAGES_CANCEL#>', btDelete: '<#LANG_MESSAGES_BT_DELETE#>', btSave: '<#LANG_MESSAGES_SAVE#>',
 		charts: '<#LANG_MESSAGES_CHARTS#>', chartSend: '<#LANG_MESSAGES_CHART_SEND#>', chartFit: '<#LANG_MESSAGES_CHART_FIT#>', chartTurn: '<#LANG_MESSAGES_CHART_TURN#>', chartFill: '<#LANG_MESSAGES_CHART_FILL#>', chartFailed: '<#LANG_MESSAGES_CHART_FAILED#>', chartNoPicture: '<#LANG_MESSAGES_CHART_NO_PICTURE#>',
 		musOn: '<#LANG_MESSAGES_MUSIC_ON#>', musSend: '<#LANG_MESSAGES_MUSIC_SEND#>', musPrev: '<#LANG_MESSAGES_MUSIC_PREV#>', musNext: '<#LANG_MESSAGES_MUSIC_NEXT#>', musClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>', musFailed: '<#LANG_MESSAGES_MUSIC_FAILED#>', musSearch: '<#LANG_MESSAGES_MUSIC_SEARCH#>', musEmpty: '<#LANG_MESSAGES_MUSIC_EMPTY#>', musNothing: '<#LANG_MESSAGES_MUSIC_NOTHING#>', musMore: '<#LANG_MESSAGES_MUSIC_MORE#>', musBack: '<#LANG_MESSAGES_MUSIC_BACK#>', musPlaylist: '<#LANG_MESSAGES_MUSIC_PLAYLIST#>', musOpen: '<#LANG_MESSAGES_MUSIC_OPEN#>', musBrowser: '<#LANG_MESSAGES_MUSIC_BROWSER#>', musTracks: '<#LANG_MESSAGES_MUSIC_TRACKS#>', musStop: '<#LANG_MESSAGES_MUSIC_STOP#>', musRemote: '<#LANG_MESSAGES_MUSIC_REMOTE#>', musVolume: '<#LANG_MESSAGES_MUSIC_VOLUME#>', musOffline: '<#LANG_MESSAGES_MUSIC_OFFLINE#>', musIdle: '<#LANG_MESSAGES_MUSIC_IDLE#>', musUnknown: '<#LANG_MESSAGES_MUSIC_UNKNOWN#>', musNoState: '<#LANG_MESSAGES_MUSIC_NO_STATE#>', musLast: '<#LANG_MESSAGES_MUSIC_LAST#>', musUnsupported: '<#LANG_MESSAGES_MUSIC_UNSUPPORTED#>', musQueued: '<#LANG_MESSAGES_MUSIC_QUEUED#>', musStarted: '<#LANG_MESSAGES_MUSIC_STARTED#>', musGone: '<#LANG_MESSAGES_MUSIC_GONE#>', musSub: '<#LANG_MESSAGES_MUSIC_SUB#>',
@@ -1323,6 +1336,7 @@
 		tuya: {color: '#ff4800', svg: '<path d="M10 24.500l14-12.500 14 12.500" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.500 24v11.500h19V24" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 21.500l-5 7h3.500l-.800 5 5.300-7h-3.600z" fill="#fff"/>'},
 		reader: {color: '#2e8b6f', svg: '<path d="M24 15c-3-2.500-7-3.500-12-3.500v20c5 0 9 1 12 3.500 3-2.500 7-3.500 12-3.500v-20c-5 0-9 1-12 3.500z" fill="#fff"/><path d="M24 15v20" stroke="#2e8b6f" stroke-width="2"/><path d="M16 18.500c1.500.2 3 .6 4.500 1.200M16 23.500c1.500.2 3 .6 4.500 1.200M32 18.500c-1.500.2-3 .6-4.500 1.200M32 23.500c-1.500.2-3 .6-4.500 1.200" stroke="#2e8b6f" stroke-width="1.800" stroke-linecap="round" fill="none"/>'},
 		bluetooth: {color: '#0a5fd8', svg: '<path d="M16 17l16 14-8 7V10l8 7-16 14" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>'},
+		wifi: {color: '#0f9d8a', svg: '<path d="M9.500 20.500a21 21 0 0 1 29 0M14.500 26a14 14 0 0 1 19 0M19.500 31.200a7 7 0 0 1 9 0" fill="none" stroke="#fff" stroke-width="3.400" stroke-linecap="round"/><circle cx="24" cy="36" r="2.600" fill="#fff"/>'},
 		saved: {color: '#3390ec', svg: '<path d="M16 11h16a2 2 0 0 1 2 2v24l-10-7-10 7V13a2 2 0 0 1 2-2z" fill="#fff"/>'},
 		rss: {color: '#d9541e', svg: '<circle cx="16" cy="33" r="3.500" fill="#fff"/><path d="M13 22a14 14 0 0 1 14 14M13 13a23 23 0 0 1 23 23" fill="none" stroke="#fff" stroke-width="4.200" stroke-linecap="round"/>'}
 	};
@@ -1332,7 +1346,7 @@
 			encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' + icon.svg + '</svg>') + '")';
 	}
 	// Chats with a tool instead of messages
-	function tmToolChat(chat) { return chat.type == 'cameras' || chat.type == 'music' || chat.type == 'charts' || chat.type == 'rss' || chat.type == 'yandex' || chat.type == 'tuya' || chat.type == 'reader' || chat.type == 'bluetooth'; }
+	function tmToolChat(chat) { return chat.type == 'cameras' || chat.type == 'music' || chat.type == 'charts' || chat.type == 'rss' || chat.type == 'yandex' || chat.type == 'tuya' || chat.type == 'reader' || chat.type == 'bluetooth' || chat.type == 'wifi'; }
 	function tmAvatar(el, chat) {
 		var icons = {everyone: '🌐', all: '📢', room: '🏠', group: '👥', house: '💬', shoutroom: '🗨️', system: '⚙️'};
 		var emoji = tmEmojiMap[chat.key] || '';
@@ -1789,6 +1803,7 @@
 		if (chat.type == 'music') return tmText.musSub;
 		if (chat.type == 'yandex' || chat.type == 'tuya') return tmText.yaSub + ': ' + chat.total;
 		if (chat.type == 'bluetooth') return tmText.btSub;
+		if (chat.type == 'wifi') return tmText.wfSub;
 		if (chat.type == 'reader') return tmText.bookSub + ': ' + chat.total;
 		if (chat.type == 'rss') return tmText.rssSub + ': ' + (chat.channels || []).length;
 		if (chat.type == 'charts') return tmText.charts + ': ' + (chat.charts || []).length;
@@ -2224,6 +2239,7 @@
 		if (chat.type == 'yandex' || chat.type == 'tuya') { tmRenderYa(chat.type); return; }
 		if (chat.type == 'reader') { tmRenderReader(); return; }
 		if (chat.type == 'bluetooth') { tmRenderBle(); return; }
+		if (chat.type == 'wifi') { tmRenderWifi(); return; }
 		var items = tmMessages(tmCurrent).map(function (m) {
 			return (m.image && tmBroken[m.image]) ? Object.assign({}, m, {image: '', sticker: 0, gone: (m.gone || []).concat(m.sticker ? [] : 'image')}) : m;
 		});
@@ -3299,7 +3315,7 @@
 	// эмодзи-аватарка (терминалы, свои группы, чаты MajorDoMo) и цвет — общие для всех устройств
 	var tmEmojiList = ['🏠', '🍳', '🛋️', '🛏️', '🚪', '🛁', '🧸', '💻', '📺', '📱', '🖥️', '🔊', '🎵', '📻', '🎧', '🤖', '💡', '🌡️',
 		'📹', '👁️', '🎬', '🎸', '🌿', '🌞', '🌙', '⭐', '❤️', '🔔', '📢', '🎮', '📷', '🚗', '🏡', '👪', '👶', '👵', '🐱', '🐶', '☕', '🍽️', '🧺', '🔧', '🛡️', '🎉'];
-	function tmEmojiAllowed(key) { return /^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|shout:\d+)$/.test(key); }
+	function tmEmojiAllowed(key) { return /^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|shout:\d+)$/.test(key); }
 	function tmInfoPalette(key) {
 		if (tmEmojiAllowed(key)) {
 			var esec = tmInfoSection(tmText.emoji);
@@ -7029,6 +7045,218 @@
 		if (about.textContent != text) about.textContent = text;
 	}
 
+	// "WiFi nearby": only in the Android app (majordomo-messenger 1.12.0), it looks for networks while the chat is on the screen.
+	// The app gives {state}, {list: [{ssid, bssid, level, freq, center, width, caps, std, age}]} and {me: the connected network or null}
+	var tmWifi = {state: '', list: null, at: 0, me: null, on: false, beat: 0, band: '', open: {}, rows: {}};
+	function tmWifiHas() { return !!(window.MajordomoApp && window.MajordomoApp.wifiScan); }
+	function tmWifiBand(freq) { return freq < 3000 ? '2.4' : (freq < 5925 ? '5' : (freq < 8000 ? '6' : '60')); }
+	function tmWifiChannel(freq) {
+		if (freq == 2484) return 14;
+		if (freq < 3000) return (freq - 2407) / 5;
+		if (freq == 5935) return 2;
+		if (freq < 5925) return (freq - 5000) / 5;
+		return freq < 8000 ? (freq - 5950) / 5 : (freq - 56160) / 2160;
+	}
+	function tmWifiSafety(caps) {
+		var list = [];
+		if (/SAE/.test(caps) || /SUITE_B/.test(caps)) list.push('WPA3');
+		if (/WPA2|RSN/.test(caps) && /PSK|EAP/.test(caps.replace(/SAE/g, ''))) list.unshift('WPA2');
+		if (/\[WPA-/.test(caps)) list.unshift('WPA');
+		if (/OWE/.test(caps)) return 'OWE';
+		if (!list.length) return /WEP/.test(caps) ? 'WEP' : '';
+		return list.join('/') + (/EAP/.test(caps) ? ' Enterprise' : '');
+	}
+	function tmWifiName(n) { return n.ssid || tmText.wfHidden; }
+	function tmWifiMine(n) { return !!(tmWifi.me && tmWifi.me.bssid == n.bssid); }
+	function tmWifiLevel(n) { return tmWifiMine(n) ? tmWifi.me.level : n.level; }
+	function tmWifiGhz(band) { return band.replace('.', tmText.btPoint) + '\u00a0' + tmText.wfGhz; }
+	// 1, 6 or 11 with the least noise of others: the power of the networks that overlap it
+	function tmWifiFree() {
+		var own = tmWifi.me && tmWifi.me.ssid, best = null;
+		var list = tmWifi.list.filter(function (n) { return tmWifiBand(n.freq) == '2.4' && !tmWifiMine(n) && !(own && n.ssid == own); });
+		if (!list.length) return 0;
+		[1, 6, 11].forEach(function (c) {
+			var mhz = 2407 + c * 5, noise = 0;
+			list.forEach(function (n) {
+				var shared = Math.min(mhz + 10, n.center + n.width / 2) - Math.max(mhz - 10, n.center - n.width / 2);
+				if (shared > 0) noise += Math.pow(10, n.level / 10) * shared / n.width;
+			});
+			if (!best || noise < best.noise) best = {c: c, noise: noise};
+		});
+		return best.c;
+	}
+	function tmAppWifi(data) {
+		if (data.state) tmWifi.state = data.state;
+		if ('me' in data) tmWifi.me = data.me;
+		if (data.list) {
+			tmWifi.list = data.list.sort(function (a, b) { return b.level - a.level; });
+			tmWifi.at = Date.now() - 1000 * Math.min.apply(null, data.list.map(function (n) { return n.age; }).concat([3600]));
+			if (!data.list.length) tmWifi.at = Date.now();
+			tmWifi.fresh = true;
+		}
+		if (tmCurrent == 'wifi') tmWifiDraw();
+	}
+	if (tmWifiHas()) { try { window.top.tmAppWifi = tmAppWifi; } catch (e) { window.tmAppWifi = tmAppWifi; } }
+	function tmWifiWatch() {
+		if (!tmWifiHas()) return;
+		var want = tmCurrent == 'wifi' && document.visibilityState != 'hidden' && (!tmNarrow() || tmApp.classList.contains('tg-open'));
+		if (want ? !tmWifi.on || Date.now() - tmWifi.beat > 8000 : tmWifi.on) {
+			tmWifi.on = want;
+			tmWifi.beat = Date.now();
+			window.MajordomoApp.wifiScan(want);
+		}
+		if (want) tmWifiDraw();
+	}
+	setInterval(tmWifiWatch, 1000);
+	document.addEventListener('visibilitychange', tmWifiWatch);
+	function tmWifiAbout(n) {
+		return [tmText.wfChannel + ' ' + tmWifiChannel(n.freq) + ' (' + tmWifiGhz(tmWifiBand(n.freq)) + ', ' + n.width + '\u00a0' + tmText.wfMhz + ')', tmWifiSafety(n.caps) || tmText.wfOpen].join(' · ');
+	}
+	function tmWifiStandard(std) { return {1: '802.11a/b/g', 4: 'Wi-Fi 4 (802.11n)', 5: 'Wi-Fi 5 (802.11ac)', 6: 'Wi-Fi 6 (802.11ax)', 7: '802.11ad', 8: 'Wi-Fi 7 (802.11be)'}[std] || ''; }
+	function tmWifiBars(level) {
+		var on = level >= -55 ? 4 : (level >= -67 ? 3 : (level >= -78 ? 2 : 1)), svg = '';
+		for (var i = 0; i < 4; i++) svg += '<rect x="' + (1 + i * 6) + '" y="' + (15 - i * 4) + '" width="4" height="' + (5 + i * 4) + '" rx="1" fill="currentColor"' + (i < on ? '' : ' opacity=".25"') + '/>';
+		return '<svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true">' + svg + '</svg>';
+	}
+	// channels of a band: a hump for every network, as wide as its channel and as high as its signal
+	function tmWifiPlot(box, list, band) {
+		var w = box.clientWidth, h = 190, left = 34, right = 8, top = 18, bottom = 22;
+		if (!w) { tmWifi.fresh = true; return; } // not on the screen yet
+		var ticks = {'2.4': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], '5': [36, 52, 64, 100, 116, 132, 149, 165], '6': [1, 33, 65, 97, 129, 161, 193, 225]}[band];
+		var mhz = function (c) { return band == '2.4' ? 2407 + c * 5 : (band == '5' ? 5000 : 5950) + c * 5; };
+		var from = band == '2.4' ? 2397 : (band == '5' ? 5160 : 5935), to = band == '2.4' ? 2487 : (band == '5' ? 5905 : 7125);
+		var x = function (f) { return left + (f - from) / (to - from) * (w - left - right); }, y = function (l) { return top + (-25 - Math.max(-95, Math.min(-25, l))) / 70 * (h - top - bottom); };
+		var svg = '', labels = '', used = [];
+		[-30, -50, -70, -90].forEach(function (l) { svg += '<line x1="' + left + '" x2="' + (w - right) + '" y1="' + y(l) + '" y2="' + y(l) + '" stroke="var(--tg-border)"/><text x="' + (left - 5) + '" y="' + (y(l) + 4) + '" text-anchor="end">' + l + '</text>'; });
+		ticks.forEach(function (c) { svg += '<text x="' + x(mhz(c)) + '" y="' + (h - 6) + '" text-anchor="middle">' + c + '</text>'; });
+		list.slice().reverse().forEach(function (n) {
+			var a = x(n.center - n.width / 2), b = x(n.center + n.width / 2), t = y(tmWifiLevel(n)), base = y(-95), color = tmColor(n.bssid), mine = tmWifiMine(n), slope = Math.min(8, (b - a) / 4);
+			svg += '<path d="M' + a + ' ' + base + 'C' + (a + slope / 2) + ' ' + t + ' ' + (a + slope / 2) + ' ' + t + ' ' + (a + slope) + ' ' + t + 'H' + (b - slope) + 'C' + (b - slope / 2) + ' ' + t + ' ' + (b - slope / 2) + ' ' + t + ' ' + b + ' ' + base + 'Z" fill="' + color + '" fill-opacity="' + (mine ? '.35' : '.12') + '" stroke="' + color + '" stroke-width="' + (mine ? 3 : 1.5) + '"/>';
+		});
+		// names of the strongest, where there is room
+		list.forEach(function (n) {
+			var text = tmWifiName(n).slice(0, 14), half = text.length * 3.4, at = Math.max(left + half, Math.min(w - right - half, x(n.center))), t = y(tmWifiLevel(n)) - 4;
+			if (used.some(function (u) { return Math.abs(u[0] - at) < u[2] + half + 4 && Math.abs(u[1] - t) < 12; })) return;
+			used.push([at, t, half]);
+			labels += '<text x="' + at + '" y="' + t + '" text-anchor="middle" style="fill:var(--tg-text)">' + tmYaEscape(text) + '</text>';
+		});
+		box.innerHTML = '<svg role="img" aria-label="' + tmYaEscape(tmText.wfChannels) + '">' + svg + labels + '</svg>';
+	}
+	function tmRenderWifi() {
+		var list = document.getElementById('tm_list');
+		if (!list.querySelector('.tg-wifi')) {
+			list.innerHTML = '';
+			var box = tmEl('div', 'tg-rss tg-ya tg-wifi');
+			['tg-ya-note', 'tg-ya-card', 'tg-rss-tabs', 'tg-ya-card', 'tg-wifi-list', 'tg-ya-row'].forEach(function (cls) { box.appendChild(tmEl('div', cls)); });
+			tmBleButton(box.children[5], tmText.wfSendAll, tmWifiSendAll);
+			list.appendChild(box);
+			list.scrollTop = 0;
+			tmWifi.rows = {};
+			tmWifi.fresh = true;
+		}
+		tmWifiWatch();
+		tmWifiDraw();
+	}
+	window.addEventListener('resize', function () { tmWifi.fresh = true; if (tmCurrent == 'wifi') tmWifiDraw(); });
+	function tmWifiShown() { return tmWifi.list.filter(function (n) { return tmWifiBand(n.freq) == tmWifi.band; }); }
+	function tmWifiSend(n) {
+		tmAppShare({text: [tmWifiName(n), tmWifiAbout(n), tmText.wfSignal + ' ' + tmWifiLevel(n) + ' dBm', tmWifiStandard(n.std), n.bssid].filter(Boolean).join('\n').replace(/\u00a0/g, ' '), items: []});
+	}
+	function tmWifiSendAll() {
+		tmAppShare({text: tmText.wfNetworks + ', ' + tmWifiGhz(tmWifi.band).replace(/\u00a0/g, ' ') + '\n' + tmWifiShown().map(function (n) {
+			return tmWifiName(n) + ': ' + tmWifiLevel(n) + ' dBm, ' + tmText.wfChannel + ' ' + tmWifiChannel(n.freq);
+		}).join('\n'), items: []});
+	}
+	// a row stays the same element while the network is heard: a redraw must not eat a tap
+	function tmWifiRow(n) {
+		var row = tmWifi.rows[n.bssid], open = !!tmWifi.open[n.bssid], put = function (el, text) { if (el.textContent != text) el.textContent = text; };
+		if (!row || row.open != open) {
+			var el = tmEl('div', 'tg-ya-card'), head = tmEl('button', 'tg-wifi-head'), name = tmEl('span', 'tg-ya-name');
+			row = {el: el, open: open, title: tmEl('div', ''), sub: tmEl('span', ''), bars: tmEl('i', ''), level: tmEl('b', ''), more: tmEl('div', 'tg-ble-note')};
+			tmWifi.rows[n.bssid] = row;
+			head.type = 'button';
+			head.setAttribute('aria-expanded', open ? 'true' : 'false');
+			name.appendChild(row.title);
+			name.appendChild(row.sub);
+			head.appendChild(row.bars);
+			head.appendChild(name);
+			head.appendChild(row.level);
+			head.addEventListener('click', function () { if (open) delete tmWifi.open[n.bssid]; else tmWifi.open[n.bssid] = 1; tmWifi.fresh = true; tmWifiDraw(); });
+			el.appendChild(head);
+			if (open) {
+				el.appendChild(row.more);
+				var line = tmEl('div', 'tg-ya-row');
+				tmBleButton(line, tmText.shareTo, function () { tmWifiSend(tmWifi.list.filter(function (x) { return x.bssid == n.bssid; })[0] || n); });
+				el.appendChild(line);
+			}
+		}
+		var level = tmWifiLevel(n), bars = tmWifiBars(level);
+		row.el.classList.toggle('tg-wifi-mine', tmWifiMine(n));
+		put(row.title, tmWifiName(n));
+		put(row.sub, tmWifiAbout(n));
+		put(row.level, level + '\u00a0dBm');
+		if (row.svg != bars) { row.svg = bars; row.bars.innerHTML = bars; }
+		if (open) put(row.more, [n.bssid, n.freq + '\u00a0' + tmText.wfMhz, tmWifiStandard(n.std)].filter(Boolean).join(' · '));
+		return row.el;
+	}
+	function tmWifiDraw() {
+		var box = document.querySelector('#tm_list .tg-wifi');
+		if (!box) return;
+		var put = function (el, text) { if (el.textContent != text) el.textContent = text; }, show = function (el, on) { el.style.display = on ? '' : 'none'; };
+		var bad = tmWifi.state && tmWifi.state != 'ok', list = bad ? null : tmWifi.list, note = box.children[0], me = !bad && tmWifi.me, card = box.children[1], tabs = box.children[2];
+		var text = bad ? {permission: tmText.wfPermission, off: tmText.wfOff, location: tmText.wfLocation}[tmWifi.state] || tmText.wfUnsupported : (list && list.length ? '' : tmText.wfSearch);
+		if (note.getAttribute('data-text') !== text) {
+			note.setAttribute('data-text', text);
+			note.textContent = text;
+			var fix = {permission: tmText.btAllow, off: tmText.btTurnOn, location: tmText.btSettings}[bad ? tmWifi.state : ''];
+			if (fix) {
+				var row = tmEl('div', 'tg-ya-row');
+				tmBleButton(row, fix, function () { window.MajordomoApp.wifiFix(); });
+				note.appendChild(row);
+			}
+			show(note, text);
+		}
+		// the connected network: its signal is new every second
+		show(card, me);
+		if (me) {
+			if (!card.firstChild) {
+				card.appendChild(tmEl('div', 'tg-ble-note', tmText.wfMine));
+				card.appendChild(tmEl('div', 'tg-wifi-me'));
+				card.lastChild.appendChild(tmEl('span', ''));
+				card.lastChild.appendChild(tmEl('b', ''));
+				card.appendChild(tmEl('div', 'tg-ble-note'));
+			}
+			put(card.children[1].firstChild, me.ssid || tmText.wfHidden);
+			put(card.children[1].lastChild, me.level + '\u00a0dBm');
+			put(card.children[2], [tmText.wfChannel + ' ' + tmWifiChannel(me.freq) + ' (' + tmWifiGhz(tmWifiBand(me.freq)) + ')', me.speed > 0 ? me.speed + '\u00a0' + tmText.wfMbit : '', me.bssid].filter(Boolean).join(' · '));
+		}
+		var any = !!(list && list.length);
+		show(tabs, any);
+		show(box.children[4], any);
+		show(box.children[5], any);
+		if (!any) { show(box.children[3], false); return; }
+		var bands = ['2.4', '5', '6', '60'].filter(function (b) { return list.some(function (n) { return tmWifiBand(n.freq) == b; }); });
+		if (bands.indexOf(tmWifi.band) < 0) { tmWifi.band = me && bands.indexOf(tmWifiBand(me.freq)) >= 0 ? tmWifiBand(me.freq) : bands[0]; tmWifi.fresh = true; }
+		var shown = tmWifiShown(), plot = box.children[3];
+		show(plot, tmWifi.band != '60');
+		if (tmWifi.fresh) {
+			tmWifi.fresh = false;
+			tabs.innerHTML = '';
+			bands.forEach(function (b) {
+				var tab = tmBleButton(tabs, tmWifiGhz(b) + ': ' + list.filter(function (n) { return tmWifiBand(n.freq) == b; }).length, function () { tmWifi.band = b; tmWifi.fresh = true; tmWifiDraw(); }, b == tmWifi.band ? 'tg-sel' : '');
+				tab.setAttribute('aria-pressed', b == tmWifi.band ? 'true' : 'false');
+			});
+			if (!plot.firstChild) {
+				plot.appendChild(tmEl('div', 'tg-ble-note', tmText.wfChannels));
+				plot.appendChild(tmEl('div', 'tg-wifi-plot'));
+				plot.appendChild(tmEl('div', 'tg-ble-note'));
+			}
+			if (tmWifi.band != '60') tmWifiPlot(plot.children[1], shown, tmWifi.band);
+			tmBlePlace(box.children[4], shown.map(tmWifiRow));
+		} else shown.forEach(tmWifiRow);
+		var free = tmWifi.band == '2.4' ? tmWifiFree() : 0, s = Math.max(0, Math.round((Date.now() - tmWifi.at) / 1000));
+		put(plot.children[2], [free ? tmText.wfFree.replace('%s', free) : '', tmText.wfUpdated + ' ' + (s < 5 ? tmText.btNow : (s < 90 ? tmText.btSec : tmText.btMin).replace('%s', s < 90 ? s : Math.round(s / 60)))].filter(Boolean).join(' · '));
+	}
 	// "Charts": pictures are drawn by the server one after another, a new one in 5 minutes
 	var tmChart = null, tmChartQueue = [], tmChartBusy = false;
 	function tmChartNext() {
