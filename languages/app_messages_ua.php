@@ -648,6 +648,7 @@ $dictionary = array(
 	'MESSAGES_CELL'                      => 'Стільникова мережа',
 	'MESSAGES_CELL_SUB'                  => 'соти, рівні, вежі',
 	'MESSAGES_CELL_NET'                  => 'Ваша мережа',
+	'MESSAGES_CELL_DATA'                 => 'інтернет через цю SIM',
 	'MESSAGES_CELL_NO_NET'               => 'Немає мережі',
 	'MESSAGES_CELL_NO_SIM'               => 'немає SIM',
 	'MESSAGES_CELL_ROAMING'              => 'роумінг',

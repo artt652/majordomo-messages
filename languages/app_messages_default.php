@@ -648,6 +648,7 @@ $dictionary = array(
 	'MESSAGES_CELL'                      => 'Mobile network',
 	'MESSAGES_CELL_SUB'                  => 'cells, levels, towers',
 	'MESSAGES_CELL_NET'                  => 'Your network',
+	'MESSAGES_CELL_DATA'                 => 'internet through this SIM',
 	'MESSAGES_CELL_NO_NET'               => 'No network',
 	'MESSAGES_CELL_NO_SIM'               => 'no SIM',
 	'MESSAGES_CELL_ROAMING'              => 'roaming',
