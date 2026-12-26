@@ -367,6 +367,7 @@
 	.tg-mus-cover svg { position: relative; filter: drop-shadow(0 0 3px rgba(0,0,0,.75)); }
 	button.tg-mus-cover::before { content: ""; position: absolute; inset: 0; border-radius: 8px; background: rgba(0,0,0,.28); }
 	.tg-mus-row .tg-icon { color: var(--tg-muted); }
+	.tg-mus-row.tg-wait .tg-mus-cover { opacity: .5; }
 	.tg-mus-card { display: flex; align-items: center; gap: 10px; width: 280px; max-width: 100%; margin: 2px 0 4px; white-space: normal; }
 	.tg-mus-card .tg-mus-cover { width: 52px; height: 52px; }
 	.tg-mus-card .tg-mus-text div:first-child { font-weight: 600; }
@@ -392,9 +393,25 @@
 	.tg-player .tg-mus-text { font-size: 14px; line-height: 1.25; }
 	.tg-player .tg-icon { padding: 6px; }
 	.tg-player.tg-wait .tg-mus-text { opacity: .55; }
-	.tg-player-line { position: absolute; left: 0; right: 0; bottom: -5px; height: 12px; cursor: pointer; touch-action: none; }
-	.tg-player-line::before, .tg-player-line span { content: ""; position: absolute; left: 0; top: 4px; height: 3px; background: rgba(127,127,127,.3); width: 100%; }
+	.tg-player-line { position: absolute; left: 0; right: 0; bottom: -9px; height: 20px; cursor: pointer; touch-action: none; }
+	.tg-player-line::before, .tg-player-line span { content: ""; position: absolute; left: 0; bottom: 9px; height: 3px; background: rgba(127,127,127,.3); width: 100%; transition: height .12s, bottom .12s; }
 	.tg-player-line span { width: 0; background: var(--tg-accent); }
+	.tg-player-line span::after { content: ""; position: absolute; right: -8px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: var(--tg-accent);
+		box-shadow: 0 1px 4px rgba(0,0,0,.4); transform: scale(0); transition: transform .12s; }
+	.tg-player.tg-seek .tg-player-line::before, .tg-player.tg-seek .tg-player-line span { height: 9px; bottom: 6px; }
+	.tg-player.tg-seek .tg-player-line::before { background: rgb(127,127,127); background: color-mix(in srgb, var(--tg-panel) 65%, rgb(127,127,127)); }
+	.tg-player.tg-seek .tg-player-line span::after { transform: none; }
+	.tg-player.tg-seek .tg-mus-time { font-size: 15px; font-weight: 600; color: var(--tg-accent); }
+	/* a swipe changes the track: the cover and the name follow the finger */
+	#tm_player { touch-action: pan-y; }
+	.tg-player-slide { flex: 1; min-width: 0; overflow: hidden; }
+	.tg-player-slide > div { display: flex; align-items: center; gap: 8px; }
+	.tg-player-slide.tg-back-slide > div { transition: transform .18s, opacity .18s; }
+	@keyframes tg-slide-next { from { transform: translateX(60%); opacity: 0; } }
+	@keyframes tg-slide-prev { from { transform: translateX(-60%); opacity: 0; } }
+	.tg-slide-next > div { animation: tg-slide-next .2s ease-out; }
+	.tg-slide-prev > div { animation: tg-slide-prev .2s ease-out; }
+	@media (prefers-reduced-motion: reduce) { .tg-player-slide > div { animation: none !important; transition: none !important; } }
 	/* «Камеры»: сетка снимков потоков go2rtc (обновляются раз в несколько секунд), нажатие — просмотр */
 	.tg-cams { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; padding: 4px 2px; }
 	@media (max-width: 520px) { .tg-cams { grid-template-columns: 1fr 1fr; gap: 6px; } }
@@ -3597,6 +3614,7 @@
 	function tmMusShow() {
 		var t = tmMusTrack();
 		if (tmMus.bar) { tmMus.bar.parentNode.removeChild(tmMus.bar); tmMus.bar = null; }
+		tmMus.drag = false;
 		if (t) {
 			var bar = tmMus.bar = tmEl('div', 'tg-player');
 			bar.id = 'tm_player';
@@ -3613,12 +3631,15 @@
 			}
 			var line = tmEl('div', 'tg-player-line');
 			line.appendChild(tmEl('span'));
-			line.addEventListener('pointerdown', function (e) {
-				var d = tmMus.audio.duration, r = line.getBoundingClientRect();
-				if (isFinite(d) && d) tmMus.audio.currentTime = d * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-			});
-			bar.appendChild(cover);
-			bar.appendChild(text);
+			tmMusSeekLine(bar, line);
+			var slide = tmEl('div', 'tg-player-slide'), slider = tmEl('div');
+			slider.appendChild(cover);
+			slider.appendChild(text);
+			slide.appendChild(slider);
+			bar.appendChild(slide);
+			if (tmMus.slide) slide.classList.add('tg-slide-' + tmMus.slide);
+			tmMus.slide = '';
+			if (tmMus.queue.total > 1) tmMusSwipe(bar, slide, slider);
 			bar.appendChild(tmEl('span', 'tg-mus-time'));
 			if (tmMus.queue.total > 1) {
 				bar.appendChild(tmMusButton('prev', tmText.musPrev, function () { tmMusStep(-1, true); }));
@@ -3640,7 +3661,8 @@
 	function tmMusMark() {
 		var t = tmMusTrack(), playing = !!t && !tmMus.audio.paused;
 		Array.prototype.forEach.call(document.querySelectorAll('[data-song]'), function (el) {
-			var now = !!t && (el.getAttribute('data-song') == t.song || (!!tmMus.queue.source.msg && el.getAttribute('data-music-msg') == tmMus.queue.source.msg));
+			var now = !!t && (el.getAttribute('data-song') == t.song || (!!tmMus.queue.source.msg && el.getAttribute('data-music-msg') == tmMus.queue.source.msg)
+				|| (el.hasAttribute('data-music-list') && el.getAttribute('data-music-list') == tmMusListKey(tmMus.queue.source)));
 			el.classList.toggle('tg-mus-now', now);
 			var b = el.querySelector('button.tg-mus-cover');
 			b.innerHTML = now && playing ? tmPauseSvg : tmPlaySvg;
@@ -3650,10 +3672,90 @@
 		if (c) { c.innerHTML = playing ? tmPauseSvg : tmPlaySvg; c.title = playing ? tmText.pause : tmText.play; }
 	}
 	function tmMusTime() {
-		if (!tmMus.bar) return;
-		var a = tmMus.audio, t = tmMusTrack(), d = isFinite(a.duration) && a.duration ? a.duration : (t.duration || 0);
-		tmMus.bar.querySelector('.tg-mus-time').textContent = tmFmt(a.currentTime) + (d ? ' / ' + tmFmt(d) : '');
-		tmMus.bar.querySelector('.tg-player-line span').style.width = (d ? Math.min(100, a.currentTime / d * 100) : 0) + '%';
+		if (!tmMus.bar || tmMus.drag) return;
+		var a = tmMus.audio, t = tmMusTrack();
+		tmMusTimeShow(a.currentTime, isFinite(a.duration) && a.duration ? a.duration : (t.duration || 0));
+	}
+	function tmMusTimeShow(at, d) {
+		tmMus.bar.querySelector('.tg-mus-time').textContent = tmFmt(at) + (d ? ' / ' + tmFmt(d) : '');
+		tmMus.bar.querySelector('.tg-player-line span').style.width = (d ? Math.min(100, at / d * 100) : 0) + '%';
+	}
+	// The line grows under the finger; the sound moves when it is let go
+	function tmMusSeekLine(bar, line) {
+		var at = null;
+		function move(e) {
+			var d = tmMus.audio.duration, r = line.getBoundingClientRect();
+			at = d * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+			tmMusTimeShow(at, d);
+		}
+		function end(ok) {
+			if (at === null) return;
+			var to = at;
+			at = null;
+			bar.classList.remove('tg-seek');
+			if (tmMus.bar != bar) return; // another track has started meanwhile
+			tmMus.drag = false;
+			if (ok) tmMus.audio.currentTime = to;
+			tmMusTime();
+		}
+		line.addEventListener('pointerdown', function (e) {
+			var d = tmMus.audio.duration;
+			e.stopPropagation(); // not a swipe
+			if (e.button || !isFinite(d) || !d) return;
+			try { line.setPointerCapture(e.pointerId); } catch (x) {}
+			tmMus.drag = true;
+			bar.classList.add('tg-seek');
+			move(e);
+		});
+		line.addEventListener('pointermove', function (e) { if (at !== null && tmMus.bar == bar) move(e); });
+		line.addEventListener('pointerup', function () { end(true); });
+		line.addEventListener('pointercancel', function () { end(false); });
+	}
+	// Left - the next track, right - the previous one
+	function tmMusSwipe(bar, slide, slider) {
+		var id = null, x = 0, y = 0, began = 0, dx = 0, swiping = false, moved = 0;
+		function can(step) { var to = tmMus.at + step, q = tmMus.queue; return !!q && to >= 0 && to < Math.max(q.tracks.length, q.total); }
+		function reset() {
+			id = null;
+			swiping = false;
+			slide.classList.add('tg-back-slide');
+			slider.style.transform = slider.style.opacity = '';
+		}
+		bar.addEventListener('pointerdown', function (e) {
+			if (e.pointerType == 'mouse' || id !== null) return;
+			id = e.pointerId;
+			x = e.clientX;
+			y = e.clientY;
+			began = Date.now();
+			dx = 0;
+			swiping = false;
+			slide.classList.remove('tg-back-slide');
+		});
+		bar.addEventListener('pointermove', function (e) {
+			if (e.pointerId !== id) return;
+			dx = e.clientX - x;
+			if (!swiping) {
+				if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - y) * 1.5) return;
+				swiping = true;
+				try { bar.setPointerCapture(id); } catch (x2) {}
+			}
+			var width = slide.clientWidth || 200, shift = can(dx < 0 ? 1 : -1) ? dx : dx / 4;
+			slider.style.transform = 'translateX(' + shift + 'px)';
+			slider.style.opacity = Math.max(0.2, 1 - Math.abs(shift) / width);
+		});
+		bar.addEventListener('pointerup', function (e) {
+			if (e.pointerId !== id) return;
+			var step = dx < 0 ? 1 : -1, go = swiping && can(step) && (Math.abs(dx) > 70 || (Math.abs(dx) > 25 && Math.abs(dx) / Math.max(1, Date.now() - began) > 0.4));
+			if (swiping) moved = Date.now();
+			reset();
+			if (!go) return;
+			tmMus.slide = step > 0 ? 'next' : 'prev';
+			// a swipe back is always the previous track, the button returns to the beginning first
+			if (step < 0) tmMusPlay(tmMus.queue, tmMus.at - 1); else tmMusStep(1, true);
+		});
+		bar.addEventListener('pointercancel', function (e) { if (e.pointerId === id) reset(); });
+		// the end of a swipe is not a press
+		bar.addEventListener('click', function (e) { if (Date.now() - moved < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 	}
 	// events count only for the element that is the player now
 	function tmMusOn(name, action) {
@@ -3807,20 +3909,40 @@
 				(res.playlists || []).forEach(function (p) { accounts[p.owner] = 1; });
 				(res.playlists || []).forEach(function (p) {
 					var sub = tmText.musTracks + ': ' + p.count + (Object.keys(accounts).length > 1 && p.account ? ' · ' + p.account : '');
-					var row = tmEl('div', 'tg-mus-row');
-					row.appendChild(tmMusCover(p));
+					var row = tmEl('div', 'tg-mus-row'), cover = tmMusCover(p, 'button');
+					row.setAttribute('data-song', '-');
+					row.setAttribute('data-music-list', tmMusListKey(p));
+					cover.addEventListener('click', function (e) { e.stopPropagation(); tmMusListPlay(p, row); });
+					row.appendChild(cover);
 					row.appendChild(tmMusText(p.title, sub));
 					tmMusActions(row, p);
 					row.addEventListener('click', function () { tmMusPlaylist(p, input.value); });
 					body.appendChild(row);
 				});
 				if (!body.firstChild) body.appendChild(tmEl('div', 'tg-empty', tmText.musEmpty));
+				tmMusMark();
 			}, function () { body.innerHTML = ''; body.appendChild(tmEl('div', 'tg-empty', tmText.musFailed)); });
 		}
 		input.addEventListener('input', function () { clearTimeout(tmMus.timer); tmMus.timer = setTimeout(show, 350); });
 		// Enter must not send the form of the chat
 		input.addEventListener('keydown', function (e) { if (e.key == 'Enter') { e.preventDefault(); clearTimeout(tmMus.timer); show(); } });
 		show();
+	}
+	// a whole playlist, not found tracks and not music of a message
+	function tmMusListKey(source) { return source.q || source.msg ? '' : source.owner + ':' + source.playlist; }
+	// the playlist that is playing, or a new list of it
+	function tmMusListOf(p) {
+		return tmMusTrack() && tmMusListKey(tmMus.queue.source) == tmMusListKey(p) ? tmMus.queue : tmMusList({owner: p.owner, playlist: p.playlist, title: p.title});
+	}
+	function tmMusListPlay(p, row) {
+		var list = tmMusListOf(p), was = tmMusTrack(), id = tmMus.asked = (tmMus.asked || 0) + 1;
+		if (list == tmMus.queue) { tmMusToggle(); return; }
+		row.classList.add('tg-wait');
+		tmMusMore(list).then(function () {
+			row.classList.remove('tg-wait');
+			// something else was started while the list was loading
+			if (id == tmMus.asked && tmMusTrack() === was && list.tracks.length) tmMusPlay(list, 0);
+		}, function () { row.classList.remove('tg-wait'); });
 	}
 	function tmMusText(title, sub) {
 		var text = tmEl('div', 'tg-mus-text');
@@ -3843,7 +3965,8 @@
 		root.appendChild(top);
 		view.body = tmEl('div');
 		root.appendChild(view.body);
-		tmMusOpenList(view, {owner: p.owner, playlist: p.playlist, title: p.title});
+		var list = tmMusListOf(p);
+		if (list.tracks.length) { view.list = list; tmMusRows(); } else tmMusOpenList(view, list.source);
 	}
 	function tmMusOpenList(view, source) {
 		var list = view.list = tmMusList(source);
