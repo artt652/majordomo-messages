@@ -402,6 +402,14 @@
 	.tg-lock-list a { padding: 8px 14px; border-radius: 16px; background: var(--tg-accent); color: #fff; text-decoration: none; }
 	/* "Yandex devices": cards by rooms */
 	.tg-ya { max-width: 1000px; }
+	/* rooms in one line, moved sideways; the edges fade where there is more */
+	.tg-ya-top { flex-wrap: nowrap; align-items: center; }
+	.tg-ya-top > button { flex: none; }
+	.tg-ya-chips { display: flex; gap: 6px; flex: 0 1 auto; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 2px; margin: -2px; --l: 0px; --r: 0px;
+		-webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); }
+	.tg-ya-chips::-webkit-scrollbar { display: none; }
+	.tg-ya-chips button { flex: none; max-width: 240px; }
+	@media (max-width: 700px) { .tg-ya-top > button span { display: none; } }
 	.tg-ya-note { background: var(--tg-panel); color: var(--tg-text); border-radius: 12px; padding: 8px 12px; font-size: 13px; box-shadow: var(--tg-shadow); }
 	.tg-ya-room { align-self: flex-start; margin-top: 4px; padding: 3px 10px; border-radius: 12px; background: var(--tg-glass); color: var(--tg-text); font-size: 13px; font-weight: 600; }
 	.tg-ya-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 8px; align-items: start; }
@@ -4363,7 +4371,7 @@
 		}, 4000);
 	}
 	// "Yandex devices": the list is asked every 4 seconds while the chat is on the screen
-	var tmYa = {devices: null, room: '', open: {}, wait: {}, text: {}, say: {}, live: 1, auth: 1, seq: 0, sig: '',
+	var tmYa = {devices: null, room: null, open: {}, wait: {}, text: {}, say: {}, live: 1, auth: 1, seq: 0, sig: '',
 		types: [], view: null, reload: false, rank: null, setup: false, edit: false};
 	function tmRenderYa() {
 		var list = document.getElementById('tm_list');
@@ -4452,6 +4460,32 @@
 		tmYa.devices.forEach(function (d) { used[d.type] = 1; });
 		return tmYaRank(tmYa.types.filter(function (r) { return used[r.key]; }), tmYa.view.groups.type, function (r) { return r.key; });
 	}
+	function tmYaChips(chips, left, center, again) {
+		var edges = function () {
+			chips.style.setProperty('--l', Math.min(24, chips.scrollLeft) + 'px');
+			chips.style.setProperty('--r', Math.max(0, Math.min(24, chips.scrollWidth - chips.clientWidth - chips.scrollLeft)) + 'px');
+		};
+		// on a phone the chat may be drawn before it is shown: then the chosen one is brought in later
+		var place = function (smooth) {
+			var sel = chips.querySelector('.tg-sel');
+			if (!center || !sel || !chips.clientWidth) return;
+			center = false;
+			var to = sel.offsetLeft - chips.offsetLeft - (chips.clientWidth - sel.offsetWidth) / 2;
+			if (smooth && chips.scrollTo) chips.scrollTo({left: to, behavior: 'smooth'}); else chips.scrollLeft = to;
+		};
+		chips.scrollLeft = left;
+		place(again);
+		chips.addEventListener('scroll', edges, {passive: true});
+		if (window.ResizeObserver) new ResizeObserver(function () { place(); edges(); }).observe(chips);
+		// a mouse wheel moves the line until its end
+		chips.addEventListener('wheel', function (e) {
+			if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+			var was = chips.scrollLeft;
+			chips.scrollLeft += e.deltaMode ? e.deltaY * 30 : e.deltaY;
+			if (chips.scrollLeft != was) e.preventDefault();
+		}, {passive: false});
+		edges();
+	}
 	function tmYaKey(d) { return tmYa.view.group == 'type' ? d.type : tmYaRoom(d); }
 	// The order is counted when the chat is opened, a tab or the view is changed: cards do not jump when something is switched on
 	function tmYaSorted() {
@@ -4481,7 +4515,7 @@
 			select.value = tmYa.view[f[0]];
 			select.addEventListener('change', function () {
 				tmYa.view[f[0]] = select.value;
-				if (f[0] == 'group') tmYa.room = '';
+				if (f[0] == 'group') tmYa.room = null;
 				tmYaViewSave();
 				tmYaDraw();
 			});
@@ -4633,6 +4667,10 @@
 			return;
 		}
 		var groups = tmYaGroups();
+		var chips = box.querySelector('.tg-ya-chips'), left = chips ? chips.scrollLeft : 0, drawn = !!chips, center = !chips || tmYa.shown !== tmYa.room;
+		// the last chosen tab of this device, rooms and types separately
+		var kept = tmYa.view.group == 'type' ? 'ya_type' : 'ya_room';
+		if (tmYa.room === null) tmYa.room = tmStore(kept) || '';
 		if (!groups.some(function (r) { return r.key == tmYa.room; })) tmYa.room = '';
 		var show = tmYaSorted().filter(function (d) { return !tmYa.room || tmYaKey(d) == tmYa.room; });
 		var sig = JSON.stringify([groups, tmYa.room, tmYa.live, tmYa.auth, tmYa.setup, tmYa.view, show.map(function (d) { return d.id; })]);
@@ -4649,20 +4687,26 @@
 		box.innerHTML = '';
 		if (!tmYa.auth) box.appendChild(tmEl('div', 'tg-ya-note', tmText.yaNoAuth));
 		else if (!tmYa.live) box.appendChild(tmEl('div', 'tg-ya-note', tmText.yaNoCycle));
-		var tabs = tmEl('div', 'tg-rss-tabs');
+		var tabs = tmEl('div', 'tg-rss-tabs tg-ya-top');
+		chips = tmEl('div', 'tg-ya-chips');
 		(groups.length > 1 ? [{key: '', title: tmText.yaAll}].concat(groups) : []).forEach(function (r) {
 			var b = tmEl('button', r.key == tmYa.room ? 'tg-sel' : '', r.title);
 			b.type = 'button';
-			b.addEventListener('click', function () { tmYa.room = r.key; tmYa.rank = null; tmYaDraw(); document.getElementById('tm_list').scrollTop = 0; });
-			tabs.appendChild(b);
+			b.addEventListener('click', function () { tmYa.room = r.key; tmYa.rank = null; tmStore(kept, r.key); tmYaDraw(); document.getElementById('tm_list').scrollTop = 0; });
+			chips.appendChild(b);
 		});
-		var setup = tmEl('button', '', '⇅ ' + tmText.yaView);
+		if (groups.length > 1) tabs.appendChild(chips);
+		var setup = tmEl('button', '', '⇅');
+		setup.appendChild(tmEl('span', '', ' ' + tmText.yaView));
+		setup.title = tmText.yaView;
 		setup.type = 'button';
 		setup.style.color = 'var(--tg-accent)';
 		setup.setAttribute('aria-expanded', tmYa.setup ? 'true' : 'false');
 		setup.addEventListener('click', function () { tmYa.setup = !tmYa.setup; tmYaDraw(); });
 		tabs.appendChild(setup);
 		box.appendChild(tabs);
+		tmYaChips(chips, left, center, drawn);
+		tmYa.shown = tmYa.room;
 		if (tmYa.setup) tmYaSetup(box);
 		(tmYa.view.group == 'none' ? [{key: '', title: ''}] : groups).forEach(function (r) {
 			var mine = tmYa.view.group == 'none' ? show : show.filter(function (d) { return tmYaKey(d) == r.key; });
