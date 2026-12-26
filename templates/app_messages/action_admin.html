@@ -32,6 +32,7 @@
 	<li><a href="#tab_charts" data-tab="tab_charts"><#LANG_MESSAGES_CHARTS#></a></li>
 	<li><a href="#tab_rss" data-tab="tab_rss"><#LANG_MESSAGES_RSS#></a></li>
 	<li><a href="#tab_yandex" data-tab="tab_yandex"><#LANG_MESSAGES_YANDEX#></a></li>
+	<li><a href="#tab_tuya" data-tab="tab_tuya"><#LANG_MESSAGES_TUYA#></a></li>
 	<li><a href="#tab_reader" data-tab="tab_reader"><#LANG_MESSAGES_READER#></a></li>
 	<li><a href="#tab_telegram" data-tab="tab_telegram">Telegram</a></li>
 	<li><a href="#tab_push" data-tab="tab_push">Android</a></li>
@@ -272,6 +273,31 @@
 <input type="hidden" name="tab" value="yandex">
 </form>
 [#endif YANDEX_ENABLED#]
+</div>
+<div class="tab-pane" id="tab_tuya">
+[#if SAVED="tuya"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
+<p class="help-block">[#if TUYA_ENABLED="1"#]<#LANG_MESSAGES_TUYA_MODULE#> <a href="?(panel:{action=tuya})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else TUYA_ENABLED#]<#LANG_MESSAGES_TUYA_NO_MODULE#> <a href="https://github.com/artt652/majordomo-tuya" target="_blank">artt652/majordomo-tuya</a>[#endif TUYA_ENABLED#]</p>
+[#if TUYA_ENABLED="1"#]
+<form action="?" method="post" class="form-horizontal">
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_TUYA_ACCESS#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="tuya_access" class="form-control">
+			<option value="all"[#if TUYA_ACCESS="all"#] selected[#endif TUYA_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_ALL#></option>
+			<option value="users"[#if TUYA_ACCESS="users"#] selected[#endif TUYA_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_USERS#></option>
+			<option value="admins"[#if TUYA_ACCESS="admins"#] selected[#endif TUYA_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_ADMINS#></option>
+			<option value="off"[#if TUYA_ACCESS="off"#] selected[#endif TUYA_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
+		</select>
+		<p class="help-block"><#LANG_MESSAGES_TUYA_ACCESS_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button></div>
+</div>
+<input type="hidden" name="tuya_save" value="1">
+<input type="hidden" name="tab" value="tuya">
+</form>
+[#endif TUYA_ENABLED#]
 </div>
 <div class="tab-pane" id="tab_push">
 [#if PUSH_SAVED="1"#]<div class="alert alert-success"><#LANG_MESSAGES_PUSH_SAVED#></div>[#endif PUSH_SAVED#]
