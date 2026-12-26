@@ -107,6 +107,29 @@ class app_messages extends module
             exit;
         }
         include DIR_MODULES . 'app_messages/messages_page.inc.php';
+        $this->lookFirst();
+    }
+
+    // The script of the theme goes to the beginning of <head>, before the styles of the core with their white background.
+    // <head> belongs to the core, so it is done with the finished page
+    private function lookFirst()
+    {
+        // the core compresses the page only into an empty buffer: here it is done instead of it
+        if (!@ob_start('ob_gzhandler')) {
+            ob_start();
+        }
+        ob_start(function ($html) {
+            $html = substr($html, 1);
+            $from = strpos($html, '<script type="text/javascript" id="tm_look_first">');
+            $to = $from === false ? false : strpos($html, '</script>', $from);
+            $head = strpos($html, '<head>');
+            if ($to === false || $head === false || $head > $from) {
+                return $html;
+            }
+            $to += strlen('</script>');
+            return substr($html, 0, $head + 6) . substr($html, $from, $to - $from) . substr($html, $head + 6, $from - $head - 6) . substr($html, $to);
+        });
+        echo ' '; // makes the buffer not empty, removed above
     }
 
     // Frame with the page for [#module name="app_messages"#]
