@@ -582,6 +582,7 @@ if ($reader_on) {
 if ($can_write) {
     $chats[] = array('key' => 'bluetooth', 'type' => 'bluetooth', 'title' => messagesLang('MESSAGES_BT'), 'members' => array(), 'readonly' => 1);
     $chats[] = array('key' => 'wifi', 'type' => 'wifi', 'title' => messagesLang('MESSAGES_WIFI'), 'members' => array(), 'readonly' => 1);
+    $chats[] = array('key' => 'net', 'type' => 'net', 'title' => messagesLang('MESSAGES_NET'), 'members' => array(), 'readonly' => 1);
 }
 // rooms: the terminals of the room and all users
 $rooms = SQLSelect("SELECT ID, TITLE FROM locations ORDER BY PRIORITY DESC, TITLE");
@@ -661,7 +662,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|net|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
@@ -1149,6 +1150,14 @@ if ($ya_mode == 'set' || $ya_mode == 'station') {
             : ($ya_mode == 'set' ? messagesYandexSet(gr('id', 'int'), gr('value')) : messagesYandexCommand(gr('id', 'int'), (string)gr('command'), gr('value')));
     }
     $json_out(array('ok' => $error == '' ? 1 : 0, 'error' => $error));
+}
+// Network devices: MAC addresses for the app and waking up from the server
+if (gr('mode') == 'net_arp' || gr('mode') == 'net_wake') {
+    if (!$can_write || $_SERVER['REQUEST_METHOD'] != 'POST') {
+        $json_out(array('error' => 'no_access'));
+    }
+    $finish_session();
+    $json_out(gr('mode') == 'net_arp' ? messagesNetArp((string)gr('ips')) : array('ok' => messagesNetWake((string)gr('mac')) ? 1 : 0));
 }
 // News: a page of the list, title and link to a chat
 if (gr('mode') == 'rss') {

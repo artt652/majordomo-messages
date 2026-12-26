@@ -19,6 +19,7 @@ include_once(DIR_MODULES . 'app_messages/messages_charts.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_rss.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_yandex.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_tuya.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_net.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reader.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_player.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
