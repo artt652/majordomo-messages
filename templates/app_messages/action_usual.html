@@ -549,6 +549,15 @@
 	.tg-ble-note { margin-top: 6px; font-size: 12px; color: var(--tg-muted); overflow-wrap: anywhere; }
 	.tg-ble-note:empty { display: none; }
 	.tg-ble-packs { margin-top: 6px; font: 12px/1.5 monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+	.tg-ble-people { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+	.tg-ble-people button { border: 0; border-radius: 14px; min-height: 34px; padding: 6px 12px; font-size: 13px; background: var(--tg-input); color: var(--tg-text); cursor: pointer; }
+	.tg-ble-people button.tg-sel { background: var(--tg-accent); color: #fff; }
+	.tg-ble-line { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; margin: 0; padding: 4px 0; border: 0; border-bottom: 1px solid var(--tg-border); background: none; color: var(--tg-text); font-size: 14px; text-align: left; cursor: pointer; }
+	.tg-ble-people + .tg-ble-line { margin-top: 6px; }
+	.tg-ble-line span { flex: 1; min-width: 0; }
+	.tg-ble-line i { display: block; font-style: normal; font-size: 12px; color: var(--tg-muted); }
+	.tg-ble-line b { font-weight: 600; white-space: nowrap; }
+	.tg-ble-line svg { color: var(--tg-accent); flex: none; }
 	.tg-ble-more { border: 0; background: none; color: var(--tg-muted); font-size: 20px; line-height: 1; min-width: 40px; min-height: 40px; margin: -4px -8px -4px 0; cursor: pointer; flex: none; }
 	.tg-ya-sensors .tg-ble-big b { font-size: 20px; }
 	.tg-ble-others { border: 0; cursor: pointer; padding: 8px 14px; }
@@ -1126,7 +1135,7 @@
 		bookDom: '<#LANG_MESSAGES_READER_BAD_DOM#>', bookZip: '<#LANG_MESSAGES_READER_BAD_ZIP#>', bookSound: '<#LANG_MESSAGES_READER_BAD_SOUND#>',
 		bookWhere: '<#LANG_MESSAGES_READER_WHERE#>', bookHere: '<#LANG_MESSAGES_READER_HERE#>', bookOffline: '<#LANG_MESSAGES_READER_OFFLINE#>', bookNoPause: '<#LANG_MESSAGES_READER_NO_PAUSE#>', bookCastEnd: '<#LANG_MESSAGES_READER_CAST_END#>', bookSay: '<#LANG_MESSAGES_READER_ALOUD#>',
 		rssAll: '<#LANG_MESSAGES_RSS_ALL#>', rssSend: '<#LANG_MESSAGES_RSS_SEND#>', rssEmpty: '<#LANG_MESSAGES_RSS_EMPTY#>', rssSub: '<#LANG_MESSAGES_RSS_SUB#>',
-		btSub: '<#LANG_MESSAGES_BT_SUB#>', btNames: '<#LANG_MESSAGES_BT_NAMES#>', btStates: '<#LANG_MESSAGES_BT_STATES#>', btPoint: '<#LANG_MESSAGES_BT_POINT#>', btSearch: '<#LANG_MESSAGES_BT_SEARCH#>', btOthers: '<#LANG_MESSAGES_BT_OTHERS#>', btSilent: '<#LANG_MESSAGES_BT_SILENT#>', btNow: '<#LANG_MESSAGES_BT_NOW#>', btSec: '<#LANG_MESSAGES_BT_SEC#>', btMin: '<#LANG_MESSAGES_BT_MIN#>', btNeedKey: '<#LANG_MESSAGES_BT_NEED_KEY#>', btBadKey: '<#LANG_MESSAGES_BT_BAD_KEY#>', btWeighing: '<#LANG_MESSAGES_BT_WEIGHING#>', btLast: '<#LANG_MESSAGES_BT_LAST#>', btWait: '<#LANG_MESSAGES_BT_WAIT#>', btMore: '<#LANG_MESSAGES_BT_MORE#>', btRename: '<#LANG_MESSAGES_BT_RENAME#>', btPin: '<#LANG_MESSAGES_BT_PIN#>', btUnpin: '<#LANG_MESSAGES_BT_UNPIN#>', btHide: '<#LANG_MESSAGES_BT_HIDE#>', btShow: '<#LANG_MESSAGES_BT_SHOW#>', btKey: '<#LANG_MESSAGES_BT_KEY#>', btKeyHint: '<#LANG_MESSAGES_BT_KEY_HINT#>', btPermission: '<#LANG_MESSAGES_BT_PERMISSION#>', btAllow: '<#LANG_MESSAGES_BT_ALLOW#>', btOff: '<#LANG_MESSAGES_BT_OFF#>', btTurnOn: '<#LANG_MESSAGES_BT_TURN_ON#>', btLocation: '<#LANG_MESSAGES_BT_LOCATION#>', btSettings: '<#LANG_MESSAGES_BT_SETTINGS#>', btUnsupported: '<#LANG_MESSAGES_BT_UNSUPPORTED#>', btError: '<#LANG_MESSAGES_BT_ERROR#>', btPackets: '<#LANG_MESSAGES_BT_PACKETS#>', btService: '<#LANG_MESSAGES_BT_SERVICE#>', btMaker: '<#LANG_MESSAGES_BT_MAKER#>', btNoData: '<#LANG_MESSAGES_BT_NO_DATA#>', btNoHistory: '<#LANG_MESSAGES_BT_NO_HISTORY#>', btClear: '<#LANG_MESSAGES_CLEAR_HISTORY#>', btClearAsk: '<#LANG_MESSAGES_BT_CLEAR_ASK#>', btBack: '<#LANG_MESSAGES_BT_BACK#>', btBackNote: '<#LANG_MESSAGES_BT_BACK_NOTE#>', btBackOn: '<#LANG_MESSAGES_BT_BACK_ON#>', btBackNone: '<#LANG_MESSAGES_BT_BACK_NONE#>', btSave: '<#LANG_MESSAGES_SAVE#>',
+		btSub: '<#LANG_MESSAGES_BT_SUB#>', btNames: '<#LANG_MESSAGES_BT_NAMES#>', btStates: '<#LANG_MESSAGES_BT_STATES#>', btPoint: '<#LANG_MESSAGES_BT_POINT#>', btSearch: '<#LANG_MESSAGES_BT_SEARCH#>', btOthers: '<#LANG_MESSAGES_BT_OTHERS#>', btSilent: '<#LANG_MESSAGES_BT_SILENT#>', btNow: '<#LANG_MESSAGES_BT_NOW#>', btSec: '<#LANG_MESSAGES_BT_SEC#>', btMin: '<#LANG_MESSAGES_BT_MIN#>', btNeedKey: '<#LANG_MESSAGES_BT_NEED_KEY#>', btBadKey: '<#LANG_MESSAGES_BT_BAD_KEY#>', btWeighing: '<#LANG_MESSAGES_BT_WEIGHING#>', btLast: '<#LANG_MESSAGES_BT_LAST#>', btWait: '<#LANG_MESSAGES_BT_WAIT#>', btMore: '<#LANG_MESSAGES_BT_MORE#>', btRename: '<#LANG_MESSAGES_BT_RENAME#>', btPin: '<#LANG_MESSAGES_BT_PIN#>', btUnpin: '<#LANG_MESSAGES_BT_UNPIN#>', btHide: '<#LANG_MESSAGES_BT_HIDE#>', btShow: '<#LANG_MESSAGES_BT_SHOW#>', btKey: '<#LANG_MESSAGES_BT_KEY#>', btKeyHint: '<#LANG_MESSAGES_BT_KEY_HINT#>', btPermission: '<#LANG_MESSAGES_BT_PERMISSION#>', btAllow: '<#LANG_MESSAGES_BT_ALLOW#>', btOff: '<#LANG_MESSAGES_BT_OFF#>', btTurnOn: '<#LANG_MESSAGES_BT_TURN_ON#>', btLocation: '<#LANG_MESSAGES_BT_LOCATION#>', btSettings: '<#LANG_MESSAGES_BT_SETTINGS#>', btUnsupported: '<#LANG_MESSAGES_BT_UNSUPPORTED#>', btError: '<#LANG_MESSAGES_BT_ERROR#>', btPackets: '<#LANG_MESSAGES_BT_PACKETS#>', btService: '<#LANG_MESSAGES_BT_SERVICE#>', btMaker: '<#LANG_MESSAGES_BT_MAKER#>', btNoData: '<#LANG_MESSAGES_BT_NO_DATA#>', btNoHistory: '<#LANG_MESSAGES_BT_NO_HISTORY#>', btClear: '<#LANG_MESSAGES_CLEAR_HISTORY#>', btClearAsk: '<#LANG_MESSAGES_BT_CLEAR_ASK#>', btBack: '<#LANG_MESSAGES_BT_BACK#>', btBackNote: '<#LANG_MESSAGES_BT_BACK_NOTE#>', btBackOn: '<#LANG_MESSAGES_BT_BACK_ON#>', btBackNone: '<#LANG_MESSAGES_BT_BACK_NONE#>', btBody: '<#LANG_MESSAGES_BT_BODY#>', btGuest: '<#LANG_MESSAGES_BT_GUEST#>', btAddPerson: '<#LANG_MESSAGES_BT_ADD_PERSON#>', btEditPerson: '<#LANG_MESSAGES_BT_EDIT_PERSON#>', btPersonName: '<#LANG_MESSAGES_BT_PERSON_NAME#>', btSex: '<#LANG_MESSAGES_BT_SEX#>', btMale: '<#LANG_MESSAGES_BT_MALE#>', btFemale: '<#LANG_MESSAGES_BT_FEMALE#>', btBorn: '<#LANG_MESSAGES_BT_BORN#>', btHeight: '<#LANG_MESSAGES_BT_HEIGHT#>', btPersonBad: '<#LANG_MESSAGES_BT_PERSON_BAD#>', btDeleteAsk: '<#LANG_MESSAGES_BT_DELETE_ASK#>', btLow: '<#LANG_MESSAGES_BT_LOW#>', btNormal: '<#LANG_MESSAGES_BT_NORMAL#>', btHigh: '<#LANG_MESSAGES_BT_HIGH#>', btAdults: '<#LANG_MESSAGES_BT_ADULTS#>', btEstimate: '<#LANG_MESSAGES_BT_ESTIMATE#>', btBarefoot: '<#LANG_MESSAGES_BT_BAREFOOT#>', btCancel: '<#LANG_MESSAGES_CANCEL#>', btDelete: '<#LANG_MESSAGES_BT_DELETE#>', btSave: '<#LANG_MESSAGES_SAVE#>',
 		charts: '<#LANG_MESSAGES_CHARTS#>', chartSend: '<#LANG_MESSAGES_CHART_SEND#>', chartFit: '<#LANG_MESSAGES_CHART_FIT#>', chartTurn: '<#LANG_MESSAGES_CHART_TURN#>', chartFill: '<#LANG_MESSAGES_CHART_FILL#>', chartFailed: '<#LANG_MESSAGES_CHART_FAILED#>', chartNoPicture: '<#LANG_MESSAGES_CHART_NO_PICTURE#>',
 		musOn: '<#LANG_MESSAGES_MUSIC_ON#>', musSend: '<#LANG_MESSAGES_MUSIC_SEND#>', musPrev: '<#LANG_MESSAGES_MUSIC_PREV#>', musNext: '<#LANG_MESSAGES_MUSIC_NEXT#>', musClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>', musFailed: '<#LANG_MESSAGES_MUSIC_FAILED#>', musSearch: '<#LANG_MESSAGES_MUSIC_SEARCH#>', musEmpty: '<#LANG_MESSAGES_MUSIC_EMPTY#>', musNothing: '<#LANG_MESSAGES_MUSIC_NOTHING#>', musMore: '<#LANG_MESSAGES_MUSIC_MORE#>', musBack: '<#LANG_MESSAGES_MUSIC_BACK#>', musPlaylist: '<#LANG_MESSAGES_MUSIC_PLAYLIST#>', musOpen: '<#LANG_MESSAGES_MUSIC_OPEN#>', musBrowser: '<#LANG_MESSAGES_MUSIC_BROWSER#>', musTracks: '<#LANG_MESSAGES_MUSIC_TRACKS#>', musStop: '<#LANG_MESSAGES_MUSIC_STOP#>', musRemote: '<#LANG_MESSAGES_MUSIC_REMOTE#>', musVolume: '<#LANG_MESSAGES_MUSIC_VOLUME#>', musOffline: '<#LANG_MESSAGES_MUSIC_OFFLINE#>', musIdle: '<#LANG_MESSAGES_MUSIC_IDLE#>', musUnknown: '<#LANG_MESSAGES_MUSIC_UNKNOWN#>', musNoState: '<#LANG_MESSAGES_MUSIC_NO_STATE#>', musLast: '<#LANG_MESSAGES_MUSIC_LAST#>', musUnsupported: '<#LANG_MESSAGES_MUSIC_UNSUPPORTED#>', musQueued: '<#LANG_MESSAGES_MUSIC_QUEUED#>', musStarted: '<#LANG_MESSAGES_MUSIC_STARTED#>', musGone: '<#LANG_MESSAGES_MUSIC_GONE#>', musSub: '<#LANG_MESSAGES_MUSIC_SUB#>',
 		cameras: '<#LANG_MESSAGES_CAMERAS#>', camerasSub: '<#LANG_MESSAGES_CAMERAS_SUB#>', camShow: '<#LANG_MESSAGES_CAM_SHOW#>',
@@ -5150,7 +5159,8 @@
 	tmYaModal.addEventListener('click', function (e) { if (e.target == tmYaModal) tmYaChartClose(); });
 	document.addEventListener('keydown', function (e) { if (e.key == 'Escape') tmYaChartClose(); });
 	window.addEventListener('resize', function () { if (tmYaChart.data) tmYaChartDraw(); });
-	function tmYaChartOpen(id, title, kind) {
+	function tmYaChartOpen(id, title, kind, who) {
+		tmYaChart.who = who || '';
 		tmYaChart.kind = kind || tmYa.kind;
 		tmYaChart.id = id;
 		tmYaChart.title = title;
@@ -5170,7 +5180,7 @@
 			tabs.appendChild(b);
 		});
 		var ble = tmYaChart.kind == 'bluetooth';
-		(ble ? tmBleHistory(tmYaChart.id, tmYaChart.hours) : tmFetch(tmUrl('ajax=1&mode=' + tmYaChart.kind + '_history&id=' + tmYaChart.id + '&hours=' + tmYaChart.hours), {credentials: 'same-origin', cache: 'no-store'}, 20000)
+		(ble ? tmBleHistory(tmYaChart.id, tmYaChart.hours, tmYaChart.who) : tmFetch(tmUrl('ajax=1&mode=' + tmYaChart.kind + '_history&id=' + tmYaChart.id + '&hours=' + tmYaChart.hours), {credentials: 'same-origin', cache: 'no-store'}, 20000)
 			.then(function (r) { return r.json(); }))
 			.then(function (res) {
 				if (seq != tmYaChart.seq || !tmYaChart.id) return;
@@ -6368,7 +6378,7 @@
 	var tmBleLive = {last: tmBleLast, saved: tmBleSaved, put: function (row) { tmBleStore(function (s) { return s.put(row); }); }};
 	function tmBlePut(set, row) { set.saved[row.k] = row.u; set.put(Object.assign({}, row)); }
 	// once: a single measurement, not a state that lasts
-	function tmBleRecord(set, now, mac, key, v, once) {
+	function tmBleRecord(set, now, mac, key, v, once, who) {
 		var kind = key.split('#')[0], k = mac + '/' + key, last = set.last[k];
 		if (kind == 'button' || kind == 'dimmer') return;
 		if (last && !once && now - last.u <= tmBleGap) {
@@ -6382,12 +6392,18 @@
 		}
 		if (last && last.t >= now) now = last.t + 1; // the key of a row
 		set.last[k] = {k: k, t: now, u: now, v: v};
+		if (who) set.last[k].p = who;
 		tmBlePut(set, set.last[k]);
 	}
 	function tmBleFlush(set) { Object.keys(set.last).forEach(function (k) { if (set.last[k].u > set.saved[k]) tmBlePut(set, set.last[k]); }); }
 	// a decoded packet into the history; d keeps the state of the scales between packets
 	function tmBleNotice(set, now, d, r) {
-		if (!r.scale) { Object.keys(r.values).forEach(function (k) { tmBleRecord(set, now, d.mac, k, r.values[k]); }); return; }
+		if (!r.scale) {
+			var mass = tmBleKg(r.values);
+			if (mass && d.mass !== mass) { d.mass = mass; d.who = tmBleWho(mass); tmBleWeighed(d.who, mass); }
+			Object.keys(r.values).forEach(function (k) { tmBleRecord(set, now, d.mac, k, r.values[k], false, /^(weight|weight_lb|impedance)$/.test(k) ? d.who : ''); });
+			return;
+		}
 		var pause = now - (d.heard || 0) > 120, own = tmBle.own[d.mac] || {};
 		d.heard = now;
 		if (!r.scale.ready && !r.scale.removed) d.fresh = true;
@@ -6396,13 +6412,15 @@
 		// in the background they are heard only when somebody steps on them, the clock of the scales tells one weighing from another
 		var kg = 'weight' in r.values ? 'weight' : 'weight_lb', v = r.values[kg];
 		if (set.past ? own.w !== r.scale.stamp && (d.fresh || d.weighed !== v || pause) : d.fresh || (!r.scale.removed && d.weighed !== v)) {
-			tmBleRecord(set, now, d.mac, kg, v, true);
+			d.who = tmBleWho(tmBleKg(r.values));
+			tmBleWeighed(d.who, tmBleKg(r.values));
+			tmBleRecord(set, now, d.mac, kg, v, true, d.who);
 			tmBleOwn(d.mac, {w: r.scale.stamp});
 			d.fresh = false;
 			d.weighed = v;
 			d.body = false;
 		}
-		if (r.values.impedance && d.body === false) { tmBleRecord(set, now, d.mac, 'impedance', r.values.impedance, true); d.body = true; }
+		if (r.values.impedance && d.body === false) { tmBleRecord(set, now, d.mac, 'impedance', r.values.impedance, true, d.who); d.body = true; }
 	}
 	// What the app has recorded without the page (majordomo-messenger 1.11.0): lines "time mac rssi uuid:hex,uuid:hex" by parts.
 	// The recorded is dropped only when all of it is in the history; the same lines again give the same rows
@@ -6476,16 +6494,28 @@
 			return rows;
 		}).then(function () {
 			if ((d.at && !d.old) || !rows.length) return;
-			rows.reverse().forEach(function (row) { d.values[row.k.slice(d.mac.length + 1)] = row.v; d.at = Math.max(d.at, row.u * 1000); });
+			rows.reverse().forEach(function (row) { d.values[row.k.slice(d.mac.length + 1)] = row.v; if (/\/weight/.test(row.k)) d.who = tmBleRowWho(row, tmBleKg(d.values)); d.at = Math.max(d.at, row.u * 1000); });
+			var times = {};
+			rows.forEach(function (row) { times[row.k.slice(d.mac.length + 1)] = row; });
+			var mass = times.weight || times.weight_lb;
+			if (mass && times.impedance && times.impedance.t < mass.t) delete d.values.impedance;
 			d.sensor = d.old = true;
 			tmBleDraw();
 		});
 	}
 	// the same data as the server gives for the devices of Yandex; marks: separate readings, not a value that holds
-	function tmBleHistory(id, hours) {
+	function tmBleHistory(id, hours, who) {
 		var to = Math.floor(Date.now() / 1000), from = to - hours * 3600, key = id.slice(id.indexOf('/') + 1), kind = key.split('#')[0];
 		tmBleFlush(tmBleLive);
-		return tmBleStore(function (s) { return s.getAll(IDBKeyRange.bound([id, from - 86400], [id, to + 60])); }).then(function (rows) {
+		var mac = id.slice(0, id.indexOf('/')), person = tmBlePerson(who), get;
+		if (who) get = tmBleWeighings(mac, from, to).then(function (list) {
+			return list.filter(function (x) { return x.p === who; }).map(function (x) {
+				var v = kind == 'weight' ? x.kg : (kind == 'weight_lb' ? x.kg / 0.45359237 : (kind == 'impedance' ? x.ohm : person && tmBleBody(person, x.kg, x.ohm, new Date(x.t * 1000).getFullYear())[kind]));
+				return {t: x.t, u: kind.indexOf('weight') ? x.t : x.u, v: v};
+			}).filter(function (x) { return x.v !== undefined; });
+		});
+		else get = tmBleStore(function (s) { return s.getAll(IDBKeyRange.bound([id, from - 86400], [id, to + 60])); });
+		return get.then(function (rows) {
 			rows = (rows || []).filter(function (x) { return x.u >= from; }).map(function (x) { return {t: Math.max(x.t, from), u: Math.min(x.u, to), v: x.v}; });
 			var res = {from: from, to: to, points: [], raw: [], unit: (tmBleNames[kind] || {}).unit || ''};
 			if (!rows.length) return res;
@@ -6539,7 +6569,7 @@
 		var r = tmBleDecode(p, (tmBle.own[p.mac] || {}).key);
 		if (p.name) d.name = p.name;
 		d.rssi = p.rssi;
-		if (d.old) { d.values = {}; d.old = false; } // from the history, must not look new
+		if (d.old) { d.values = {}; d.old = false; d.who = undefined; } // from the history, must not look new
 		tmBlePack(d, p);
 		d.at = now;
 		// vacuum cleaners, bands and lamps of Xiaomi speak the same way but have nothing to show
@@ -6556,6 +6586,8 @@
 			if (!r.scale.ready) return;
 			d.values = {}; // the impedance of the previous weighing is not of this one
 		}
+		// another weight without an impedance of its own: the old one is not of it
+		if (!r.scale && 'weight' in r.values && r.values.weight !== d.values.weight) delete d.values.impedance;
 		Object.assign(d.values, r.values);
 	}
 	function tmAppBle(data) {
@@ -6586,11 +6618,15 @@
 	tmText.btNames.split(';').forEach(function (s) { var m = s.split(/[=|]/); tmBleNames[m[0]] = {name: m[1], unit: m[2] || ''}; });
 	tmText.btStates.split(';').forEach(function (s) { var m = s.split('='); tmBleStates[m[0]] = m[1].split(','); });
 	var tmBleYesNo = ['state', 'switch', 'opening', 'battery_low', 'charging', 'co', 'cold', 'connected', 'gas', 'heat', 'light', 'lock', 'leak', 'motion', 'moving', 'presence', 'plug', 'problem', 'running', 'safety', 'smoke', 'sound', 'tamper', 'vibration'];
+	function tmBleRound(kind, v) {
+		var digits = /^(visceral|bmr|body_age)$/.test(kind) ? 1 : (/^(temperature|humidity|bmi|fat|body_water|muscle|bone|protein)$/.test(kind) ? 10 : 100);
+		return String(Math.round(v * digits) / digits);
+	}
 	function tmBleValue(key, v) {
-		var kind = key.split('#')[0], info = tmBleNames[kind] || {name: kind, unit: ''}, digits = kind == 'temperature' || kind == 'humidity' ? 10 : 100, text;
+		var kind = key.split('#')[0], info = tmBleNames[kind] || {name: kind, unit: ''}, text;
 		if (kind == 'button') text = tmBleStates.button[v - 1] || String(v);
 		else if (tmBleYesNo.indexOf(kind) >= 0) text = (tmBleStates[kind] || tmBleStates.yes)[v ? 1 : 0];
-		else text = String(Math.round(v * digits) / digits).replace('.', tmText.btPoint) + (info.unit ? '\u00a0' + info.unit : '');
+		else text = tmBleRound(kind, v).replace('.', tmText.btPoint) + (info.unit ? '\u00a0' + info.unit : '');
 		return {name: info.name + (key.indexOf('#') > 0 ? ' ' + key.split('#')[1] : ''), text: text};
 	}
 	function tmBleTitle(d) { return (tmBle.own[d.mac] || {}).name || d.name || (d.model ? d.model + ' ' + d.mac.slice(-5) : d.mac); }
@@ -6615,10 +6651,195 @@
 		box.appendChild(b);
 		return b;
 	}
+	// People of the scales: {id, name, sex: m | f, born: year, height: cm, w: last weight, was: the one before}, kept in this device
+	var tmBlePeople = [];
+	try { tmBlePeople = JSON.parse(localStorage.getItem('tm_ble_people')) || []; } catch (e) { tmBlePeople = []; }
+	function tmBlePeopleSave() { try { localStorage.setItem('tm_ble_people', JSON.stringify(tmBlePeople)); } catch (e) { } }
+	function tmBlePerson(id) { return tmBlePeople.filter(function (x) { return x.id === id; })[0]; }
+	function tmBleKg(values) { return values.weight || (values.weight_lb || 0) * 0.45359237; }
+	// whose weight it is: the nearest of the known ones, not further than 8 %; '-' - somebody else, '' - nobody is set
+	function tmBleWho(kg) {
+		if (!tmBlePeople.length) return '';
+		var near = null, fresh = null;
+		tmBlePeople.forEach(function (x) {
+			if (!x.w) { fresh = fresh || x; return; }
+			var far = Math.abs(x.w - kg) / x.w;
+			if (far <= 0.08 && (!near || far < near.far)) near = {id: x.id, far: far};
+		});
+		return near ? near.id : (fresh ? fresh.id : '-');
+	}
+	function tmBleRowWho(row, kg) { return row.p == '-' || tmBlePerson(row.p) ? row.p : tmBleWho(kg); }
+	function tmBleWeighed(id, kg) {
+		var x = tmBlePerson(id);
+		if (!x || x.w === kg) return;
+		x.was = x.w;
+		x.w = kg;
+		tmBlePeopleSave();
+	}
+	// Body composition by weight and impedance: the formulas of Mi Fit as they are known from github.com/lolouk44/xiaomi_mi_scale (MIT)
+	var tmBleBodyKeys = ['bmi', 'fat', 'body_water', 'muscle', 'bone', 'protein', 'visceral', 'bmr', 'body_age'];
+	function tmBleBody(x, kg, ohm, year) {
+		var age = (year || new Date().getFullYear()) - x.born, cm = x.height, man = x.sex == 'm', res = {};
+		if (age < 18 || age > 99 || !(kg >= 10 && kg <= 200)) return res; // the formulas are for adults
+		var fit = function (v, min, max) { return Math.max(min, Math.min(max, v)); };
+		res.bmi = kg / (cm * cm / 10000);
+		var bmr = fit(man ? 877.8 + kg * 14.916 - cm * 0.726 - age * 8.976 : 864.6 + kg * 10.2036 - cm * 0.39336 - age * 6.204, 500, 5000);
+		if (ohm > 0 && ohm < 3000) {
+			var lean = cm * cm * 9.058 / 10000 + kg * 0.32 + 12.226 - ohm * 0.0068 - age * 0.0542, tall = cm > 160 ? 1.03 : 1;
+			var part = man ? (kg < 61 ? 0.98 : 1) : (kg > 60 ? 0.96 * tall : (kg < 50 ? 1.02 * tall : 1));
+			res.fat = fit((1 - (lean - (man ? 0.8 : (age <= 49 ? 9.25 : 7.25))) * part / kg) * 100, 5, 75);
+			var water = (100 - res.fat) * 0.7;
+			res.body_water = fit(water * (water <= 50 ? 1.02 : 0.98), 35, 75);
+			var bone = lean * 0.05158 - (man ? 0.18016894 : 0.245691014);
+			bone = fit(bone + (bone > 2.2 ? 0.1 : -0.1), 0.5, 8);
+			res.muscle = fit(kg * (1 - res.fat / 100) - bone, 10, 120);
+			res.bone = bone;
+			res.protein = fit(res.muscle / kg * 100 - res.body_water, 5, 32);
+			var belly;
+			if (man) belly = cm < kg * 1.6 ? kg * 305 / (cm * cm * 0.0826 - cm * 0.4 + 48) - 2.9 + age * 0.15 : kg * (0.765 - cm * 0.0015) - cm * 0.143 + age * 0.15 - 5;
+			else belly = kg > cm * 0.5 - 13 ? kg * 500 / (cm * 1.45 + cm * cm * 0.1158 - 120) - 6 + age * 0.07 : kg * (0.691 - cm * 0.0048) - cm * 0.027 + age * 0.07 - age;
+			res.visceral = fit(belly, 1, 50);
+			res.body_age = fit(man ? 54.2267 - cm * 0.7471 + kg * 0.9161 + age * 0.4184 + ohm * 0.0517 : 83.2548 - cm * 1.1165 + kg * 1.5784 + age * 0.4615 + ohm * 0.0415, 15, 80);
+		}
+		res.bmr = bmr;
+		return res;
+	}
+	// what is usual: [from, to]
+	function tmBleNorm(key, x, kg) {
+		var man = x.sex == 'm', age = new Date().getFullYear() - x.born, n = age < 40 ? 0 : (age < 60 ? 1 : 2), t;
+		switch (key) {
+			case 'bmi': return [18.5, 25];
+			case 'fat': return man ? [[11, 22], [12, 23], [14, 25]][n] : [[21, 35], [22, 36], [23, 37]][n];
+			case 'body_water': return man ? [55, 65] : [45, 60];
+			case 'muscle': t = x.height - (man ? 0 : 10); t = t >= (man ? 170 : 150) ? 0 : (t >= (man ? 160 : 140) ? 1 : 2);
+				return man ? [[49.4, 59.4], [44, 52.4], [38.5, 46.5]][t] : [[36.5, 42.5], [32.9, 37.5], [29.1, 34.7]][t];
+			case 'bone': t = kg >= (man ? 75 : 60) ? 0 : (kg >= (man ? 60 : 45) ? 1 : 2);
+				return man ? [[2, 4.2], [1.9, 4.1], [1.6, 3.9]][t] : [[1.8, 3.9], [1.5, 3.8], [1.3, 3.6]][t];
+			case 'visceral': return [1, 9];
+		}
+		return null;
+	}
+	function tmBleNormText(key, v, x, kg) {
+		var n = tmBleNorm(key, x, kg);
+		if (!n) return '';
+		v = +tmBleRound(key, v);
+		return (v < n[0] ? tmText.btLow : (v > n[1] ? tmText.btHigh : tmText.btNormal)) + ' (' + n.join('–').replace(/\./g, tmText.btPoint) + ')';
+	}
+	// weighings of a period with the impedance measured right after: [{t, kg, ohm, p}]
+	function tmBleWeighings(mac, from, to) {
+		var get = function (key) { return tmBleStore(function (s) { return s.getAll(IDBKeyRange.bound([mac + '/' + key, from], [mac + '/' + key, to + 60])); }); };
+		return Promise.all([get('weight'), get('weight_lb'), get('impedance')]).then(function (all) {
+			var ohms = all[2] || [], list = (all[0] || []).map(function (x) { return {t: x.t, u: x.u, p: x.p, kg: x.v}; }).concat((all[1] || []).map(function (x) { return {t: x.t, u: x.u, p: x.p, kg: tmBleKg({weight_lb: x.v})}; }));
+			list.sort(function (a, b) { return a.t - b.t; }).forEach(function (x, n) {
+				var next = list[n + 1];
+				x.p = tmBleRowWho(x, x.kg);
+				ohms.forEach(function (o) { if (o.t >= x.t && o.t <= x.u + 120 && (!next || o.t < next.t)) x.ohm = o.v; });
+			});
+			return list;
+		});
+	}
+	// the last weighing is given to another person: here and in the history
+	function tmBleGive(d, id) {
+		var kg = tmBleKg(d.values), old = tmBlePerson(d.who);
+		if (d.who === id) return;
+		if (old && old.w === kg && old.was) { old.w = old.was; }
+		d.who = id;
+		tmBleWeighed(id, kg);
+		tmBlePeopleSave();
+		['weight', 'weight_lb', 'impedance'].forEach(function (key) {
+			var k = d.mac + '/' + key;
+			if (!(key in d.values)) return;
+			if (tmBleLast[k]) tmBleLast[k].p = id;
+			tmBleStore(function (s) {
+				s.openCursor(IDBKeyRange.bound([k], [k, 1e11]), 'prev').onsuccess = function (e) {
+					var c = e.target.result;
+					if (c && c.value.v === d.values[key]) c.update(Object.assign(c.value, {p: id}));
+				};
+				return null;
+			});
+		});
+	}
+	// the part of a card: whose weighing it is and what it means
+	function tmBleBodyOf(d) {
+		var x = tmBlePerson(d.who);
+		return x && !d.live ? tmBleBody(x, tmBleKg(d.values), d.values.impedance) : {};
+	}
+	function tmBleBodyDraw(d, card, el, edit) {
+		var x = tmBlePerson(d.who), body = tmBleBodyOf(d), ask = function (id) { tmBle.edit = {mac: d.mac, what: 'person', id: id}; tmBleDraw(); };
+		card.body = {};
+		if (!tmBlePeople.length) {
+			var first = tmEl('div', 'tg-ya-row');
+			tmBleButton(first, tmText.btBody, function () { ask(''); });
+			el.appendChild(first);
+			return;
+		}
+		var row = tmEl('div', 'tg-ble-people');
+		tmBlePeople.map(function (p) { return [p.id, p.name]; }).concat([['-', tmText.btGuest]]).forEach(function (p) {
+			tmBleButton(row, p[1], function () { tmBleGive(d, p[0]); tmBleDraw(); }, p[0] === d.who ? 'tg-sel' : '').setAttribute('aria-pressed', p[0] === d.who ? 'true' : 'false');
+		});
+		tmBleButton(row, '+', function () { ask(''); }, '').setAttribute('aria-label', tmText.btAddPerson);
+		el.appendChild(row);
+		if (!x) return;
+		Object.keys(body).sort(function (a, b) { return tmBleBodyKeys.indexOf(a) - tmBleBodyKeys.indexOf(b); }).forEach(function (k) {
+			var line = tmEl('button', 'tg-ble-line'), name = tmEl('span', '', tmBleValue(k, body[k]).name), norm = tmEl('i', ''), b = tmEl('b', '');
+			line.type = 'button';
+			line.title = tmText.yaChart;
+			name.appendChild(norm);
+			line.appendChild(name);
+			line.appendChild(b);
+			line.insertAdjacentHTML('beforeend', tmYaIcon);
+			line.addEventListener('click', function () { tmYaChartOpen(d.mac + '/' + k, x.name + ' · ' + tmBleValue(k, 0).name, 'bluetooth', x.id); });
+			el.appendChild(line);
+			card.body[k] = [b, norm];
+		});
+		var young = new Date().getFullYear() - x.born < 18;
+		el.appendChild(tmEl('div', 'tg-ble-note', young ? tmText.btAdults : ('fat' in body ? tmText.btEstimate : (d.model == 'Mi Scale' ? '' : tmText.btBarefoot))));
+		tmBleButton(el, tmText.btEditPerson.replace('%s', x.name), function () { ask(x.id); }, 'tg-ya-more');
+	}
+	function tmBlePersonForm(d, el) {
+		var x = tmBlePerson(tmBle.edit.id) || {}, form = tmEl('form', 'tg-ble-form'), year = new Date().getFullYear();
+		var field = function (title, input) { var l = tmEl('label', 'tg-ya-row'); l.appendChild(tmEl('span', '', title)); l.appendChild(input); form.appendChild(l); return input; };
+		var number = function (v, min, max) { var i = tmEl('input', ''); i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = String(max).length; i.value = v || ''; i.tmOk = function () { return /^\d+$/.test(i.value.trim()) && +i.value >= min && +i.value <= max; }; return i; };
+		var name = field(tmText.btPersonName, tmEl('input', '')), sex = field(tmText.btSex, tmEl('select', ''));
+		name.type = 'text';
+		name.maxLength = 30;
+		name.value = x.name || '';
+		[['', '—'], ['m', tmText.btMale], ['f', tmText.btFemale]].forEach(function (o) { var opt = tmEl('option', '', o[1]); opt.value = o[0]; sex.appendChild(opt); });
+		sex.value = x.sex || '';
+		var born = field(tmText.btBorn, number(x.born, year - 99, year)), height = field(tmText.btHeight, number(x.height, 90, 220)), row = tmEl('div', 'tg-ya-row'), save = tmEl('button', 'tg-ya-btn', tmText.btSave);
+		save.type = 'submit';
+		row.appendChild(save);
+		tmBleButton(row, tmText.btCancel, function () { tmBle.edit = null; tmBleDraw(); });
+		if (x.id) tmBleButton(row, tmText.btDelete, function () {
+			if (!confirm(tmText.btDeleteAsk.replace('%s', x.name))) return;
+			tmBlePeople = tmBlePeople.filter(function (p) { return p !== x; });
+			tmBlePeopleSave();
+			d.who = undefined;
+			tmBle.edit = null;
+			tmBleDraw();
+		});
+		form.appendChild(row);
+		form.addEventListener('submit', function (e) {
+			e.preventDefault();
+			if (!name.value.trim() || !sex.value || !born.tmOk() || !height.tmOk()) { alert(tmText.btPersonBad); return; }
+			var isNew = !x.id;
+			Object.assign(x, {id: x.id || 'p' + Date.now().toString(36), name: name.value.trim(), sex: sex.value, born: +born.value, height: +height.value});
+			if (isNew) tmBlePeople.push(x);
+			tmBlePeopleSave();
+			// the weighing on the card is usually of the one who has just been added
+			if (isNew && tmBleKg(d.values)) tmBleGive(d, x.id);
+			tmBle.edit = null;
+			tmBleDraw();
+		});
+		el.appendChild(form);
+	}
 	// a card is rebuilt only when its parts change, otherwise a redraw would eat a tap; the numbers are changed in place
 	function tmBleCard(d) {
 		var own = tmBle.own[d.mac] || {}, shown = d.live || d.values, keys = Object.keys(shown), edit = tmBle.edit && tmBle.edit.mac == d.mac ? tmBle.edit.what : '';
-		var other = !tmBleMain(d), open = other && !!tmBle.open[d.mac], sig = JSON.stringify([keys, own.pin, own.hide, own.name, own.key, edit, d.need, !!d.sensor, other, open]), card = tmBle.cards[d.mac];
+		var other = !tmBleMain(d), open = other && !!tmBle.open[d.mac], sig = JSON.stringify([edit == 'person' ? 0 : keys, own.pin, own.hide, own.name, own.key, edit, d.need, !!d.sensor, other, open]), card = tmBle.cards[d.mac];
+		var kg = tmBleKg(d.values), body = kg && !d.live && !other && ('impedance' in d.values || tmBlePeople.length);
+		if (body && !d.who && tmBlePeople.length) d.who = tmBleWho(kg);
+		sig += edit == 'person' ? tmBle.edit.id : (body ? JSON.stringify([d.who, Object.keys(tmBleBodyOf(d)), tmBlePeople.map(function (x) { return [x.id, x.name, x.sex, x.born, x.height]; })]) : '');
 		if (!card || card.sig != sig) {
 			var el = tmEl('div', 'tg-ya-card'), head = tmEl('div', 'tg-ya-head'), name = tmEl('div', 'tg-ya-name');
 			card = {sig: sig, el: el, values: {}, title: tmEl('div', ''), sub: tmEl('span', ''), note: tmEl('div', 'tg-ble-note')};
@@ -6641,7 +6862,7 @@
 						chip.type = 'button';
 						chip.title = tmText.yaChart;
 						chip.insertAdjacentHTML('beforeend', tmYaIcon);
-						chip.addEventListener('click', function () { tmYaChartOpen(d.mac + '/' + k, tmBleTitle(d) + ' · ' + tmBleValue(k, 0).name, 'bluetooth'); });
+						chip.addEventListener('click', function () { tmYaChartOpen(d.mac + '/' + k, tmBleTitle(d) + ' · ' + tmBleValue(k, 0).name, 'bluetooth', /^(weight|weight_lb|impedance)$/.test(k) && tmBlePeople.length ? d.who || tmBleWho(tmBleKg(d.values)) : ''); });
 					}
 					box.appendChild(chip);
 					card.values[k] = b;
@@ -6649,6 +6870,8 @@
 				el.appendChild(box);
 			}
 			el.appendChild(card.note);
+			if (edit == 'person') tmBlePersonForm(d, el);
+			else if (body) tmBleBodyDraw(d, card, el);
 			if (other) {
 				tmBleButton(el, tmText.btPackets + (open ? ' ▴' : ' ▾'), function () { if (open) delete tmBle.open[d.mac]; else tmBle.open[d.mac] = 1; tmBleDraw(); }, 'tg-ya-more').setAttribute('aria-expanded', open ? 'true' : 'false');
 				if (open) {
@@ -6711,12 +6934,22 @@
 		// not while the text is being selected
 		var mark = window.getSelection();
 		if (card.packs && (mark.isCollapsed || !card.packs.contains(mark.anchorNode))) put(card.packs, tmBlePacks(d));
-		keys.forEach(function (k) { put(card.values[k], tmBleValue(k, shown[k]).text); });
+		keys.forEach(function (k) { if (card.values[k]) put(card.values[k], tmBleValue(k, shown[k]).text); });
+		if (body && card.body && edit != 'person') {
+			var now = tmBleBodyOf(d);
+			Object.keys(now).forEach(function (k) {
+				if (!card.body[k]) return;
+				put(card.body[k][0], tmBleValue(k, now[k]).text);
+				put(card.body[k][1], tmBleNormText(k, now[k], tmBlePerson(d.who), kg));
+			});
+		}
 		return card.el;
 	}
 	function tmBleMain(d) { var own = tmBle.own[d.mac] || {}; return !!(own.pin || (d.sensor && !own.hide)); }
 	function tmBleSend(d) {
-		var text = tmBleTitle(d) + ': ' + Object.keys(d.values).map(function (k) { var v = tmBleValue(k, d.values[k]); return v.name + ' ' + v.text; }).join(', ');
+		var list = function (values) { return Object.keys(values).map(function (k) { var v = tmBleValue(k, values[k]); return v.name + ' ' + v.text; }); };
+		var text = tmBleTitle(d) + ': ' + list(d.values).join(', '), body = tmBleKg(d.values) ? tmBleBodyOf(d) : {};
+		if (Object.keys(body).length) text = tmBlePerson(d.who).name + '\n' + list(d.values).concat(list(body)).join('\n');
 		tmAppShare({text: text.replace(/\u00a0/g, ' '), items: []});
 	}
 	// the elements of the box become the list, those already in place are not touched
