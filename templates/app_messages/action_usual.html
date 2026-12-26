@@ -1101,7 +1101,7 @@
 		chooseThis: '<#LANG_MESSAGES_CHOOSE_THIS#>', sending: '<#LANG_MESSAGES_SENDING#>', notSent: '<#LANG_MESSAGES_NOT_SENT#>',
 		sendError: '<#LANG_MESSAGES_SEND_ERROR#>', file: '<#LANG_MESSAGES_FILE#>', gone: '<#LANG_MESSAGES_FILE_GONE#>', video: '<#LANG_MESSAGES_VIDEO#>', send: '<#LANG_MESSAGES_SEND#>',
 		record: '<#LANG_MESSAGES_RECORD_VOICE#>', tooBig: '<#LANG_MESSAGES_FILE_TOO_BIG#>', badType: '<#LANG_MESSAGES_FILE_TYPE#>',
-		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', shareTo: '<#LANG_MESSAGES_SHARE_TO#>', react: '<#LANG_MESSAGES_REACT#>', sticker: '<#LANG_MESSAGES_STICKER#>', recent: '<#LANG_MESSAGES_EMOJI_RECENT#>', reactMore: '<#LANG_MESSAGES_REACT_MORE#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
+		uploadError: '<#LANG_MESSAGES_UPLOAD_ERROR#>', houseSub: '<#LANG_MESSAGES_HOUSE_CHAT#>', forward: '<#LANG_MESSAGES_FORWARD#>', shareTo: '<#LANG_MESSAGES_SHARE_TO#>', shareOutside: '<#LANG_MESSAGES_SHARE_OUTSIDE#>', shareAgain: '<#LANG_MESSAGES_SHARE_AGAIN#>', shareFailed: '<#LANG_MESSAGES_SHARE_FAILED#>', savedSub: '<#LANG_MESSAGES_SAVED_SUB#>', descSaved: '<#LANG_MESSAGES_DESC_SAVED#>', savedDelete: '<#LANG_MESSAGES_SAVED_DELETE#>', react: '<#LANG_MESSAGES_REACT#>', sticker: '<#LANG_MESSAGES_STICKER#>', recent: '<#LANG_MESSAGES_EMOJI_RECENT#>', reactMore: '<#LANG_MESSAGES_REACT_MORE#>', forwardedFrom: '<#LANG_MESSAGES_FORWARDED_FROM#>',
 		yaAll: '<#LANG_MESSAGES_RSS_ALL#>', yaNoRoom: '<#LANG_MESSAGES_YANDEX_NO_ROOM#>', yaSub: '<#LANG_MESSAGES_YANDEX_SUB#>', yaOn: '<#LANG_MESSAGES_YANDEX_ON#>', yaOff: '<#LANG_MESSAGES_YANDEX_OFF#>',
 		yaChart: '<#LANG_MESSAGES_YANDEX_CHART#>', yaDay: '<#LANG_MESSAGES_YANDEX_DAY#>', yaWeek: '<#LANG_MESSAGES_YANDEX_WEEK#>', yaMonth: '<#LANG_MESSAGES_YANDEX_MONTH#>', yaDays3: '<#LANG_MESSAGES_YANDEX_DAYS_3#>', yaWeeks2: '<#LANG_MESSAGES_YANDEX_WEEKS_2#>', yaMin: '<#LANG_MESSAGES_YANDEX_MIN#>', yaMax: '<#LANG_MESSAGES_YANDEX_MAX#>', yaTimes: '<#LANG_MESSAGES_YANDEX_TIMES#>', yaHour: '<#LANG_MESSAGES_YANDEX_HOUR#>', yaMinute: '<#LANG_MESSAGES_YANDEX_MINUTE#>', yaPicture: '<#LANG_MESSAGES_YANDEX_PICTURE#>', yaTable: '<#LANG_MESSAGES_YANDEX_TABLE#>',
 		yaView: '<#LANG_MESSAGES_YANDEX_VIEW#>', yaGroup: '<#LANG_MESSAGES_YANDEX_GROUP#>', yaByRoom: '<#LANG_MESSAGES_YANDEX_GROUP_ROOM#>', yaByType: '<#LANG_MESSAGES_YANDEX_GROUP_TYPE#>', yaByNone: '<#LANG_MESSAGES_YANDEX_GROUP_NONE#>', yaSort: '<#LANG_MESSAGES_YANDEX_SORT#>', yaSortName: '<#LANG_MESSAGES_YANDEX_SORT_NAME#>', yaSortOn: '<#LANG_MESSAGES_YANDEX_SORT_ON#>', yaSortOwn: '<#LANG_MESSAGES_YANDEX_SORT_OWN#>',
@@ -1304,6 +1304,7 @@
 		yandex: {color: '#5b46c9', svg: '<path d="M24 10a10 10 0 0 0-6 18c1.300 1 2 2.200 2 3.500h8c0-1.300.7-2.500 2-3.500a10 10 0 0 0-6-18z" fill="#ffd54a"/><path d="M20.500 35h7M22 38.500h4" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>'},
 		tuya: {color: '#ff4800', svg: '<path d="M10 24.500l14-12.500 14 12.500" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.500 24v11.500h19V24" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 21.500l-5 7h3.500l-.800 5 5.300-7h-3.600z" fill="#fff"/>'},
 		reader: {color: '#2e8b6f', svg: '<path d="M24 15c-3-2.500-7-3.500-12-3.500v20c5 0 9 1 12 3.500 3-2.500 7-3.500 12-3.500v-20c-5 0-9 1-12 3.500z" fill="#fff"/><path d="M24 15v20" stroke="#2e8b6f" stroke-width="2"/><path d="M16 18.500c1.500.2 3 .6 4.500 1.200M16 23.500c1.500.2 3 .6 4.500 1.200M32 18.500c-1.500.2-3 .6-4.500 1.200M32 23.500c-1.500.2-3 .6-4.500 1.200" stroke="#2e8b6f" stroke-width="1.800" stroke-linecap="round" fill="none"/>'},
+		saved: {color: '#3390ec', svg: '<path d="M16 11h16a2 2 0 0 1 2 2v24l-10-7-10 7V13a2 2 0 0 1 2-2z" fill="#fff"/>'},
 		rss: {color: '#d9541e', svg: '<circle cx="16" cy="33" r="3.500" fill="#fff"/><path d="M13 22a14 14 0 0 1 14 14M13 13a23 23 0 0 1 23 23" fill="none" stroke="#fff" stroke-width="4.200" stroke-linecap="round"/>'}
 	};
 	function tmDrawnIcon(chat) {
@@ -1398,6 +1399,7 @@
 	}
 	function tmPreview(m, chat) {
 		var text = tmMessageText(m);
+		if (chat.type == 'saved') return text;
 		if (!m.incoming) return tmText.you + ': ' + text;
 		if (chat.type != 'term') return m.other_title + ': ' + text;
 		return text;
@@ -1764,6 +1766,7 @@
 		if (chat.type == 'house') return tmText.houseSub;
 		if (chat.type == 'shoutroom') return tmText.shoutroomSub;
 		if (chat.type == 'system') return tmText.systemSub;
+		if (chat.type == 'saved') return tmText.savedSub;
 		if (chat.type == 'music') return tmText.musSub;
 		if (chat.type == 'yandex' || chat.type == 'tuya') return tmText.yaSub + ': ' + chat.total;
 		if (chat.type == 'reader') return tmText.bookSub + ': ' + chat.total;
@@ -1790,7 +1793,7 @@
 		tmAvatar(document.getElementById('tm_chat_avatar'), chat);
 		document.getElementById('tm_chat_title').textContent = chat.title;
 		var sub = tmMembersText(chat);
-		var plain = (chat.type == 'term' || chat.type == 'user' || chat.type == 'house' || chat.type == 'shoutroom' || chat.type == 'system' || tmToolChat(chat) || chat.empty || !sub);
+		var plain = (chat.type == 'term' || chat.type == 'user' || chat.type == 'house' || chat.type == 'shoutroom' || chat.type == 'system' || chat.type == 'saved' || tmToolChat(chat) || chat.empty || !sub);
 		var subEl = document.getElementById('tm_chat_sub');
 		subEl.textContent = plain ? sub : tmText.members + ': ' + sub;
 		subEl.classList.remove('tg-online-text');
@@ -1812,7 +1815,7 @@
 		var clears = !tmShoutChat(key) && !tmToolChat(chat) && tmWho();
 		document.getElementById('tm_chat_menu_btn').style.display = (clears || tmCanPin) ? '' : 'none';
 		['tm_clear_history', 'tm_clear_history_all'].forEach(function (id) {
-			if (document.getElementById(id)) document.getElementById(id).style.display = clears ? '' : 'none';
+			if (document.getElementById(id)) document.getElementById(id).style.display = clears && (id == 'tm_clear_history' || chat.type != 'saved') ? '' : 'none';
 		});
 		document.getElementById('tm_pin').style.display = tmCanPin ? '' : 'none';
 		document.getElementById('tm_chat_menu').classList.remove('tg-show');
@@ -2462,6 +2465,7 @@
 			fb.addEventListener('click', function (e) { e.stopPropagation(); tmForwardOpen(m, album); });
 			div.appendChild(fb);
 			div.classList.add('tg-has-fwd');
+			if (chat.type == 'saved') div.appendChild(tmSavedActs(album || [m]));
 			// касание сообщения (не плеера, не картинки, не ссылки) показывает кнопку «Переслать»
 			div.addEventListener('click', function (e) {
 				if (e.target.closest('a, .tg-msg:not(.tg-sticker) img, video, audio, button, .tg-audio, .tg-from, .tg-fwd-link')) return;
@@ -2475,6 +2479,23 @@
 		box.scrollTop = (toBottom || nearBottom) ? box.scrollHeight : prevTop;
 		tmMusMark();
 		tmMarkRead(tmCurrent);
+	}
+
+	function tmSavedActs(list) {
+		var acts = tmEl('div', 'tg-out-acts'), b = tmEl('button', 'tg-btn tg-danger', tmText.outDelete);
+		b.type = 'button';
+		b.addEventListener('click', function (e) {
+			e.stopPropagation();
+			if (!confirm(tmText.savedDelete)) return;
+			tmGroupPost({ajax: 1, mode: 'saved_delete', 'ids[]': list.map(function (m) { return m.id; })}, function (res) {
+				if (!res.ok) return;
+				tmConversation = tmConversation.filter(function (m) { return list.indexOf(m) < 0 && !(m.chat == 'saved' && list.some(function (x) { return x.id == m.id; })); });
+				tmRender(false);
+				tmRenderChats();
+			});
+		});
+		acts.appendChild(b);
+		return acts;
 	}
 
 	// --- Reactions ---
@@ -3012,10 +3033,20 @@
 			copy.addEventListener('click', function () { tmCamShareTo(''); });
 			box.appendChild(copy);
 		}
+		if (!tmFwdCam && !q && tmOutsideCan()) {
+			var out = tmEl('div', 'tg-chat'), oicon = tmEl('div', 'tg-avatar', '↗'), obody = tmEl('div', 'tg-chat-body');
+			oicon.style.background = 'var(--tg-accent, #3390ec)';
+			obody.appendChild(tmEl('div', 'tg-title', tmText.shareOutside));
+			out.appendChild(oicon);
+			out.appendChild(obody);
+			out.addEventListener('click', tmOutside);
+			box.appendChild(out);
+		}
 		tmChats.forEach(function (c) {
 			if (c.readonly || tmToolChat(c)) return;
 			if (q && (c.title || '').toLowerCase().indexOf(q) < 0) return;
 			// общий чат MajorDoMo и комнаты: текст и фото, «Снимок в чат»; не голосовые, видео, файлы и не «Показать на…»
+			if (c.type == 'saved' && tmFwdCam && (tmFwdCam.action == 'cam_show' || (link && tmFwdCam.kind == 'chat'))) return;
 			var noMembers = link && tmFwdCam.kind == 'chat' && !!c.text_only;
 			var shoutOk = tmFwdCam ? (link || tmFwdCam.action == 'cam_photo' || tmFwdCam.action == 'chart_send' || tmFwdCam.action == 'rss_send' || tmFwdCam.action == 'yandex_send' || tmFwdCam.action == 'tuya_send'
 				|| (tmFwdCam.action == 'shared' && tmFwdCam.items.every(function (i) { return i.kind == 'image'; })))
@@ -3032,6 +3063,53 @@
 			if (!blocked) row.addEventListener('click', function () { if (link) tmCamShareTo(c.key); else tmForwardTo(c.key); });
 			box.appendChild(row);
 		});
+	}
+	// To other apps: the Android app opens the system menu itself, a browser has navigator.share (HTTPS only)
+	var tmOutsideReady = null;
+	function tmOutsideItems() {
+		var items = [], text = [];
+		tmFwdList.forEach(function (m) {
+			[['image', 'photo', 'jpg'], ['video', 'video', 'mp4'], ['sound', 'audio', 'mp3'], ['file', 'file', 'bin']].forEach(function (k) {
+				if (!m[k[0]]) return;
+				var path = m[k[0]].split(/[?#]/)[0], ext = (path.match(/\.(\w{1,5})$/) || [])[1] || k[2];
+				items.push({url: new URL(m[k[0]], location.href).href, name: k[0] == 'file' && m.file_name ? m.file_name : k[1] + '_' + m.id + '.' + ext});
+			});
+			if (m.text && !m.sticker) text.push(m.text);
+		});
+		return {items: items, text: text.join('\n')};
+	}
+	function tmOutsideCan() {
+		var data = tmOutsideItems();
+		if (!data.items.length && !data.text) return false;
+		if (window.MajordomoApp && window.MajordomoApp.shareFiles) return true;
+		if (!navigator.share) return false;
+		return !data.items.length || !!(navigator.canShare && navigator.canShare({files: [new File(['x'], 'x.jpg', {type: 'image/jpeg'})]}));
+	}
+	function tmOutside() {
+		var data = tmOutsideItems(), status = document.getElementById('tm_fwd_status'), list = tmFwdList;
+		if (window.MajordomoApp && window.MajordomoApp.shareFiles) {
+			window.MajordomoApp.shareFiles(JSON.stringify(data));
+			tmForwardClose();
+			return;
+		}
+		var give = function (files) {
+			var share = files.length ? {files: files} : {};
+			if (data.text) share.text = data.text;
+			navigator.share(share).then(tmForwardClose, function (e) {
+				// loading took too long: the browser wants a new click
+				if (e.name == 'NotAllowedError') { tmOutsideReady = {list: list, files: files}; status.textContent = tmText.shareAgain; }
+				else status.textContent = e.name == 'AbortError' ? '' : tmText.notSent;
+			});
+		};
+		if (tmOutsideReady && tmOutsideReady.list === list) { give(tmOutsideReady.files); return; }
+		if (!data.items.length) { give([]); return; }
+		status.textContent = tmText.loading;
+		Promise.all(data.items.map(function (i) {
+			return fetch(i.url, {credentials: 'same-origin'}).then(function (r) {
+				if (!r.ok) throw new Error('gone');
+				return r.blob();
+			}).then(function (b) { return new File([b], i.name, {type: b.type}); });
+		})).then(function (files) { if (tmFwdList === list) give(files); }).catch(function () { status.textContent = tmText.shareFailed; });
 	}
 	function tmForwardOpen(m, list) {
 		if (!tmWho()) { alert(tmText.chooseThis); return; }
@@ -6819,6 +6897,9 @@
 			}
 			sec.appendChild(tmEl('div', 'tg-note', tmUserName ? tmText.loggedAs.replace('%s', tmUserName) : tmText.notLogged));
 			tmInfoPalette(key);
+		} else if (chat.type == 'saved') {
+			status.textContent = tmText.savedSub;
+			tmInfoSection('').appendChild(tmEl('div', 'tg-note', tmText.descSaved));
 		} else if (tmToolChat(chat)) {
 			status.textContent = tmMembersText(chat);
 			tmInfoPalette(key);

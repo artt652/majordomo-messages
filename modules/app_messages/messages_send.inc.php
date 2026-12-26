@@ -212,6 +212,8 @@ function messagesSend($to, $message, $options = array())
     // пометка к отправителю (страница из панели управления — «из панели управления»)
     $from_note = isset($options['from_note']) ? mb_substr(trim((string)$options['from_note']), 0, 64, 'UTF-8') : '';
     $chat = isset($options['chat']) ? preg_replace('/[^a-z0-9:_]/i', '', (string)$options['chat']) : '';
+    // own notes: read at once, neither devices nor Telegram get them
+    $saved = ($chat == 'saved') ? array('DELIVERED' => time(), 'READ_AT' => time()) : array();
     // копия в общий чат MajorDoMo (shouts) — только по просьбе сценария (shout => true), одна запись на отправку,
     // с именем отправителя в тексте (чат показывает автором имя компьютера). Сообщения «Все терминалы» туда
     // не копируются: общий чат — отдельный чат страницы «Сообщения», копия дублировала бы переписку
@@ -277,12 +279,14 @@ function messagesSend($to, $message, $options = array())
                 'FORWARDED' => isset($options['forwarded']) ? mb_substr(trim((string)$options['forwarded']), 0, 255, 'UTF-8') : '',
                 'ADDED' => time(), 'CHAT' => $chat, 'SEND_ID' => $send_id, 'STREAM' => $stream, 'LINK' => $link, 'FROM_NOTE' => $from_note,
             );
-            $rec += $forwarded_from;
+            $rec += $forwarded_from + $saved;
             if (!empty($music)) {
                 $rec['MUSIC'] = json_encode($music);
             }
             $rec['ID'] = SQLInsert('messages_history', $rec);
-            messagesTelegramQueue($user['ID'], $rec['ID']);
+            if (!count($saved)) {
+                messagesTelegramQueue($user['ID'], $rec['ID']);
+            }
             $recipients[] = 'user:' . (int)$user['ID'];
             $sent++;
             continue;
@@ -314,7 +318,7 @@ function messagesSend($to, $message, $options = array())
             'LINK' => $link,
             'FROM_NOTE' => $from_note,
         );
-        $rec += $forwarded_from;
+        $rec += $forwarded_from + $saved;
         if (!empty($music)) {
             $rec['MUSIC'] = json_encode($music);
         }
@@ -322,7 +326,9 @@ function messagesSend($to, $message, $options = array())
         $message_id = (int)$rec['ID'];
         $recipients[] = $terminal_rec['NAME'];
         $sent++;
-        $deliveries[] = array($terminal_rec, $message_id);
+        if (!count($saved)) {
+            $deliveries[] = array($terminal_rec, $message_id);
+        }
     }
     // открытые страницы «Сообщения» получают одно событие на отправку (кэш вебсокета хранит
     // только последнее событие с этим именем) и сразу обновляют переписку: сообщение уже записано,
@@ -475,7 +481,7 @@ function messagesCleanup($days)
 {
     $where = array();
     if ($days > 0) {
-        $where[] = "ADDED<" . (time() - (int)$days * 86400);
+        $where[] = "(CHAT<>'saved' AND ADDED<" . (time() - (int)$days * 86400) . ")";
     }
     $where[] = "(CHAT LIKE 'group:%' AND CAST(SUBSTRING(CHAT, 7) AS UNSIGNED) NOT IN (SELECT ID FROM messages_groups))";
     $where[] = "(TO_ID>0 AND TO_ID NOT IN (SELECT ID FROM terminals))";

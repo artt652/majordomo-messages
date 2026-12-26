@@ -476,6 +476,10 @@ $computer_name = (defined('SETTINGS_GENERAL_ALICE_NAME') && SETTINGS_GENERAL_ALI
 // чаты этого терминала: key, type (everyone|all|house|shoutroom|room|group|term), title, members;
 // readonly — писать нельзя (не выполнен вход), text_only — только текст
 $chats = array();
+// saved: own notes and files, of the user or, without one, of the terminal
+if ($can_write) {
+    $chats[] = array('key' => 'saved', 'type' => 'saved', 'title' => messagesLang('MESSAGES_SAVED'), 'members' => array($me_user_key != '' ? $me_user_key : $me_name));
+}
 // everyone: all terminals and all users
 $everyone = array_keys($all_terminals);
 foreach ($all_users as $uid => $u) {
@@ -852,6 +856,9 @@ $send_to_shouts = function ($chat, $text, $image = '', $command = true) use ($us
 // терминалам чата (или списку $to): текст и вложения ($media — image, sound, file, file_name, video),
 // $forwarded — от кого пересланное сообщение: имя или array('name' => имя, 'from' => user:ID | terminal:ID | house | system). Возвращает число получателей
 $send_to_terminals = function ($chat, $to, $text, $media, $voice, $forwarded = '', $after_record = null) use ($me_name, $user_id, $from_note) {
+    if (!empty($chat['key']) && $chat['type'] == 'saved') {
+        $to = $chat['members'];
+    }
     $media = array_merge(array('image' => '', 'sound' => '', 'file' => '', 'file_name' => '', 'video' => '',
         'sound_duration' => 0, 'video_duration' => 0), (array)$media);
     if (($me_name == '' && !$user_id) || !count($to) || ($text == '' && $media['image'] == '' && $media['sound'] == '' && $media['file'] == '' && $media['video'] == '' && empty($media['music']))) {
@@ -1214,6 +1221,9 @@ if (gr('mode') == 'cam_show' || gr('mode') == 'cam_photo') {
         if ($cam_admin || messagesCameraAllowed($name, $is_user ? '' : $member, $is_user ? (int)substr($member, 5) : 0, false)) {
             $to[] = $member;
         }
+    }
+    if ($chat['type'] == 'saved' && gr('mode') == 'cam_photo') {
+        $to = $chat['members'];
     }
     if (!count($to)) {
         $json_out(array('sent' => 0, 'error' => 'no_access'));
@@ -1699,7 +1709,7 @@ $build_messages = function ($rows, $limit) use ($author_key, $me_id, $user_id, $
             'file_name' => isset($row['FILE_NAME']) ? $row['FILE_NAME'] : '',
             'time' => date('d.m H:i', (int)$row['ADDED']),
             'ts' => (int)$row['ADDED'],
-            'status' => $incoming ? 0 : $state,
+            'status' => ($incoming || $chat_key == 'saved') ? 0 : $state,
             'forwarded' => isset($row['FORWARDED']) ? (string)$row['FORWARDED'] : '',
             'forwarded_key' => $author_key(isset($row['FORWARDED_FROM']) ? (string)$row['FORWARDED_FROM'] : ''),
             // камера go2rtc, показанная этим сообщением (снимок — в image)
@@ -1874,7 +1884,7 @@ if (gr('ajax') && gr('mode') == 'clear_history' && $can_write) {
     if ($chat['type'] == 'system') {
         // «Система»: отправитель не терминал и не пользователь — сообщения удаляются сразу
         SQLExec("DELETE FROM messages_history WHERE $to_cond");
-    } elseif (gr('all') && $as_admin) {
+    } elseif (gr('all') && $as_admin && $chat['type'] != 'saved') {
         SQLExec("DELETE FROM messages_history WHERE " . ($personal ? "($to_cond) OR ($from_cond)" : "CHAT='" . DBSafe($chat['key']) . "'"));
     } else {
         SQLExec("UPDATE messages_history SET HIDE_TO=1 WHERE $to_cond");
@@ -1885,6 +1895,17 @@ if (gr('ajax') && gr('mode') == 'clear_history' && $can_write) {
     messagesNotify($user_id ? $me_user_key : $me_name, $members);
     messagesUnreadUpdate();
     $json_out(array('ok' => 1));
+}
+
+// delete own messages of the "saved" chat
+if (gr('mode') == 'saved_delete') {
+    $ids = array_filter(array_map('intval', (array)gr('ids')));
+    $ok = $can_write && $_SERVER['REQUEST_METHOD'] == 'POST' && count($ids);
+    if ($ok) {
+        SQLExec("DELETE FROM messages_history WHERE CHAT='saved' AND ID IN (" . implode(',', $ids) . ") AND $mine_sql");
+        messagesNotify($user_id ? $me_user_key : $me_name, array());
+    }
+    $json_out(array('ok' => $ok ? 1 : 0));
 }
 
 // «Показать раньше»: ещё сообщения одного чата до номера before
