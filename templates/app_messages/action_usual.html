@@ -645,6 +645,94 @@
 </style>
 
 <div class="tg-app" id="tg_app">
+<script type="text/javascript">
+	// Theme, background and scale are set before the page is drawn: the main script is at the end, until then
+	// the light theme would be seen. The menu of the look is in the main script
+	var tmApp = document.getElementById('tg_app');
+	// страница приложения — на всё окно (на странице меню остаётся встроенной)
+	if (/\/(popup|apps|module)\//.test(location.pathname)) {
+		tmApp.classList.add('tg-full');
+		// no toasts of the core here (templates/application.html): the same texts are in the MajorDoMo chat.
+		// The core starts its polling on document ready, i.e. after this script
+		if (typeof window.checkLatestMessageApp == 'function') window.checkLatestMessageApp = function () {};
+		document.documentElement.classList.add('tg-no-toasts');
+		document.documentElement.style.overflow = 'hidden';
+	}
+	if (window.MajordomoApp) document.documentElement.classList.add('tg-in-app');
+	// Настройки страницы в браузере — в cookie: панель управления MajorDoMo (templates/panel.html)
+	// при каждом открытии вызывает localStorage.clear(), и тема, фон, масштаб, открытый чат и прочитанное
+	// в общем чате слетали. Значения, сохранённые раньше в localStorage, переносятся при первом чтении
+	function tmCookie(name, value) {
+		var n = 'tmmsg_' + encodeURIComponent(name).replace(/[()]/g, escape);
+		if (value === undefined) {
+			var m = document.cookie.match(new RegExp('(?:^|; )' + n.replace(/[.*+?^${}|[\]\\%]/g, '\\$&') + '=([^;]*)'));
+			return m ? decodeURIComponent(m[1]) : null;
+		}
+		document.cookie = n + '=' + encodeURIComponent(value) + '; path=/; max-age=315360000; SameSite=Lax';
+		return null;
+	}
+	function tmStore(key, value) {
+		try {
+			if (value !== undefined) {
+				tmCookie(key, value);
+				return null;
+			}
+			var v = tmCookie(key);
+			if (v === null) {
+				// перенос из localStorage (прежнее место)
+				try { v = localStorage.getItem('terminals_msg_' + key); } catch (e) { v = null; }
+				if (v !== null) tmCookie(key, v);
+			}
+			return v;
+		} catch (e) { return null; }
+	}
+	var tmDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+	// Theme of MajorDoMo: the page with the frame tells it (a home page, the control panel: each has its own switch),
+	// otherwise the server. ?md= - a home page with a theme of its own
+	var tmMdServer = '[#MD_THEME#]', tmMdOwn = (location.search.match(/[?&]md=(dark|light)\b/) || [])[1] || '';
+	// documents of the same site around the frame, the nearest first
+	var tmAround = (function () {
+		var docs = [], w = window;
+		try {
+			while (w.parent !== w) { w = w.parent; if (w.document) docs.push(w.document); }
+		} catch (e) {} // a page of another site
+		return docs;
+	})();
+	function tmMdTheme() {
+		if (tmMdOwn) return tmMdOwn;
+		for (var i = 0; i < tmAround.length; i++) {
+			var t = tmAround[i].documentElement.getAttribute('data-theme');
+			if (t == 'dark' || t == 'light') return t;
+		}
+		return tmMdServer;
+	}
+	// what is chosen; nothing yet: in a page of MajorDoMo - its theme, in a window of its own - the theme of the system
+	function tmThemeChoice() { return tmStore('theme') || (tmAround.length && tmMdTheme() ? 'md' : 'system'); }
+	var tmWalls = ['pattern', 'mint', 'sunset', 'ocean', 'plain'];
+	function tmTheme(dark) {
+		tmApp.classList.toggle('tg-dark', dark);
+		// фон страницы — только у приложения на всё окно (на странице меню он принадлежит теме MajorDoMo)
+		if (tmApp.classList.contains('tg-full')) {
+			document.body.style.background = document.documentElement.style.background = dark ? '#0e1621' : '#e6ebee';
+		}
+	}
+	// масштаб: шаги, сохраняется в браузере, как тема; без поддержки zoom строка скрыта
+	var tmZooms = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6];
+	var tmZoomOk = !!(window.CSS && CSS.supports && CSS.supports('zoom', '1.1'));
+	function tmZoom() {
+		var z = parseFloat(tmStore('zoom') || '1');
+		return (tmZoomOk && tmZooms.indexOf(z) >= 0) ? z : 1;
+	}
+	function tmWall() { return tmStore('wallpaper') || 'pattern'; }
+	function tmSetLook() {
+		var theme = tmThemeChoice(), look = theme == 'md' ? tmMdTheme() : theme, wall = tmWall(), z = tmZoom();
+		tmTheme(look == 'dark' || look == 'light' ? look == 'dark' : !!(tmDarkQuery && tmDarkQuery.matches));
+		tmWalls.forEach(function (w) { tmApp.classList.toggle('tg-wp-' + w, w == wall && w != 'pattern'); });
+		tmApp.style.setProperty('--tg-zoom', String(z));
+		tmApp.classList.toggle('tg-zoomed', z != 1);
+	}
+	tmSetLook();
+</script>
 	<!-- список чатов -->
 	<div class="tg-side">
 		<div class="tg-head">
@@ -976,17 +1064,6 @@
 	if (!Array.isArray(tmPins)) tmPins = [];
 	var tmReactionList = [#REACTIONS_JSON#];
 	var tmUserName = [#USER_NAME_JSON#];
-	var tmApp = document.getElementById('tg_app');
-	// страница приложения — на всё окно (на странице меню остаётся встроенной)
-	if (/\/(popup|apps|module)\//.test(location.pathname)) {
-		tmApp.classList.add('tg-full');
-		// no toasts of the core here (templates/application.html): the same texts are in the MajorDoMo chat.
-		// The core starts its polling on document ready, i.e. after this script
-		if (typeof window.checkLatestMessageApp == 'function') window.checkLatestMessageApp = function () {};
-		document.documentElement.classList.add('tg-no-toasts');
-		document.documentElement.style.overflow = 'hidden';
-	}
-	if (window.MajordomoApp) document.documentElement.classList.add('tg-in-app');
 	var tmForm = document.getElementById('tm_form');
 	var tmCurrent = '';
 	var tmText = {
@@ -1059,76 +1136,10 @@
 	// кто открыл страницу: терминал, без него — пользователь ('' — никто, терминал выбирается на странице)
 	function tmWho() { return tmMe() || tmMeUser; }
 
-	// Настройки страницы в браузере — в cookie: панель управления MajorDoMo (templates/panel.html)
-	// при каждом открытии вызывает localStorage.clear(), и тема, фон, масштаб, открытый чат и прочитанное
-	// в общем чате слетали. Значения, сохранённые раньше в localStorage, переносятся при первом чтении
-	function tmCookie(name, value) {
-		var n = 'tmmsg_' + encodeURIComponent(name).replace(/[()]/g, escape);
-		if (value === undefined) {
-			var m = document.cookie.match(new RegExp('(?:^|; )' + n.replace(/[.*+?^${}|[\]\\%]/g, '\\$&') + '=([^;]*)'));
-			return m ? decodeURIComponent(m[1]) : null;
-		}
-		document.cookie = n + '=' + encodeURIComponent(value) + '; path=/; max-age=315360000; SameSite=Lax';
-		return null;
-	}
-	function tmStore(key, value) {
-		try {
-			if (value !== undefined) {
-				tmCookie(key, value);
-				return null;
-			}
-			var v = tmCookie(key);
-			if (v === null) {
-				// перенос из localStorage (прежнее место)
-				try { v = localStorage.getItem('terminals_msg_' + key); } catch (e) { v = null; }
-				if (v !== null) tmCookie(key, v);
-			}
-			return v;
-		} catch (e) { return null; }
-	}
-
 	// тема (светлая, тёмная, как в системе) и фон — меню у кнопки темы, запоминаются в браузере
-	var tmDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-	// Theme of MajorDoMo: the page with the frame tells it (a home page, the control panel: each has its own switch),
-	// otherwise the server. ?md= - a home page with a theme of its own
-	var tmMdServer = '[#MD_THEME#]', tmMdOwn = (location.search.match(/[?&]md=(dark|light)\b/) || [])[1] || '';
-	// documents of the same site around the frame, the nearest first
-	var tmAround = (function () {
-		var docs = [], w = window;
-		try {
-			while (w.parent !== w) { w = w.parent; if (w.document) docs.push(w.document); }
-		} catch (e) {} // a page of another site
-		return docs;
-	})();
-	function tmMdTheme() {
-		if (tmMdOwn) return tmMdOwn;
-		for (var i = 0; i < tmAround.length; i++) {
-			var t = tmAround[i].documentElement.getAttribute('data-theme');
-			if (t == 'dark' || t == 'light') return t;
-		}
-		return tmMdServer;
-	}
-	// what is chosen; nothing yet: in a page of MajorDoMo - its theme, in a window of its own - the theme of the system
-	function tmThemeChoice() { return tmStore('theme') || (tmAround.length && tmMdTheme() ? 'md' : 'system'); }
-	var tmWalls = ['pattern', 'mint', 'sunset', 'ocean', 'plain'];
-	function tmTheme(dark) {
-		tmApp.classList.toggle('tg-dark', dark);
-		// фон страницы — только у приложения на всё окно (на странице меню он принадлежит теме MajorDoMo)
-		if (tmApp.classList.contains('tg-full')) {
-			document.body.style.background = document.documentElement.style.background = dark ? '#0e1621' : '#e6ebee';
-		}
-	}
-	// масштаб: шаги, сохраняется в браузере, как тема; без поддержки zoom строка скрыта
-	var tmZooms = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6];
-	var tmZoomOk = !!(window.CSS && CSS.supports && CSS.supports('zoom', '1.1'));
-	function tmZoom() {
-		var z = parseFloat(tmStore('zoom') || '1');
-		return (tmZoomOk && tmZooms.indexOf(z) >= 0) ? z : 1;
-	}
 	function tmApplyZoom() {
 		var z = tmZoom();
-		tmApp.style.setProperty('--tg-zoom', String(z));
-		tmApp.classList.toggle('tg-zoomed', z != 1);
+		tmSetLook();
 		document.getElementById('tm_zoom_value').textContent = Math.round(z * 100) + '%';
 		document.getElementById('tm_zoom_out').disabled = (z == tmZooms[0]);
 		document.getElementById('tm_zoom_in').disabled = (z == tmZooms[tmZooms.length - 1]);
@@ -1153,10 +1164,8 @@
 		tmRenderChats();
 	});
 	function tmApplyLook() {
-		var theme = tmThemeChoice(), look = theme == 'md' ? tmMdTheme() : theme;
-		tmTheme(look == 'dark' || look == 'light' ? look == 'dark' : !!(tmDarkQuery && tmDarkQuery.matches));
-		var wall = tmStore('wallpaper') || 'pattern';
-		tmWalls.forEach(function (w) { tmApp.classList.toggle('tg-wp-' + w, w == wall && w != 'pattern'); });
+		var theme = tmThemeChoice(), wall = tmWall();
+		tmSetLook();
 		Array.prototype.forEach.call(document.querySelectorAll('#tm_look_themes button'), function (b) {
 			b.classList.toggle('tg-sel', b.getAttribute('data-theme') == theme);
 		});
@@ -6276,7 +6285,7 @@
 			}
 			if (tmGalleryAt < 0) { tmGallery = msg ? [msg] : [{image: src}]; tmGalleryAt = 0; }
 		}
-		tmZoom.opened = Date.now();
+		tmPhotoZoom.opened = Date.now();
 		tmViewerShow(kind, src, at, play);
 		tmViewerEl.classList.add('tg-show');
 		if (!tmViewHistory && window.history && history.pushState) {
@@ -6322,16 +6331,16 @@
 	}
 
 	// zoom of a picture: a double tap, two fingers, the wheel; a zoomed one is moved by a finger or the mouse. One tap closes
-	var tmZoom = {scale: 1, opened: 0};
+	var tmPhotoZoom = {scale: 1, opened: 0};
 	function tmZoomable(el) {
-		var x = 0, y = 0, points = {}, was = null, timer = null, tap = tmZoom.opened, down = null;
-		tmZoom.scale = 1;
-		tmZoom.opened = 0;
+		var x = 0, y = 0, points = {}, was = null, timer = null, tap = tmPhotoZoom.opened, down = null;
+		tmPhotoZoom.scale = 1;
+		tmPhotoZoom.opened = 0;
 		el.classList.add('tg-zoom');
 		var box = function () { return el.parentNode.getBoundingClientRect(); };
 		var set = function (scale, cx, cy, soft) {
 			// cx, cy: the point that stays in its place, from the center of the window
-			var b = box(), old = tmZoom.scale, k, w, h;
+			var b = box(), old = tmPhotoZoom.scale, k, w, h;
 			scale = Math.max(1, Math.min(6, scale));
 			x = cx - (cx - x) * scale / old;
 			y = cy - (cy - y) * scale / old;
@@ -6341,7 +6350,7 @@
 			var mx = Math.max(0, (w * scale - b.width) / 2), my = Math.max(0, (h * scale - b.height) / 2);
 			x = Math.max(-mx, Math.min(mx, x));
 			y = Math.max(-my, Math.min(my, y));
-			tmZoom.scale = scale;
+			tmPhotoZoom.scale = scale;
 			el.classList.toggle('tg-zoom-soft', !!soft);
 			el.classList.toggle('tg-zoomed', scale > 1);
 			el.style.transform = scale > 1 ? 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')' : '';
@@ -6356,11 +6365,11 @@
 			if (Date.now() - tap < 320) {
 				var b = box();
 				tap = 0;
-				set(tmZoom.scale > 1 ? 1 : 2.5, e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2, true);
+				set(tmPhotoZoom.scale > 1 ? 1 : 2.5, e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2, true);
 				return;
 			}
 			tap = Date.now();
-			timer = setTimeout(function () { if (document.contains(el) && tmZoom.scale == 1) tmViewerDone(); }, 330);
+			timer = setTimeout(function () { if (document.contains(el) && tmPhotoZoom.scale == 1) tmViewerDone(); }, 330);
 		};
 		el.addEventListener('pointerdown', function (e) {
 			if (e.pointerType == 'mouse' && e.button) return;
@@ -6376,11 +6385,11 @@
 			points[e.pointerId] = {x: e.clientX, y: e.clientY};
 			var now = hold();
 			now.far = was.far + Math.hypot(now.x - was.x, now.y - was.y);
-			if (now.n > 1 || tmZoom.scale > 1) {
+			if (now.n > 1 || tmPhotoZoom.scale > 1) {
 				if (now.n > 1 || now.far > 6) tmSwiped = true;
 				x += now.x - was.x;
 				y += now.y - was.y;
-				set(now.n > 1 && was.d ? tmZoom.scale * now.d / was.d : tmZoom.scale, now.x, now.y);
+				set(now.n > 1 && was.d ? tmPhotoZoom.scale * now.d / was.d : tmPhotoZoom.scale, now.x, now.y);
 			}
 			was = now;
 		});
@@ -6397,12 +6406,12 @@
 		el.addEventListener('wheel', function (e) {
 			var b = box();
 			e.preventDefault();
-			set(tmZoom.scale * Math.exp(-(e.deltaMode ? e.deltaY * 30 : e.deltaY) / 400), e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2);
+			set(tmPhotoZoom.scale * Math.exp(-(e.deltaMode ? e.deltaY * 30 : e.deltaY) / 400), e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2);
 		}, {passive: false});
-		el.addEventListener('load', function () { set(tmZoom.scale, 0, 0); });
+		el.addEventListener('load', function () { set(tmPhotoZoom.scale, 0, 0); });
 	}
 	function tmViewerShow(kind, src, at, play) {
-		tmZoom.scale = 1;
+		tmPhotoZoom.scale = 1;
 		var body = document.getElementById('tm_viewer_body');
 		body.innerHTML = '';
 		var el;
@@ -6464,7 +6473,7 @@
 		if (!tmSwipe) return;
 		var dx = e.clientX - tmSwipe.x, dy = e.clientY - tmSwipe.y;
 		tmSwipe = null;
-		if (tmZoom.scale > 1 || (window.visualViewport && visualViewport.scale > 1.05)) return;
+		if (tmPhotoZoom.scale > 1 || (window.visualViewport && visualViewport.scale > 1.05)) return;
 		if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
 			tmSwiped = true;
 			tmViewerGo(dx < 0 ? 1 : -1);
