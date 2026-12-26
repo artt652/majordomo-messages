@@ -127,6 +127,7 @@ $dictionary = array(
 	'MESSAGES_FILE_GONE'                 => 'файл удалён',
 	'MESSAGES_FILE_TOO_BIG'              => 'Файл больше %s МБ',
 	'MESSAGES_FILE_TYPE'                 => 'Такой тип файла не принимается',
+	'MESSAGES_SHARE_TO'                  => 'Отправить в чат',
 	'MESSAGES_FORWARD'                   => 'Переслать',
 	'MESSAGES_FORWARDED_FROM'            => 'Переслано от',
 	'MESSAGES_FORWARD_NOT_FOUND'         => 'Сообщение или чат больше недоступны',
