@@ -22,6 +22,7 @@ include_once(DIR_MODULES . 'app_messages/messages_tuya.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_keenetic.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_net.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_geo.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_values.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reader.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_player.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
@@ -174,9 +175,10 @@ class app_messages extends module
             return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
         };
         // вкладка, которую открыть после сохранения (у каждой вкладки своя форма)
-        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'tuya', 'keenetic', 'geo', 'reader', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
+        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'tuya', 'keenetic', 'geo', 'values', 'reader', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
         $this->adminTelegram($out, $h);
         $this->adminPush($out, $h);
+        $this->adminValues($out, $h);
         if (gr('ws_save')) {
             $this->config['MESSAGES_WS_EXTERNAL'] = messagesWsUrl(gr('ws_external'));
             $this->config['MESSAGES_HISTORY_DAYS'] = (string)max(0, min(3650, (int)gr('history_days')));
@@ -308,6 +310,56 @@ class app_messages extends module
                 'CREATED' => !empty($row['CREATED']) ? date('d.m.Y H:i', (int)$row['CREATED']) : '',
                 'LAST_USED' => !empty($row['LAST_USED']) ? date('d.m.Y H:i', (int)$row['LAST_USED']) : '',
             );
+        }
+    }
+
+    // Tab "Links": readings of the tools and the properties they go to
+    function adminValues(&$out, $h)
+    {
+        messagesValuesReady();
+        $row = gr('value_id', 'int') ? SQLSelectOne("SELECT * FROM messages_values WHERE ID=" . (int)gr('value_id', 'int')) : array();
+        $action = (string)gr('values_action');
+        if ($action == 'access') {
+            $this->config['MESSAGES_VALUES'] = gr('values_on') == 'off' ? 'off' : 'on';
+            $this->saveConfig();
+            $out['SAVED'] = 'values';
+        } elseif ($action == 'link' && !empty($row['ID'])) {
+            $object = trim((string)gr('linked_object'));
+            $property = trim((string)gr('linked_property'));
+            if ($object != '' && ($property == '' || !getObject($object))) {
+                $out['VALUES_ERROR'] = 1;
+            } else {
+                $rec = array('ID' => $row['ID'], 'LINKED_OBJECT' => $object, 'LINKED_PROPERTY' => $object == '' ? '' : $property);
+                SQLUpdate('messages_values', $rec);
+                if ($object != '' && $row['VALUE'] !== '' && $row['UPDATED'] > time() - 900) {
+                    messagesValuesWrite(array($object . '.' . $property => $row['VALUE']));
+                }
+                $out['SAVED'] = 'values';
+                $row = array();
+            }
+        } elseif ($action == 'delete' && !empty($row['ID'])) {
+            SQLExec("DELETE FROM messages_values WHERE ID=" . (int)$row['ID']);
+            $row = array();
+        }
+        $tools = messagesValuesTools();
+        $view = function ($row) use ($h, $tools) {
+            return array('ID' => (int)$row['ID'], 'TOOL' => isset($tools[$row['TOOL']]) ? $h(messagesLang($tools[$row['TOOL']])) : '', 'TITLE' => $h($row['TITLE'] != '' ? $row['TITLE'] : $row['VKEY']),
+                'SOURCE' => $h($row['SOURCE']), 'VALUE' => $h($row['VALUE'] . ($row['UNIT'] != '' ? ' ' . $row['UNIT'] : '')), 'UPDATED' => date('d.m.Y H:i', (int)$row['UPDATED']),
+                'LINK' => $row['LINKED_OBJECT'] != '' ? $h($row['LINKED_OBJECT'] . '.' . $row['LINKED_PROPERTY']) : '');
+        };
+        $out['VALUES_ON'] = messagesValuesOn($this->config) ? 1 : 0;
+        $out['VALUES'] = array();
+        foreach (SQLSelect("SELECT * FROM messages_values ORDER BY LINKED_OBJECT='', TOOL, SOURCE, TITLE") as $item) {
+            $out['VALUES'][] = $view($item);
+        }
+        $out['VALUES_COUNT'] = count($out['VALUES']);
+        if (!empty($row['ID'])) {
+            foreach ($view($row) as $key => $value) {
+                $out['VALUE_' . $key] = $value;
+            }
+            $out['VALUE_OBJECT'] = $h($row['LINKED_OBJECT']);
+            $out['VALUE_PROPERTY'] = $h($row['LINKED_PROPERTY']);
+            $out['TAB'] = 'tab_values';
         }
     }
 
@@ -765,6 +817,7 @@ class app_messages extends module
                 messagesStickersCleanup();
                 messagesYandexCleanup();
                 messagesGeoCleanup();
+                messagesValuesCleanup();
                 if (messagesTelegramServes()) {
                     messagesTelegramCleanup(messagesHistoryDays($this->config));
                 }
@@ -813,6 +866,7 @@ class app_messages extends module
         SQLDropTable('messages_sent');
         SQLDropTable('messages_yandex_history');
         SQLDropTable('messages_geo');
+        SQLDropTable('messages_values');
         SQLDropTable('messages_tuya_history');
         SQLDropTable('messages_yandex_view');
         SQLDropTable('messages_books');

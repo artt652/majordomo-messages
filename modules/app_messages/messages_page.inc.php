@@ -1174,6 +1174,23 @@ if (gr('mode') == 'net_arp' || gr('mode') == 'net_wake') {
     $finish_session();
     $json_out(gr('mode') == 'net_arp' ? messagesNetArp((string)gr('ips')) : array('ok' => messagesNetWake((string)gr('mac')) ? 1 : 0));
 }
+// Readings of the tools for the objects of MajorDoMo
+if (gr('mode') == 'tool_values') {
+    if (!$can_write || $peek || $_SERVER['REQUEST_METHOD'] != 'POST' || (!$user_id && !$me_id)) {
+        $json_out(array('ok' => 0, 'error' => 'no_access'));
+    }
+    if (!messagesValuesOn($this->config)) {
+        $json_out(array('ok' => 0, 'error' => 'off'));
+    }
+    $finish_session();
+    $tool_who = $user_id ? ($me_user['NAME'] != '' ? $me_user['NAME'] : $me_user['USERNAME']) : ($me['TITLE'] != '' ? $me['TITLE'] : $me_name);
+    $tool_model = messagesValuesModel(isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '');
+    $tool_write = messagesValuesSave(($user_id ? 'user:' . $user_id : 'terminal:' . $me_id) . '/' . substr(preg_replace('/\W+/', '', (string)gr('device')), 0, 20),
+        messagesValuesText($tool_who . ($tool_model != '' ? ' · ' . $tool_model : ''), 255), isset($_POST['rows']) && strlen($_POST['rows']) < 300000 ? json_decode($_POST['rows'], true) : array());
+    $respond_now(array('ok' => 1)); // scenarios may take long
+    messagesValuesWrite($tool_write);
+    exit;
+}
 // Keenetic: the state of a router and commands to it
 if (gr('mode') == 'keenetic' || gr('mode') == 'keenetic_do') {
     $router = $keenetic_on ? messagesKeeneticRouter(gr('mode') == 'keenetic' ? gr('id', 'int') : gr('router', 'int')) : null;
@@ -1216,7 +1233,11 @@ if (in_array(gr('mode'), array('geo', 'geo_track', 'geo_mark', 'geo_forget'), tr
     }
     messagesGeoSave($user_id, $point);
     $respond_now(array('ok' => 1)); // scenarios may take long
-    messagesGeoTell(SQLSelectOne("SELECT * FROM users WHERE ID=" . (int)$user_id), $point);
+    $geo_user = SQLSelectOne("SELECT * FROM users WHERE ID=" . (int)$user_id);
+    if (messagesValuesOn($this->config)) {
+        messagesValuesGeo($geo_user, $point);
+    }
+    messagesGeoTell($geo_user, $point);
     exit;
 }
 // News: a page of the list, title and link to a chat

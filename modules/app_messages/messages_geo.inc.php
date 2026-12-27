@@ -218,6 +218,8 @@ function messagesGeoForget($user_id)
 {
     messagesGeoReady();
     SQLExec("DELETE FROM messages_geo WHERE USER_ID=" . (int)$user_id);
+    messagesValuesReady();
+    SQLExec("UPDATE messages_values SET VALUE='' WHERE DEVICE='user:" . (int)$user_id . "' AND TOOL='geo'");
     if (messagesGeoModule()) {
         $device = SQLSelectOne("SELECT ID FROM gpsdevices WHERE DEVICEID='app_messages_" . (int)$user_id . "'");
         if (!empty($device['ID'])) {

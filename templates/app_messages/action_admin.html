@@ -35,6 +35,7 @@
 	<li><a href="#tab_tuya" data-tab="tab_tuya"><#LANG_MESSAGES_TUYA#></a></li>
 	<li><a href="#tab_keenetic" data-tab="tab_keenetic"><#LANG_MESSAGES_KN#></a></li>
 	<li><a href="#tab_geo" data-tab="tab_geo"><#LANG_MESSAGES_GEO#></a></li>
+	<li><a href="#tab_values" data-tab="tab_values"><#LANG_MESSAGES_TL_LINKS#></a></li>
 	<li><a href="#tab_reader" data-tab="tab_reader"><#LANG_MESSAGES_READER#></a></li>
 	<li><a href="#tab_telegram" data-tab="tab_telegram">Telegram</a></li>
 	<li><a href="#tab_push" data-tab="tab_push">Android</a></li>
@@ -414,6 +415,76 @@
 <input type="hidden" name="geo_save" value="1">
 <input type="hidden" name="tab" value="geo">
 </form>
+</div>
+<div class="tab-pane" id="tab_values">
+[#if SAVED="values"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
+[#if VALUES_ERROR="1"#]<div class="alert alert-danger"><#LANG_MESSAGES_TL_LINK_ERROR#></div>[#endif VALUES_ERROR#]
+[#if VALUE_ID!=""#]
+<form action="?" method="post" class="form-horizontal">
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label">[#VALUE_TOOL#]:</label>
+	<div class="col-sm-8 col-md-6">
+		<p class="form-control-static"><b>[#VALUE_TITLE#]</b>[#if VALUE_SOURCE!=""#]<br><small class="text-muted">[#VALUE_SOURCE#]</small>[#endif VALUE_SOURCE#]<br>[#VALUE_VALUE#] <small class="text-muted">[#VALUE_UPDATED#]</small></p>
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_LINKED_OBJECT#>:</label>
+	<div class="col-sm-8 col-md-6"><input type="text" class="form-control" name="linked_object" id="linked_object" value="[#VALUE_OBJECT#]"></div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_LINKED_PROPERTY#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<input type="text" class="form-control" name="linked_property" id="linked_property" value="[#VALUE_PROPERTY#]">
+		<p class="help-block"><#LANG_MESSAGES_TL_LINK_HELP#></p>
+	</div>
+</div>
+[#module name="linkedobject" object_field="linked_object" property_field="linked_property"#]
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6">
+		<button type="submit" class="btn btn-primary" name="values_action" value="link"><#LANG_MESSAGES_SAVE#></button>
+		<a href="?tab=values" class="btn btn-default"><#LANG_MESSAGES_CANCEL#></a>
+		<button type="submit" class="btn btn-default" name="values_action" value="delete"><#LANG_DELETE#></button>
+	</div>
+</div>
+<input type="hidden" name="value_id" value="[#VALUE_ID#]">
+<input type="hidden" name="tab" value="values">
+</form>
+[#else VALUE_ID#]
+<p class="help-block tm-help"><#LANG_MESSAGES_TL_LINKS_HELP#></p>
+<form action="?" method="post" class="tm-row">
+	<select name="values_on" class="form-control">
+		<option value="on"><#LANG_MESSAGES_TL_ACCEPT#></option>
+		<option value="off"[#if VALUES_ON="0"#] selected[#endif VALUES_ON#]><#LANG_MESSAGES_TL_REFUSE#></option>
+	</select>
+	<button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button>
+	<input type="hidden" name="values_action" value="access">
+	<input type="hidden" name="tab" value="values">
+</form>
+[#if VALUES_COUNT!="0"#]
+<div class="tm-row"><input type="text" class="form-control" id="values_find" placeholder="<#LANG_MESSAGES_SEARCH#>" aria-label="<#LANG_MESSAGES_SEARCH#>"></div>
+<div class="table-responsive">
+<table class="table table-striped" id="values_table">
+<tbody>
+[#begin VALUES#]
+	<tr>
+		<td><b>[#TITLE#]</b><br><small class="text-muted">[#TOOL#][#if SOURCE!=""#] · [#SOURCE#][#endif SOURCE#]</small>[#if LINK!=""#]<br><span class="label label-success">[#LINK#]</span>[#endif LINK#]</td>
+		<td>[#VALUE#]<br><small class="text-muted">[#UPDATED#]</small></td>
+		<td class="text-right"><a href="?value_id=[#ID#]&tab=values" class="btn btn-default btn-sm"><#LANG_MESSAGES_TL_LINK#></a></td>
+	</tr>
+[#end VALUES#]
+</tbody>
+</table>
+</div>
+<script>
+	document.getElementById('values_find').addEventListener('input', function () {
+		var find = this.value.trim().toLowerCase();
+		Array.prototype.forEach.call(document.querySelectorAll('#values_table tr'), function (tr) { tr.style.display = tr.textContent.toLowerCase().indexOf(find) < 0 ? 'none' : ''; });
+	});
+</script>
+[#else VALUES_COUNT#]
+<div class="alert alert-info"><#LANG_MESSAGES_TL_NO_VALUES#></div>
+[#endif VALUES_COUNT#]
+[#endif VALUE_ID#]
 </div>
 <div class="tab-pane" id="tab_reader">
 [#if SAVED="reader"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
