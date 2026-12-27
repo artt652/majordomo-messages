@@ -441,9 +441,15 @@
 	.tg-chart-foot { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 10px; min-height: 42px; }
 	.tg-chart-foot span { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 	#tm_viewer.tg-chart-view .tg-viewer-bar { position: relative; background: none; }
-	#tm_viewer.tg-chart-view iframe { width: 100%; height: 100%; border: 0; background: #fff; flex: none; }
-	#tm_viewer.tg-chart-view iframe.tg-chart-fit { border-radius: 8px; }
-	#tm_viewer.tg-chart-view iframe.tg-chart-turn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
+	.tg-chart-box { position: relative; width: 100%; height: 100%; flex: none; overflow: hidden; background: #fff; color: #888; }
+	.tg-chart-box.tg-chart-dark { background: #22252a; }
+	.tg-chart-box iframe { display: block; width: 100%; height: 100%; border: 0; }
+	/* the page of the chart is white until its theme is known: it is shown when ready */
+	.tg-chart-box:not(.tg-ready) iframe { opacity: 0; }
+	.tg-chart-box:not(.tg-ready)::after { content: ''; position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; box-sizing: border-box; border: 3px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: tg-spin .9s linear infinite; }
+	@keyframes tg-spin { to { transform: rotate(360deg); } }
+	.tg-chart-box.tg-chart-fit { border-radius: 8px; }
+	#tm_viewer .tg-chart-box.tg-chart-turn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
 	#tm_viewer .tg-chart-mode { display: none; }
 	#tm_viewer.tg-chart-view .tg-chart-mode { display: flex; }
 	/* "Reader": the list of books, the text, the controls under it */
@@ -9156,7 +9162,7 @@
 		fill: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 6.500v11M9.500 9L12 6.500 14.500 9M9.500 15l2.500 2.500 2.500-2.500"/>'
 	};
 	function tmChartMode(next) {
-		var body = document.getElementById('tm_viewer_body'), frame = body.querySelector('iframe'), btn = document.getElementById('tm_viewer_mode');
+		var body = document.getElementById('tm_viewer_body'), frame = body.querySelector('.tg-chart-box'), btn = document.getElementById('tm_viewer_mode');
 		if (!tmChart || !frame) return;
 		var w = body.clientWidth, h = body.clientHeight, tall = h > w, key = tall ? 'chart_tall' : 'chart_wide';
 		var modes = tall ? ['fit', 'turn', 'fill'] : ['fill', 'fit'], at = Math.max(0, modes.indexOf(tmStore(key)));
@@ -9182,7 +9188,7 @@
 		tmGalleryAt = -1;
 		tmCamStop();
 		tmChart = c;
-		var body = document.getElementById('tm_viewer_body'), frame = document.createElement('iframe');
+		var body = document.getElementById('tm_viewer_body'), box = tmEl('div', 'tg-chart-box' + (c.dark ? ' tg-chart-dark' : '')), frame = document.createElement('iframe');
 		body.innerHTML = '';
 		frame.addEventListener('load', function () {
 			// the chart is transparent: a background by the colors of its theme
@@ -9190,12 +9196,16 @@
 				var win = frame.contentWindow, dark = win.chartsThemeIsDark && win.chartsThemeIsDark(), css = win.document.createElement('style');
 				css.textContent = 'html, body { background: ' + (dark ? '#22252a' : '#fff') + ' !important; overflow: hidden; }';
 				win.document.head.appendChild(css);
-				frame.style.background = dark ? '#22252a' : '#fff';
+				box.classList.toggle('tg-chart-dark', !!dark);
 				win.document.addEventListener('keydown', function (e) { if (e.key == 'Escape') tmViewerDone(); });
 			} catch (e) {}
+			box.classList.add('tg-ready');
 		});
 		frame.src = '<#ROOTHTML#>module/charts.html?id=' + c.id + '&height=100%25';
-		body.appendChild(frame);
+		// something of the page does not answer: show what there is
+		setTimeout(function () { box.classList.add('tg-ready'); }, 10000);
+		box.appendChild(frame);
+		body.appendChild(box);
 		tmViewerEl.classList.add('tg-chart-view');
 		tmViewerTitle(c.title);
 		['tm_viewer_open', 'tm_viewer_cam_show', 'tm_viewer_cam_photo', 'tm_viewer_cam_share'].forEach(function (id) { document.getElementById(id).style.display = 'none'; });

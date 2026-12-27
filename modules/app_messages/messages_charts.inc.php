@@ -31,8 +31,11 @@ function messagesChartsAllowed($config, $user_id, $is_admin)
 function messagesChartsList()
 {
     $list = array();
-    foreach (SQLSelect("SELECT ID, TITLE, SUBTITLE FROM charts ORDER BY TITLE, ID") as $row) {
-        $list[] = array('id' => (int)$row['ID'], 'title' => ((string)$row['TITLE'] !== '') ? (string)$row['TITLE'] : '#' . $row['ID'], 'subtitle' => (string)$row['SUBTITLE']);
+    foreach (SQLSelect("SELECT ID, TITLE, SUBTITLE, THEME FROM charts ORDER BY TITLE, ID") as $row) {
+        // the colour of the window while the chart is loading: without a theme of its own a chart has the one of MajorDoMo
+        $theme = !empty($row['THEME']) ? $row['THEME'] : (defined('SETTINGS_THEME') ? SETTINGS_THEME : '');
+        $list[] = array('id' => (int)$row['ID'], 'title' => ((string)$row['TITLE'] !== '') ? (string)$row['TITLE'] : '#' . $row['ID'], 'subtitle' => (string)$row['SUBTITLE'],
+            'dark' => preg_match('/dark|^gray$/', $theme) ? 1 : 0);
     }
     return $list;
 }
