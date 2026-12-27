@@ -352,6 +352,7 @@ $dictionary = array(
 	'MESSAGES_SCREEN_TURN_ON'            => 'Turn screen on',
 	'MESSAGES_SCREEN_UNKNOWN'            => 'unknown: no connection or PiPup older than 0.28',
 	'MESSAGES_SEARCH'                    => 'Search',
+	'MESSAGES_SEARCH_CLEAR'              => 'Clear search',
 	'MESSAGES_SELECT_CHAT'               => 'Select a chat',
 	'MESSAGES_SEND'                      => 'Send',
 	'MESSAGES_SENDING'                   => 'Sending…',

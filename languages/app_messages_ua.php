@@ -352,6 +352,7 @@ $dictionary = array(
 	'MESSAGES_SCREEN_TURN_ON'            => 'Увімкнути екран',
 	'MESSAGES_SCREEN_UNKNOWN'            => 'невідомо: немає зв’язку або PiPup старіший за 0.28',
 	'MESSAGES_SEARCH'                    => 'Пошук',
+	'MESSAGES_SEARCH_CLEAR'              => 'Очистити пошук',
 	'MESSAGES_SELECT_CHAT'               => 'Оберіть чат',
 	'MESSAGES_SEND'                      => 'Надіслати',
 	'MESSAGES_SENDING'                   => 'Надсилання…',

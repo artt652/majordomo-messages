@@ -352,6 +352,7 @@ $dictionary = array(
 	'MESSAGES_SCREEN_TURN_ON'            => 'Включить экран',
 	'MESSAGES_SCREEN_UNKNOWN'            => 'неизвестно: нет связи или PiPup старее 0.28',
 	'MESSAGES_SEARCH'                    => 'Поиск',
+	'MESSAGES_SEARCH_CLEAR'              => 'Очистить поиск',
 	'MESSAGES_SELECT_CHAT'               => 'Выберите чат',
 	'MESSAGES_SEND'                      => 'Отправить',
 	'MESSAGES_SENDING'                   => 'Отправка…',

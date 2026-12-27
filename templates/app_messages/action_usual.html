@@ -131,6 +131,12 @@
 	.tg-icon:hover { background: rgba(127,127,127,.15); }
 	.tg-icon.tg-on { color: var(--tg-accent); }
 	.tg-icon svg { display: block; }
+	.tg-find { position: relative; }
+	.tg-search .tg-find input, .tg-field.tg-find input { padding-right: 42px; }
+	.tg-find button { position: absolute; right: 0; top: 0; bottom: 0; width: 42px; margin: 0; padding: 0; border: 0; background: none; color: var(--tg-muted); cursor: pointer; line-height: 0; }
+	.tg-field.tg-find button { right: 18px; top: 4px; bottom: 8px; }
+	.tg-find button:hover { color: var(--tg-text); }
+	.tg-find input:placeholder-shown + button { display: none; }
 	.tg-search { padding: 6px 10px 8px; background: var(--tg-panel); }
 	.tg-search input { width: 100%; border: 0; outline: none; border-radius: 20px; padding: 8px 14px; background: var(--tg-input); color: var(--tg-text); font-size: 14px; }
 	.tg-chats { flex: 1; overflow-y: auto; padding: 0 6px 6px; }
@@ -912,7 +918,7 @@
 			</div>
 			<label class="tg-look-check"><input type="checkbox" id="tm_hide_empty"> <#LANG_MESSAGES_HIDE_EMPTY_ROOMS#></label>
 		</div>
-		<div class="tg-search"><input type="text" id="tm_search" placeholder="<#LANG_MESSAGES_SEARCH#>" autocomplete="off"></div>
+		<div class="tg-search"><div class="tg-find"><input type="text" id="tm_search" placeholder="<#LANG_MESSAGES_SEARCH#>" autocomplete="off"><button type="button" title="<#LANG_MESSAGES_SEARCH_CLEAR#>" aria-label="<#LANG_MESSAGES_SEARCH_CLEAR#>"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div></div>
 		<div class="tg-chats" id="tm_chats"></div>
 		<!-- a long press or the right button on a chat -->
 		<div class="tg-pop tg-list-pop" id="tm_list_menu"><button type="button" id="tm_list_pin"></button></div>
@@ -1066,7 +1072,7 @@
 	<div class="tg-modal" id="tm_fwd_modal">
 		<div class="tg-dialog">
 			<h3 id="tm_fwd_title"><#LANG_MESSAGES_FORWARD#></h3>
-			<div class="tg-field"><input type="text" id="tm_fwd_search" placeholder="<#LANG_MESSAGES_SEARCH#>" autocomplete="off"></div>
+			<div class="tg-field tg-find"><input type="text" id="tm_fwd_search" placeholder="<#LANG_MESSAGES_SEARCH#>" autocomplete="off"><button type="button" title="<#LANG_MESSAGES_SEARCH_CLEAR#>" aria-label="<#LANG_MESSAGES_SEARCH_CLEAR#>"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
 			<div class="tg-field" id="tm_fwd_duration_box" style="display:none"><label style="font-size:13px;color:var(--tg-muted)"><#LANG_MESSAGES_CAM_DURATION#>
 				<select id="tm_fwd_duration"><option value="30">30 с</option><option value="60" selected>1 мин</option><option value="300">5 мин</option><option value="600">10 мин</option></select></label></div>
 			<div id="tm_fwd_share_box" style="display:none">
@@ -1687,6 +1693,21 @@
 		return row;
 	}
 	document.getElementById('tm_search').addEventListener('input', tmRenderChats);
+	// the cross in the search fields, Esc does the same
+	Array.prototype.forEach.call(document.querySelectorAll('.tg-find'), function (box) {
+		var input = box.querySelector('input'), clear = function () {
+			input.value = '';
+			input.dispatchEvent(new Event('input'));
+			input.focus();
+		};
+		box.querySelector('button').addEventListener('click', clear);
+		input.addEventListener('keydown', function (e) {
+			if (e.key != 'Escape' || !input.value) return;
+			e.preventDefault();
+			e.stopPropagation();
+			clear();
+		});
+	});
 
 	// Pinned chats: kept on the server for this user or terminal
 	function tmPin(key) {
