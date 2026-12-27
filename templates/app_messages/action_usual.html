@@ -6613,6 +6613,11 @@
 			if (part.length != 4) return;
 			part[3].split(',').forEach(function (x) { var m = x.split(':'); sd[m[0]] = m[1]; });
 			var d = set.devs[part[1]] = set.devs[part[1]] || {mac: part[1]}, r = tmBleDecode({mac: part[1], sd: sd}, (tmBle.own[part[1]] || {}).key);
+			if (r && r.model) {
+				var shown = tmBle.devices[part[1]];
+				if (shown && !shown.model) shown.model = r.model;
+				tmBleKeep({mac: part[1], model: r.model});
+			}
 			if (r && !r.need) tmBleNotice(set, +part[0], d, r);
 		});
 		tmBleFlush(set);
@@ -6735,6 +6740,17 @@
 		return (d.packs || []).map(function (x) { var t = new Date(x.at); return tmYaClock(t) + ':' + tmYaTwo(t.getSeconds()) + ' · ' + x.rssi + ' dBm\n' + x.text; }).join('\n\n');
 	}
 	function tmBleHas() { return !!(window.MajordomoApp && window.MajordomoApp.bleScan && window.MajordomoApp.bleDecrypt); }
+	// the name and the model of a pinned sensor are kept for the time when it is not heard: they may come later than it was pinned
+	function tmBleKeep(d) {
+		var own = tmBle.own[d.mac], change = {};
+		if (!own || !own.pin) return;
+		if (d.name && d.name != own.as) change.as = d.name;
+		if (d.model && d.model != own.m && (!own.m || d.model != 'Xiaomi')) change.m = d.model;
+		// a device may change its name in every packet
+		if (!Object.keys(change).length || (own.as && own.m && Date.now() - (d.kept || 0) < 60000)) return;
+		d.kept = Date.now();
+		tmBleOwn(d.mac, change);
+	}
 	function tmBleAdd(p) {
 		var d = tmBle.devices[p.mac], now = Date.now();
 		if (!d) d = tmBle.devices[p.mac] = {mac: p.mac, n: ++tmBle.order, values: {}, at: 0, name: '', model: ''};
@@ -6744,10 +6760,12 @@
 		if (d.old) { d.values = {}; d.old = false; d.who = undefined; } // from the history, must not look new
 		tmBlePack(d, p);
 		d.at = now;
+		tmBleKeep(d);
 		// vacuum cleaners, bands and lamps of Xiaomi speak the same way but have nothing to show
 		if (!r || (r.model == 'Xiaomi' && !r.need && !Object.keys(r.values).length)) return;
 		d.sensor = true;
 		if (!d.model || r.model != 'Xiaomi') d.model = r.model;
+		tmBleKeep(d);
 		if (r.need) { d.need = r.need; return; }
 		if (r.opened || Object.keys(r.values).length) d.need = '';
 		tmBleHow(d, p, r);
@@ -7058,7 +7076,7 @@
 				var row = tmEl('div', 'tg-ya-row tg-ya-buttons'), turn = function (change) { tmBleOwn(d.mac, change); tmBle.edit = null; tmBleDraw(); };
 				if (Object.keys(d.values).length) tmBleButton(row, tmText.shareTo, function () { tmBle.edit = null; tmBleDraw(); tmBleSend(d); });
 				tmBleButton(row, tmText.btRename, function () { tmBle.edit = {mac: d.mac, what: 'name'}; tmBleDraw(); });
-				tmBleButton(row, own.pin ? tmText.btUnpin : tmText.btPin, function () { turn({pin: own.pin ? 0 : 1, hide: 0, as: own.pin ? '' : d.name || (d.model ? d.model + ' ' + d.mac.slice(-5) : '')}); });
+				tmBleButton(row, own.pin ? tmText.btUnpin : tmText.btPin, function () { turn({pin: own.pin ? 0 : 1, hide: 0, as: own.pin ? '' : d.name, m: own.pin ? '' : d.model}); });
 				if (own.key || d.need) tmBleButton(row, tmText.btKey, function () { tmBle.edit = {mac: d.mac, what: 'key'}; tmBleDraw(); });
 				if (d.sensor) tmBleButton(row, own.hide ? tmText.btShow : tmText.btHide, function () { turn({hide: own.hide ? 0 : 1, pin: 0}); });
 				if (d.sensor) tmBleButton(row, tmText.btClear, function () {
@@ -7164,7 +7182,7 @@
 		// a pinned one is in the list from the start; those that change addresses would pile up
 		Object.keys(tmBle.own).forEach(function (mac) { 
 			if (!tmBle.own[mac].pin || tmBle.devices[mac]) return;
-			tmBle.devices[mac] = {mac: mac, n: ++tmBle.order, values: {}, at: 0, name: tmBle.own[mac].as || '', model: ''};
+			tmBle.devices[mac] = {mac: mac, n: ++tmBle.order, values: {}, at: 0, name: tmBle.own[mac].as || '', model: tmBle.own[mac].m || ''};
 			tmBleRestore(tmBle.devices[mac]);
 		});
 		Object.keys(tmBle.devices).forEach(function (mac) {
