@@ -39,6 +39,7 @@
 	<li><a href="#tab_rss" data-tab="tab_rss"><#LANG_MESSAGES_RSS#></a></li>
 	<li><a href="#tab_yandex" data-tab="tab_yandex"><#LANG_MESSAGES_YANDEX#></a></li>
 	<li><a href="#tab_tuya" data-tab="tab_tuya"><#LANG_MESSAGES_TUYA#></a></li>
+	<li><a href="#tab_mqtt" data-tab="tab_mqtt"><#LANG_MESSAGES_MQ#></a></li>
 	<li><a href="#tab_keenetic" data-tab="tab_keenetic"><#LANG_MESSAGES_KN#></a></li>
 	<li><a href="#tab_geo" data-tab="tab_geo"><#LANG_MESSAGES_GEO#></a></li>
 	<li><a href="#tab_values" data-tab="tab_values"><#LANG_MESSAGES_TL_LINKS#></a></li>
@@ -392,6 +393,97 @@
 <input type="hidden" name="tab" value="keenetic">
 </form>
 [#endif KEENETIC_ENABLED#]
+</div>
+<div class="tab-pane" id="tab_mqtt">
+[#if SAVED="mqtt"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>
+[#if MQTT_CHECK="ok"#]<div class="alert alert-success"><#LANG_MESSAGES_MQ_CHECK_OK#></div>[#endif MQTT_CHECK#]
+[#if MQTT_CHECK="error"#]<div class="alert alert-warning">[#MQTT_ERROR#]</div>[#endif MQTT_CHECK#][#endif SAVED#]
+[#if MQTT_MODULE!="1"#]<p class="help-block"><#LANG_MESSAGES_MQ_NO_MODULE#></p>[#endif MQTT_MODULE#]
+<form action="?" method="post" class="form-horizontal" autocomplete="off">
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_MQ_ACCESS#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="mqtt_access" class="form-control">
+			<option value="users"[#if MQTT_ACCESS="users"#] selected[#endif MQTT_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_USERS#></option>
+			<option value="admins"[#if MQTT_ACCESS="admins"#] selected[#endif MQTT_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_ADMINS#></option>
+			<option value="off"[#if MQTT_ACCESS="off"#] selected[#endif MQTT_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
+		</select>
+		<p class="help-block"><#LANG_MESSAGES_MQ_ACCESS_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_MQ_WRITE#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="mqtt_write" class="form-control">
+			<option value="users"[#if MQTT_WRITE="users"#] selected[#endif MQTT_WRITE#]><#LANG_MESSAGES_MUSIC_ACCESS_USERS#></option>
+			<option value="admins"[#if MQTT_WRITE="admins"#] selected[#endif MQTT_WRITE#]><#LANG_MESSAGES_MUSIC_ACCESS_ADMINS#></option>
+			<option value="off"[#if MQTT_WRITE="off"#] selected[#endif MQTT_WRITE#]><#LANG_MESSAGES_MQ_WRITE_OFF#></option>
+		</select>
+		<p class="help-block"><#LANG_MESSAGES_MQ_WRITE_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_MQ_SOURCE#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="mqtt_source" class="form-control">
+			<option value="module"[#if MQTT_SOURCE="module"#] selected[#endif MQTT_SOURCE#]><#LANG_MESSAGES_MQ_SOURCE_MODULE#></option>
+			<option value="own"[#if MQTT_SOURCE="own"#] selected[#endif MQTT_SOURCE#]><#LANG_MESSAGES_MQ_SOURCE_OWN#></option>
+		</select>
+	</div>
+</div>
+<div id="mqtt_own">
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_TL_HOST#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<input type="text" name="mqtt_host" value="[#MQTT_HOST#]" class="form-control" autocomplete="off" placeholder="192.168.1.10">
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_TL_PORT#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<input type="number" name="mqtt_port" value="[#MQTT_PORT#]" class="form-control" autocomplete="off" min="1" max="65535" placeholder="1883">
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_TL_USER#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<input type="text" name="mqtt_user" value="[#MQTT_USER#]" class="form-control" autocomplete="off">
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_TL_PASS#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<input type="password" name="mqtt_pass" value="" class="form-control" autocomplete="new-password"[#if MQTT_HAS_PASS="1"#] placeholder="<#LANG_MESSAGES_TL_PASS_KEPT#>"[#endif MQTT_HAS_PASS#]>
+	</div>
+</div>
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><label><input type="checkbox" name="mqtt_tls" value="1"[#if MQTT_TLS="1"#] checked[#endif MQTT_TLS#]> TLS</label></div>
+</div>
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><label><input type="checkbox" name="mqtt_trust" value="1"[#if MQTT_TRUST="1"#] checked[#endif MQTT_TRUST#]> <#LANG_MESSAGES_MQ_TRUST#></label></div>
+</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_MQ_FILTER#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<textarea name="mqtt_topics" class="form-control" rows="3">[#MQTT_TOPICS#]</textarea>
+		<p class="help-block"><#LANG_MESSAGES_MQ_FILTER_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button></div>
+</div>
+<input type="hidden" name="mqtt_save" value="1">
+<input type="hidden" name="tab" value="mqtt">
+</form>
+<script>
+	(function () {
+		var source = document.querySelector('#tab_mqtt [name=mqtt_source]'), own = document.getElementById('mqtt_own');
+		var show = function () { own.style.display = source.value == 'own' ? '' : 'none'; };
+		source.addEventListener('change', show);
+		show();
+	})();
+</script>
 </div>
 <div class="tab-pane" id="tab_geo">
 [#if SAVED="geo"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]

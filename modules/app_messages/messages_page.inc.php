@@ -577,6 +577,12 @@ $keenetic_on = $can_write && messagesKeeneticAllowed($this->config, $user_id, $c
 if ($keenetic_on) {
     $chats[] = array('key' => 'keenetic', 'type' => 'keenetic', 'title' => messagesLang('MESSAGES_KN'), 'members' => array(), 'readonly' => 1);
 }
+// The MQTT broker: topics and values
+$mqtt_on = $can_write && messagesMqttAllowed($this->config, $user_id, $cam_admin);
+if ($mqtt_on) {
+    $chats[] = array('key' => 'mqtt', 'type' => 'mqtt', 'title' => messagesLang('MESSAGES_MQ'), 'members' => array(), 'readonly' => 1,
+        'write' => !$peek && messagesMqttCanWrite($this->config, $user_id, $cam_admin) ? 1 : 0);
+}
 // "Reader": books and texts read aloud by the TTS modules
 $reader_on = $can_write && messagesReaderAllowed($this->config, $user_id, $cam_admin);
 if ($reader_on) {
@@ -677,7 +683,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|keenetic|reader|bluetooth|wifi|net|cell|geo|device|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|keenetic|mqtt|reader|bluetooth|wifi|net|cell|geo|device|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
@@ -1191,6 +1197,45 @@ if (gr('mode') == 'tool_values') {
     $respond_now(array('ok' => 1)); // scenarios may take long
     messagesValuesWrite($tool_write, $tool_same);
     exit;
+}
+// MQTT: the stream of messages, links of the mqtt module, a whole long payload, publishing and deleting
+if (in_array(gr('mode'), array('mqtt', 'mqtt_probe', 'mqtt_links', 'mqtt_get', 'mqtt_publish', 'mqtt_clear'), true)) {
+    if (!$mqtt_on) {
+        $json_out(array('ok' => 0, 'error' => 'no_access'));
+    }
+    $finish_session();
+    if (gr('mode') == 'mqtt') {
+        messagesMqttStream($this->config, gr('pad', 'int'), gr('short', 'int') ? 4 : MESSAGES_MQTT_PART, gr('live', 'int'));
+        exit;
+    }
+    if (gr('mode') == 'mqtt_probe') {
+        messagesMqttProbe(gr('pad', 'int'));
+        exit;
+    }
+    if (gr('mode') == 'mqtt_links') {
+        $json_out(array('ok' => 1, 'links' => (object)messagesMqttLinks()));
+    }
+    if (gr('mode') == 'mqtt_get') {
+        $mqtt_topic = isset($_POST['topic']) ? (string)$_POST['topic'] : '';
+        $mqtt_row = $mqtt_topic != '' && !preg_match('/[+#\x00]/', $mqtt_topic) && strlen($mqtt_topic) <= 1000 ? messagesMqttGet($this->config, $mqtt_topic) : null;
+        $json_out($mqtt_row ? array('ok' => 1, 'row' => $mqtt_row) : array('ok' => 0, 'error' => 'gone'));
+    }
+    // a list comes as JSON: names of topics may have any characters
+    $mqtt_topics = gr('mode') == 'mqtt_clear' ? json_decode(isset($_POST['topics']) ? (string)$_POST['topics'] : '', true) : array(isset($_POST['topic']) ? (string)$_POST['topic'] : '');
+    $mqtt_topics = array_values(array_filter(array_map('messagesMqttTopic', is_array($mqtt_topics) ? array_filter($mqtt_topics, 'is_string') : array())));
+    $mqtt_payload = gr('mode') == 'mqtt_publish' && isset($_POST['payload']) ? (string)$_POST['payload'] : '';
+    if ($_SERVER['REQUEST_METHOD'] != 'POST' || $peek || !messagesMqttCanWrite($this->config, $user_id, $cam_admin)) {
+        $error = 'no_access';
+    } elseif (!$mqtt_topics || count($mqtt_topics) > 2000 || strlen($mqtt_payload) > 256000) {
+        $error = 'topic';
+    } elseif (gr('mode') == 'mqtt_clear') {
+        $error = messagesMqttPublish($this->config, $mqtt_topics, '', 0, true);
+    } else {
+        $error = messagesMqttPublish($this->config, $mqtt_topics, $mqtt_payload, max(0, min(2, gr('qos', 'int'))), gr('retain', 'int') ? 1 : 0);
+    }
+    // the value may be a secret, the log has only the topic
+    DebMes('mqtt: ' . (gr('mode') == 'mqtt_clear' ? 'delete ' : 'publish ') . ($mqtt_topics ? $mqtt_topics[0] . (count($mqtt_topics) > 1 ? ' +' . (count($mqtt_topics) - 1) : '') : '-') . ' by ' . ($me_user_key != '' ? $me_user_key : $me_name) . ($error != '' ? ' - ' . $error : ''), 'app_messages');
+    $json_out($error == '' ? array('ok' => 1) : array('ok' => 0, 'error' => $error));
 }
 // Keenetic: the state of a router and commands to it
 if (gr('mode') == 'keenetic' || gr('mode') == 'keenetic_do') {

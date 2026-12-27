@@ -20,6 +20,7 @@ include_once(DIR_MODULES . 'app_messages/messages_rss.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_yandex.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_tuya.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_keenetic.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_mqtt.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_net.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_geo.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_values.inc.php');
@@ -176,7 +177,7 @@ class app_messages extends module
             return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
         };
         // вкладка, которую открыть после сохранения (у каждой вкладки своя форма)
-        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'tuya', 'keenetic', 'geo', 'values', 'reader', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
+        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'tuya', 'keenetic', 'mqtt', 'geo', 'values', 'reader', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
         $this->adminTelegram($out, $h);
         $this->adminPush($out, $h);
         $this->adminValues($out, $h);
@@ -214,6 +215,31 @@ class app_messages extends module
             $this->config['MESSAGES_KEENETIC_ACCESS'] = messagesKeeneticAccess(array('MESSAGES_KEENETIC_ACCESS' => gr('keenetic_access')));
             $this->saveConfig();
             $out['SAVED'] = 'keenetic';
+        } elseif (gr('mqtt_save')) {
+            $this->config['MESSAGES_MQTT_ACCESS'] = messagesMqttAccess(array('MESSAGES_MQTT_ACCESS' => gr('mqtt_access')));
+            $this->config['MESSAGES_MQTT_WRITE'] = messagesMqttWrite(array('MESSAGES_MQTT_WRITE' => gr('mqtt_write')));
+            $this->config['MESSAGES_MQTT_SOURCE'] = messagesMqttSource(array('MESSAGES_MQTT_SOURCE' => gr('mqtt_source')));
+            // the password belongs to the address: with a new one it is typed again
+            $moved = trim((string)gr('mqtt_host')) != (isset($this->config['MESSAGES_MQTT_HOST']) ? $this->config['MESSAGES_MQTT_HOST'] : '');
+            if ((isset($_POST['mqtt_pass']) && $_POST['mqtt_pass'] != '') || $moved || trim((string)gr('mqtt_user')) == '') {
+                $this->config['MESSAGES_MQTT_PASS'] = isset($_POST['mqtt_pass']) ? (string)$_POST['mqtt_pass'] : '';
+            }
+            $this->config['MESSAGES_MQTT_HOST'] = trim((string)gr('mqtt_host'));
+            $this->config['MESSAGES_MQTT_PORT'] = max(0, min(65535, gr('mqtt_port', 'int'))) ?: '';
+            $this->config['MESSAGES_MQTT_USER'] = trim((string)gr('mqtt_user'));
+            $this->config['MESSAGES_MQTT_TLS'] = gr('mqtt_tls', 'int') ? 1 : 0;
+            $this->config['MESSAGES_MQTT_TRUST'] = gr('mqtt_trust', 'int') ? 1 : 0;
+            $this->config['MESSAGES_MQTT_TOPICS'] = implode("\n", messagesMqttTopics(gr('mqtt_topics')));
+            $this->saveConfig();
+            $out['SAVED'] = 'mqtt';
+            $broker = messagesMqttBroker($this->config);
+            if ($broker) {
+                $client = new messagesMqttClient();
+                $error = $client->connect($broker) ? '' : $client->error;
+                $client->close();
+                $out['MQTT_CHECK'] = $error == '' ? 'ok' : 'error';
+                $out['MQTT_ERROR'] = $error == '' ? '' : $h(messagesLang('MESSAGES_MQ_ERR_' . strtoupper($error)));
+            }
         } elseif (gr('geo_save')) {
             $this->config['MESSAGES_GEO_ACCESS'] = messagesGeoAccess(array('MESSAGES_GEO_ACCESS' => gr('geo_access')));
             $this->config['MESSAGES_GEO_TILES'] = messagesGeoTilesClean(gr('geo_tiles'));
@@ -254,6 +280,15 @@ class app_messages extends module
         $out['TUYA_ACCESS'] = messagesTuyaAccess($this->config);
         $out['KEENETIC_ENABLED'] = messagesKeeneticEnabled() ? 1 : 0;
         $out['KEENETIC_ACCESS'] = messagesKeeneticAccess($this->config);
+        $out['MQTT_MODULE'] = messagesMqttModule() ? 1 : 0;
+        $out['MQTT_SOURCE'] = messagesMqttSource($this->config);
+        $out['MQTT_ACCESS'] = messagesMqttAccess($this->config);
+        $out['MQTT_WRITE'] = messagesMqttWrite($this->config);
+        foreach (array('HOST', 'PORT', 'USER', 'TLS', 'TRUST') as $key) {
+            $out['MQTT_' . $key] = $h(isset($this->config['MESSAGES_MQTT_' . $key]) ? $this->config['MESSAGES_MQTT_' . $key] : '');
+        }
+        $out['MQTT_HAS_PASS'] = !empty($this->config['MESSAGES_MQTT_PASS']) ? 1 : 0;
+        $out['MQTT_TOPICS'] = $h(implode("\n", messagesMqttFilter($this->config)));
         $out['GEO_ACCESS'] = messagesGeoAccess($this->config);
         $out['GEO_MODULE'] = messagesGeoModule() ? 1 : 0;
         $out['GEO_TILES'] = $h(messagesGeoTiles($this->config) == MESSAGES_GEO_TILES ? '' : messagesGeoTiles($this->config));
