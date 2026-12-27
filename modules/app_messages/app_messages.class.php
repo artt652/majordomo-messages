@@ -19,6 +19,7 @@ include_once(DIR_MODULES . 'app_messages/messages_charts.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_rss.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_yandex.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_tuya.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_keenetic.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_net.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_geo.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reader.inc.php');
@@ -173,7 +174,7 @@ class app_messages extends module
             return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
         };
         // вкладка, которую открыть после сохранения (у каждой вкладки своя форма)
-        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'tuya', 'geo', 'reader', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
+        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'tuya', 'keenetic', 'geo', 'reader', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
         $this->adminTelegram($out, $h);
         $this->adminPush($out, $h);
         if (gr('ws_save')) {
@@ -206,6 +207,10 @@ class app_messages extends module
             $this->config['MESSAGES_TUYA_ACCESS'] = messagesTuyaAccess(array('MESSAGES_TUYA_ACCESS' => gr('tuya_access')));
             $this->saveConfig();
             $out['SAVED'] = 'tuya';
+        } elseif (gr('keenetic_save')) {
+            $this->config['MESSAGES_KEENETIC_ACCESS'] = messagesKeeneticAccess(array('MESSAGES_KEENETIC_ACCESS' => gr('keenetic_access')));
+            $this->saveConfig();
+            $out['SAVED'] = 'keenetic';
         } elseif (gr('geo_save')) {
             $this->config['MESSAGES_GEO_ACCESS'] = messagesGeoAccess(array('MESSAGES_GEO_ACCESS' => gr('geo_access')));
             $this->config['MESSAGES_GEO_TILES'] = messagesGeoTilesClean(gr('geo_tiles'));
@@ -244,6 +249,8 @@ class app_messages extends module
         $out['YANDEX_ACCESS'] = messagesYandexAccess($this->config);
         $out['TUYA_ENABLED'] = messagesTuyaEnabled() ? 1 : 0;
         $out['TUYA_ACCESS'] = messagesTuyaAccess($this->config);
+        $out['KEENETIC_ENABLED'] = messagesKeeneticEnabled() ? 1 : 0;
+        $out['KEENETIC_ACCESS'] = messagesKeeneticAccess($this->config);
         $out['GEO_ACCESS'] = messagesGeoAccess($this->config);
         $out['GEO_MODULE'] = messagesGeoModule() ? 1 : 0;
         $out['GEO_TILES'] = $h(messagesGeoTiles($this->config) == MESSAGES_GEO_TILES ? '' : messagesGeoTiles($this->config));

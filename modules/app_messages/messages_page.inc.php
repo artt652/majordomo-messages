@@ -572,6 +572,11 @@ if ($tuya_on) {
     $chats[] = array('key' => 'tuya', 'type' => 'tuya', 'title' => messagesLang('MESSAGES_TUYA'), 'members' => array(), 'readonly' => 1,
         'total' => messagesTuyaCount());
 }
+// Keenetic routers (the keenetic module): the network of the house
+$keenetic_on = $can_write && messagesKeeneticAllowed($this->config, $user_id, $cam_admin);
+if ($keenetic_on) {
+    $chats[] = array('key' => 'keenetic', 'type' => 'keenetic', 'title' => messagesLang('MESSAGES_KN'), 'members' => array(), 'readonly' => 1);
+}
 // "Reader": books and texts read aloud by the TTS modules
 $reader_on = $can_write && messagesReaderAllowed($this->config, $user_id, $cam_admin);
 if ($reader_on) {
@@ -672,7 +677,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|reader|bluetooth|wifi|net|cell|geo|device|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|keenetic|reader|bluetooth|wifi|net|cell|geo|device|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
@@ -1168,6 +1173,23 @@ if (gr('mode') == 'net_arp' || gr('mode') == 'net_wake') {
     }
     $finish_session();
     $json_out(gr('mode') == 'net_arp' ? messagesNetArp((string)gr('ips')) : array('ok' => messagesNetWake((string)gr('mac')) ? 1 : 0));
+}
+// Keenetic: the state of a router and commands to it
+if (gr('mode') == 'keenetic' || gr('mode') == 'keenetic_do') {
+    $router = $keenetic_on ? messagesKeeneticRouter(gr('mode') == 'keenetic' ? gr('id', 'int') : gr('router', 'int')) : null;
+    if ($keenetic_on && !$router && gr('mode') == 'keenetic') {
+        $router = SQLSelectOne("SELECT * FROM keenetic_routers ORDER BY ID LIMIT 1");
+    }
+    if (!$router) {
+        $json_out(array('ok' => 0, 'error' => $keenetic_on ? 'gone' : 'no_access'));
+    }
+    $finish_session(); // the router may answer slowly
+    if (gr('mode') == 'keenetic') {
+        $json_out(messagesKeeneticState($router, (string)gr('wan'), $cam_admin && !$peek));
+    }
+    $error = ($peek || $_SERVER['REQUEST_METHOD'] != 'POST') ? 'no_access' : messagesKeeneticDo($router, (string)gr('do'), gr('id', 'int'), gr('on', 'int') ? 1 : 0, $cam_admin);
+    DebMes('keenetic: ' . preg_replace('/\W/', '', (string)gr('do')) . ' ' . gr('id', 'int') . ' ' . gr('on', 'int') . ' by ' . ($me_user_key != '' ? $me_user_key : $me_name) . ($error != '' ? ' - ' . $error : ''), 'app_messages');
+    $json_out($error == '' ? array('ok' => 1) : array('ok' => 0, 'error' => $error));
 }
 // Positions of the users: the list, the way of one of them, a mark and deleting the marks
 if (in_array(gr('mode'), array('geo', 'geo_track', 'geo_mark', 'geo_forget'), true)) {

@@ -33,6 +33,7 @@
 	<li><a href="#tab_rss" data-tab="tab_rss"><#LANG_MESSAGES_RSS#></a></li>
 	<li><a href="#tab_yandex" data-tab="tab_yandex"><#LANG_MESSAGES_YANDEX#></a></li>
 	<li><a href="#tab_tuya" data-tab="tab_tuya"><#LANG_MESSAGES_TUYA#></a></li>
+	<li><a href="#tab_keenetic" data-tab="tab_keenetic"><#LANG_MESSAGES_KN#></a></li>
 	<li><a href="#tab_geo" data-tab="tab_geo"><#LANG_MESSAGES_GEO#></a></li>
 	<li><a href="#tab_reader" data-tab="tab_reader"><#LANG_MESSAGES_READER#></a></li>
 	<li><a href="#tab_telegram" data-tab="tab_telegram">Telegram</a></li>
@@ -360,6 +361,30 @@
 </table>
 </div>
 [#endif PUSH_ENABLED#]
+</div>
+<div class="tab-pane" id="tab_keenetic">
+[#if SAVED="keenetic"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
+<p class="help-block">[#if KEENETIC_ENABLED="1"#]<#LANG_MESSAGES_KN_MODULE#> <a href="?(panel:{action=keenetic})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else KEENETIC_ENABLED#]<#LANG_MESSAGES_KN_NO_MODULE#> <a href="https://github.com/whitevast/majordomo-keenetic" target="_blank">whitevast/majordomo-keenetic</a>[#endif KEENETIC_ENABLED#]</p>
+[#if KEENETIC_ENABLED="1"#]
+<form action="?" method="post" class="form-horizontal">
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_KN_ACCESS#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="keenetic_access" class="form-control">
+			<option value="admins"[#if KEENETIC_ACCESS="admins"#] selected[#endif KEENETIC_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_ADMINS#></option>
+			<option value="users"[#if KEENETIC_ACCESS="users"#] selected[#endif KEENETIC_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_USERS#></option>
+			<option value="off"[#if KEENETIC_ACCESS="off"#] selected[#endif KEENETIC_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
+		</select>
+		<p class="help-block"><#LANG_MESSAGES_KN_ACCESS_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button></div>
+</div>
+<input type="hidden" name="keenetic_save" value="1">
+<input type="hidden" name="tab" value="keenetic">
+</form>
+[#endif KEENETIC_ENABLED#]
 </div>
 <div class="tab-pane" id="tab_geo">
 [#if SAVED="geo"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
