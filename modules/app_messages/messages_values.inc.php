@@ -72,6 +72,11 @@ function messagesValuesSave($device, $source, $rows)
             'UNIT' => messagesValuesText(isset($row['e']) ? $row['e'] : '', 30), 'VALUE' => $value, 'UPDATED' => time());
         if (!empty($old['ID'])) {
             $rec['ID'] = $old['ID'];
+            // the app may not know the title yet
+            if ($rec['TITLE'] == '') {
+                $rec['TITLE'] = $old['TITLE'];
+                $rec['UNIT'] = $old['UNIT'];
+            }
             SQLUpdate('messages_values', $rec);
             if ($old['LINKED_OBJECT'] != '' && $old['LINKED_PROPERTY'] != '') {
                 $write[$old['LINKED_OBJECT'] . '.' . $old['LINKED_PROPERTY']] = $value;
