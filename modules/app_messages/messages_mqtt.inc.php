@@ -1,9 +1,12 @@
 <?php
 /*
  * The MQTT broker on the "Messages" page: the tree of topics with live values, publishing, deleting of retained messages.
- * The page keeps a request open while the chat is on the screen, the server is subscribed for that time and passes everything on.
+ * One background cycle is subscribed for all chats (messages_mqtt_hub.inc.php), or every page keeps a request of its own open while the
+ * chat is on the screen, and the server is subscribed for that time.
  * The address and the password of the broker never leave the server.
  */
+
+include_once(DIR_MODULES . 'app_messages/messages_mqtt_hub.inc.php');
 
 define('MESSAGES_MQTT_PART', 45); // seconds of one request
 define('MESSAGES_MQTT_PAYLOAD', 20000); // a longer one is cut in the stream and is asked for separately
@@ -136,6 +139,18 @@ class messagesMqttClient
         return true;
     }
 
+    public function socket()
+    {
+        return $this->socket;
+    }
+
+    // TLS may have decrypted data that select() does not see
+    public function pending()
+    {
+        $meta = stream_get_meta_data($this->socket);
+        return !empty($meta['unread_bytes']);
+    }
+
     private function text($text)
     {
         return pack('n', strlen($text)) . $text;
@@ -189,9 +204,7 @@ class messagesMqttClient
     public function read($seconds)
     {
         $list = array();
-        // TLS may have decrypted data that select() does not see
-        $meta = stream_get_meta_data($this->socket);
-        if (empty($meta['unread_bytes'])) {
+        if (!$this->pending()) {
             $read = array($this->socket);
             $none = null;
             if (!@stream_select($read, $none, $none, (int)$seconds, (int)(($seconds - (int)$seconds) * 1000000))) {
@@ -288,7 +301,7 @@ class messagesMqttClient
     }
 }
 
-// For the page: [topic, payload, retained, how many of them, length, binary, ms before the piece was sent]
+// For the page: [topic, payload, retained, how many of them, length, binary, ms before the piece was sent, cut]
 function messagesMqttRow($message, $count, $limit = MESSAGES_MQTT_PAYLOAD)
 {
     list($topic, $payload, $retain) = $message;
@@ -303,7 +316,7 @@ function messagesMqttRow($message, $count, $limit = MESSAGES_MQTT_PAYLOAD)
             $payload = substr($payload, 0, -1);
         }
     }
-    return array($topic, $payload, $retain, $count, $length, $binary ? 1 : 0);
+    return array($topic, $payload, $retain, $count, $length, $binary ? 1 : 0, 0, !$binary && $length > $limit ? 1 : 0);
 }
 
 // Lines of JSON that go to the page at once. $pad - the web server keeps small pieces to itself: every piece is made big
@@ -392,7 +405,8 @@ function messagesMqttStream($config, $pad, $seconds, $live)
             // a topic that changes too often: the last one of the piece and how many there were
             $count = $counts[$message[0]] = isset($counts[$message[0]]) ? $counts[$message[0]] + 1 : 1;
             $key = $message[0] . "\n" . min($count, 20);
-            $rows[$key] = messagesMqttRow($message, isset($rows[$key]) ? $rows[$key][3] + 1 : 1) + array(6 => microtime(true));
+            $rows[$key] = messagesMqttRow($message, isset($rows[$key]) ? $rows[$key][3] + 1 : 1);
+            $rows[$key][6] = microtime(true);
             $size += min($rows[$key][4], MESSAGES_MQTT_PAYLOAD) + 60;
             $first = $first ?: microtime(true);
         }

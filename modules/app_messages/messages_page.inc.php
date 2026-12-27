@@ -580,8 +580,8 @@ if ($keenetic_on) {
 // The MQTT broker: topics and values
 $mqtt_on = $can_write && messagesMqttAllowed($this->config, $user_id, $cam_admin);
 if ($mqtt_on) {
-    $chats[] = array('key' => 'mqtt', 'type' => 'mqtt', 'title' => messagesLang('MESSAGES_MQ'), 'members' => array(), 'readonly' => 1,
-        'write' => !$peek && messagesMqttCanWrite($this->config, $user_id, $cam_admin) ? 1 : 0);
+    $chats[] = array('key' => 'mqtt', 'type' => 'mqtt', 'title' => messagesLang('MESSAGES_MQ'), 'members' => array(), 'readonly' => 1, 'way' => messagesMqttWay($this->config),
+        'topics' => messagesMqttFilter($this->config), 'write' => !$peek && messagesMqttCanWrite($this->config, $user_id, $cam_admin) ? 1 : 0);
 }
 // "Reader": books and texts read aloud by the TTS modules
 $reader_on = $can_write && messagesReaderAllowed($this->config, $user_id, $cam_admin);
@@ -1199,7 +1199,7 @@ if (gr('mode') == 'tool_values') {
     exit;
 }
 // MQTT: the stream of messages, links of the mqtt module, a whole long payload, publishing and deleting
-if (in_array(gr('mode'), array('mqtt', 'mqtt_probe', 'mqtt_links', 'mqtt_get', 'mqtt_publish', 'mqtt_clear'), true)) {
+if (in_array(gr('mode'), array('mqtt', 'mqtt_news', 'mqtt_probe', 'mqtt_links', 'mqtt_get', 'mqtt_publish', 'mqtt_clear'), true)) {
     if (!$mqtt_on) {
         $json_out(array('ok' => 0, 'error' => 'no_access'));
     }
@@ -1207,6 +1207,10 @@ if (in_array(gr('mode'), array('mqtt', 'mqtt_probe', 'mqtt_links', 'mqtt_get', '
     if (gr('mode') == 'mqtt') {
         messagesMqttStream($this->config, gr('pad', 'int'), gr('short', 'int') ? 4 : MESSAGES_MQTT_PART, gr('live', 'int'));
         exit;
+    }
+    if (gr('mode') == 'mqtt_news') {
+        $mqtt_news = messagesMqttWay($this->config) == 'cycle' ? messagesMqttNews($this->config, (string)gr('run'), gr('since', 'int')) : null;
+        $json_out($mqtt_news ?: array('ok' => 0, 'error' => 'cycle'));
     }
     if (gr('mode') == 'mqtt_probe') {
         messagesMqttProbe(gr('pad', 'int'));

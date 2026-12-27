@@ -423,6 +423,16 @@
 	</div>
 </div>
 <div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_MQ_WAY#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="mqtt_way" class="form-control">
+			<option value="cycle"[#if MQTT_WAY="cycle"#] selected[#endif MQTT_WAY#]><#LANG_MESSAGES_MQ_WAY_CYCLE#></option>
+			<option value="request"[#if MQTT_WAY="request"#] selected[#endif MQTT_WAY#]><#LANG_MESSAGES_MQ_WAY_REQUEST#></option>
+		</select>
+		<p class="help-block"><#LANG_MESSAGES_MQ_WAY_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
 	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_MQ_SOURCE#>:</label>
 	<div class="col-sm-8 col-md-6">
 		<select name="mqtt_source" class="form-control">

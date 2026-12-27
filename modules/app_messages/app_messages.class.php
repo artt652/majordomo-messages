@@ -218,6 +218,7 @@ class app_messages extends module
         } elseif (gr('mqtt_save')) {
             $this->config['MESSAGES_MQTT_ACCESS'] = messagesMqttAccess(array('MESSAGES_MQTT_ACCESS' => gr('mqtt_access')));
             $this->config['MESSAGES_MQTT_WRITE'] = messagesMqttWrite(array('MESSAGES_MQTT_WRITE' => gr('mqtt_write')));
+            $this->config['MESSAGES_MQTT_WAY'] = messagesMqttWay(array('MESSAGES_MQTT_WAY' => gr('mqtt_way')));
             $this->config['MESSAGES_MQTT_SOURCE'] = messagesMqttSource(array('MESSAGES_MQTT_SOURCE' => gr('mqtt_source')));
             // the password belongs to the address: with a new one it is typed again
             $moved = trim((string)gr('mqtt_host')) != (isset($this->config['MESSAGES_MQTT_HOST']) ? $this->config['MESSAGES_MQTT_HOST'] : '');
@@ -232,6 +233,11 @@ class app_messages extends module
             $this->config['MESSAGES_MQTT_TOPICS'] = implode("\n", messagesMqttTopics(gr('mqtt_topics')));
             $this->saveConfig();
             $out['SAVED'] = 'mqtt';
+            // it is started by the first page that needs it and learns itself about another broker
+            if (messagesMqttWay($this->config) != 'cycle' || messagesMqttAccess($this->config) == 'off') {
+                setGlobal(MESSAGES_MQTT_CYCLE . 'Control', 'stop');
+                setGlobal(MESSAGES_MQTT_CYCLE . 'Asked', 0);
+            }
             $broker = messagesMqttBroker($this->config);
             if ($broker) {
                 $client = new messagesMqttClient();
@@ -281,6 +287,7 @@ class app_messages extends module
         $out['KEENETIC_ENABLED'] = messagesKeeneticEnabled() ? 1 : 0;
         $out['KEENETIC_ACCESS'] = messagesKeeneticAccess($this->config);
         $out['MQTT_MODULE'] = messagesMqttModule() ? 1 : 0;
+        $out['MQTT_WAY'] = messagesMqttWay($this->config);
         $out['MQTT_SOURCE'] = messagesMqttSource($this->config);
         $out['MQTT_ACCESS'] = messagesMqttAccess($this->config);
         $out['MQTT_WRITE'] = messagesMqttWrite($this->config);
@@ -961,6 +968,7 @@ class app_messages extends module
         SQLDropTable('messages_telegram_queue');
         SQLDropTable('messages_telegram_map');
         setGlobal('cycle_app_messages_accountControl', 'stop');
+        setGlobal(MESSAGES_MQTT_CYCLE . 'Control', 'stop');
         messagesAccountWipe(true);
         SQLDropTable('messages_account');
         parent::uninstall();
