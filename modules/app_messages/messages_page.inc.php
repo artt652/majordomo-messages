@@ -1187,9 +1187,9 @@ if (gr('mode') == 'tool_values') {
     // with the page closed the app names the phone itself
     $tool_model = isset($_POST['model']) ? messagesValuesText($_POST['model'], 60) : messagesValuesModel(isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '');
     $tool_write = messagesValuesSave(($user_id ? 'user:' . $user_id : 'terminal:' . $me_id) . '/' . substr(preg_replace('/\W+/', '', (string)gr('device')), 0, 20),
-        messagesValuesText($tool_who . ($tool_model != '' ? ' · ' . $tool_model : ''), 255), isset($_POST['rows']) && strlen($_POST['rows']) < 300000 ? json_decode($_POST['rows'], true) : array());
+        messagesValuesText($tool_who . ($tool_model != '' ? ' · ' . $tool_model : ''), 255), isset($_POST['rows']) && strlen($_POST['rows']) < 300000 ? json_decode($_POST['rows'], true) : array(), $tool_same);
     $respond_now(array('ok' => 1)); // scenarios may take long
-    messagesValuesWrite($tool_write);
+    messagesValuesWrite($tool_write, $tool_same);
     exit;
 }
 // Keenetic: the state of a router and commands to it

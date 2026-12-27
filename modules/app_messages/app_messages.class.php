@@ -23,6 +23,7 @@ include_once(DIR_MODULES . 'app_messages/messages_keenetic.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_net.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_geo.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_values.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_values_devices.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reader.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_player.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
@@ -341,18 +342,57 @@ class app_messages extends module
             SQLExec("DELETE FROM messages_values WHERE ID=" . (int)$row['ID']);
             $row = array();
         }
+        $groups = messagesValuesGroups();
+        $make = gr('make_id', 'int') ? SQLSelectOne("SELECT * FROM messages_values WHERE ID=" . (int)gr('make_id', 'int')) : array();
+        $group = !empty($make['ID']) ? $groups[messagesValuesGroup($make)] : array();
+        if ($action == 'make' && $group && $_SERVER['REQUEST_METHOD'] == 'POST') {
+            $chosen = isset($_POST['make']) && is_array($_POST['make']) ? array_map('intval', $_POST['make']) : array();
+            $out['VALUES_MADE'] = str_replace('%s', messagesValuesCreate($group, $chosen, isset($_POST['make_name']) && is_array($_POST['make_name']) ? $_POST['make_name'] : array(), (int)gr('make_room', 'int')),
+                $h(messagesLang('MESSAGES_TL_MADE')));
+            $groups = messagesValuesGroups();
+            $group = array();
+        }
         $tools = messagesValuesTools();
         $view = function ($row) use ($h, $tools) {
-            return array('ID' => (int)$row['ID'], 'TOOL' => isset($tools[$row['TOOL']]) ? $h(messagesLang($tools[$row['TOOL']])) : '', 'TITLE' => $h($row['TITLE'] != '' ? $row['TITLE'] : $row['VKEY']),
+            $names = messagesValuesNames($row);
+            return array('ID' => (int)$row['ID'], 'TOOL' => isset($tools[$row['TOOL']]) ? $h(messagesLang($tools[$row['TOOL']])) : '', 'TITLE' => $h($row['TITLE'] != '' ? $row['TITLE'] : $row['VKEY']), 'NAME' => $h($names[1]),
                 'SOURCE' => $h($row['SOURCE']), 'VALUE' => $h($row['VALUE'] . ($row['UNIT'] != '' ? ' ' . $row['UNIT'] : '')), 'UPDATED' => date('d.m.Y H:i', (int)$row['UPDATED']),
                 'LINK' => $row['LINKED_OBJECT'] != '' ? $h($row['LINKED_OBJECT'] . '.' . $row['LINKED_PROPERTY']) : '');
         };
         $out['VALUES_ON'] = messagesValuesOn($this->config) ? 1 : 0;
         $out['VALUES'] = array();
-        foreach (SQLSelect("SELECT * FROM messages_values ORDER BY LINKED_OBJECT='', TOOL, SOURCE, TITLE") as $item) {
-            $out['VALUES'][] = $view($item);
+        $sources = array();
+        $used = array();
+        foreach ($groups as $item) {
+            $plan = messagesValuesPlan($item);
+            $tool = isset($tools[$item['TOOL']]) ? $h(messagesLang($tools[$item['TOOL']])) : '';
+            $shared = $item['DEVICE'] == '';
+            $source = $h($shared ? messagesLang('MESSAGES_TL_SHARED') : ($item['SOURCE'] != '' ? $item['SOURCE'] : $item['DEVICE']));
+            $sources[$item['DEVICE']] = array('KEY' => $h($shared ? '-' : $item['DEVICE']), 'TITLE' => $source);
+            $used[$item['TOOL']] = array('KEY' => $h($item['TOOL']), 'TITLE' => $tool);
+            $linked = count(array_filter($item['ROWS'], function ($row) { return $row['LINKED_OBJECT'] != ''; }));
+            $out['VALUES'][] = array('DEVICE' => $h($shared ? '-' : $item['DEVICE']), 'TOOL_KEY' => $h($item['TOOL']), 'TOOL' => $tool, 'SOURCE' => $source, 'PART' => $h($item['NAME']),
+                'FROM' => $shared && $item['SOURCE'] != '' ? $h($item['SOURCE']) : '', 'UPDATED' => date('d.m.Y H:i', $item['UPDATED']), 'TIME' => $item['UPDATED'], 'LINKED' => $linked, 'TOTAL' => count($item['ROWS']),
+                'MAKE_ID' => $plan ? (int)$item['ROWS'][0]['ID'] : '', 'ROWS' => array_map($view, $item['ROWS']));
         }
         $out['VALUES_COUNT'] = count($out['VALUES']);
+        $out['VALUES_SOURCES'] = array_values($sources);
+        $out['VALUES_TOOLS'] = array_values($used);
+        if ($group) {
+            $devices = messagesValuesDevices();
+            $out['MAKE'] = array();
+            foreach (messagesValuesPlan($group) as $id => $item) {
+                $shown = $view($item['ROW']);
+                $out['MAKE'][] = array('ID' => $id, 'NAME' => $shown['NAME'], 'VALUE' => $shown['VALUE'], 'TITLE' => $h($item['NAME']), 'CHOSEN' => $item['CHOSEN'] ? 1 : 0, 'WITH' => $item['WITH'] ? 1 : 0,
+                    'TYPE' => $h($item['WITH'] < 0 ? messagesLang('MESSAGES_TL_MAKE_BATTERY') : $devices->device_types[$item['TYPE']]['TITLE']));
+            }
+            $out['MAKE_COUNT'] = count($out['MAKE']);
+            $out['MAKE_ID'] = (int)$make['ID'];
+            $out['MAKE_GROUP'] = $h($group['NAME'] != '' ? $group['NAME'] : $group['SOURCE']);
+            $out['MAKE_TOOL'] = $h(messagesLang($tools[$group['TOOL']]));
+            $out['MAKE_ROOMS'] = array_map(function ($room) use ($h) { return array('ID' => (int)$room['ID'], 'TITLE' => $h($room['TITLE'])); }, SQLSelect("SELECT ID, TITLE FROM locations ORDER BY TITLE"));
+            $out['TAB'] = 'tab_values';
+        }
         if (!empty($row['ID'])) {
             foreach ($view($row) as $key => $value) {
                 $out['VALUE_' . $key] = $value;

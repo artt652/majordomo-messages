@@ -10,6 +10,12 @@
 	.tm-help li { margin-bottom: 8px; overflow-wrap: anywhere; }
 	.tm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
 	.tm-row .btn, .tm-row .form-control { margin: 0; }
+	#values_filter .form-control { flex: 1 1 170px; width: auto; }
+	.tm-values { margin-bottom: 8px; padding: 8px 12px; border: 1px solid rgba(128,128,128,.35); border-radius: 6px; }
+	.tm-values summary { display: list-item; cursor: pointer; overflow-wrap: anywhere; }
+	.tm-values table { margin: 8px 0; }
+	.tm-make { margin-bottom: 14px; max-width: 560px; }
+	.tm-make label { font-weight: normal; margin-right: 8px; }
 	.tm-row select.form-control, .tm-row input[type=text].form-control { flex: 0 1 320px; width: auto; min-width: 0; }
 	.tm-row input[type=number].form-control { width: 90px; }
 	.tm-unit { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: normal; }
@@ -419,6 +425,30 @@
 <div class="tab-pane" id="tab_values">
 [#if SAVED="values"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
 [#if VALUES_ERROR="1"#]<div class="alert alert-danger"><#LANG_MESSAGES_TL_LINK_ERROR#></div>[#endif VALUES_ERROR#]
+[#if VALUES_MADE!=""#]<div class="alert alert-success">[#VALUES_MADE#] <a href="?(panel:{action=devices})"><#LANG_MESSAGES_TL_DEVICES#></a></div>[#endif VALUES_MADE#]
+[#if MAKE_ID!=""#]
+<form action="?" method="post" id="values_make">
+<h4>[#MAKE_GROUP#] <small>[#MAKE_TOOL#]</small></h4>
+<p class="help-block tm-help"><#LANG_MESSAGES_TL_MAKE_HELP#></p>
+[#begin MAKE#]
+<div class="tm-make">
+	<label><input type="checkbox" name="make[]" value="[#ID#]"[#if CHOSEN="1"#] checked[#endif CHOSEN#]> <b>[#NAME#]</b> <span>[#VALUE#]</span></label>
+	<small class="text-muted">[#TYPE#]</small>
+	[#if WITH="0"#]<input type="text" class="form-control" name="make_name[[#ID#]]" value="[#TITLE#]" maxlength="100" aria-label="<#LANG_MESSAGES_TL_MAKE_NAME#>">[#endif WITH#]
+</div>
+[#end MAKE#]
+<div class="tm-row">
+	<select name="make_room" class="form-control" aria-label="<#LANG_MESSAGES_TL_ROOM#>">
+		<option value="0"><#LANG_MESSAGES_TL_NO_ROOM#></option>
+		[#begin MAKE_ROOMS#]<option value="[#ID#]">[#TITLE#]</option>[#end MAKE_ROOMS#]
+	</select>
+	[#if MAKE_COUNT!="0"#]<button type="submit" class="btn btn-primary" name="values_action" value="make"><#LANG_MESSAGES_TL_MAKE#></button>[#endif MAKE_COUNT#]
+	<a href="?tab=values" class="btn btn-default"><#LANG_MESSAGES_CANCEL#></a>
+</div>
+<input type="hidden" name="make_id" value="[#MAKE_ID#]">
+<input type="hidden" name="tab" value="values">
+</form>
+[#else MAKE_ID#]
 [#if VALUE_ID!=""#]
 <form action="?" method="post" class="form-horizontal">
 <div class="form-group">
@@ -461,30 +491,90 @@
 	<input type="hidden" name="tab" value="values">
 </form>
 [#if VALUES_COUNT!="0"#]
-<div class="tm-row"><input type="text" class="form-control" id="values_find" placeholder="<#LANG_MESSAGES_SEARCH#>" aria-label="<#LANG_MESSAGES_SEARCH#>"></div>
-<div class="table-responsive">
-<table class="table table-striped" id="values_table">
-<tbody>
+<div class="tm-row" id="values_filter">
+	<select class="form-control" id="values_order" aria-label="<#LANG_MESSAGES_TL_ORDER#>">
+		<option value="device"><#LANG_MESSAGES_TL_BY_DEVICE#></option>
+		<option value="tool"><#LANG_MESSAGES_TL_BY_TOOL#></option>
+		<option value="time"><#LANG_MESSAGES_TL_BY_TIME#></option>
+	</select>
+	<select class="form-control" id="values_device" aria-label="<#LANG_MESSAGES_TL_ALL_DEVICES#>">
+		<option value=""><#LANG_MESSAGES_TL_ALL_DEVICES#></option>
+		[#begin VALUES_SOURCES#]<option value="[#KEY#]">[#TITLE#]</option>[#end VALUES_SOURCES#]
+	</select>
+	<select class="form-control" id="values_tool" aria-label="<#LANG_MESSAGES_TL_ALL_TOOLS#>">
+		<option value=""><#LANG_MESSAGES_TL_ALL_TOOLS#></option>
+		[#begin VALUES_TOOLS#]<option value="[#KEY#]">[#TITLE#]</option>[#end VALUES_TOOLS#]
+	</select>
+	<select class="form-control" id="values_linked" aria-label="<#LANG_MESSAGES_TL_LINKS#>">
+		<option value=""><#LANG_MESSAGES_TL_ANY#></option>
+		<option value="1"><#LANG_MESSAGES_TL_ONLY_LINKED#></option>
+		<option value="0"><#LANG_MESSAGES_TL_NOT_LINKED#></option>
+	</select>
+	<input type="text" class="form-control" id="values_find" placeholder="<#LANG_MESSAGES_SEARCH#>" aria-label="<#LANG_MESSAGES_SEARCH#>">
+</div>
+<div id="values_list">
 [#begin VALUES#]
-	<tr>
-		<td><b>[#TITLE#]</b><br><small class="text-muted">[#TOOL#][#if SOURCE!=""#] · [#SOURCE#][#endif SOURCE#]</small>[#if LINK!=""#]<br><span class="label label-success">[#LINK#]</span>[#endif LINK#]</td>
+<details class="tm-values" data-device="[#DEVICE#]" data-tool="[#TOOL_KEY#]" data-source="[#SOURCE#]" data-title="[#TOOL#]" data-time="[#TIME#]">
+	<summary><b>[#if PART!=""#][#PART#][#else PART#][#TOOL#][#endif PART#]</b> <small class="text-muted tm-values-about">[#if PART!=""#][#TOOL#][#if FROM!=""#] · <#LANG_MESSAGES_TL_FROM#> [#FROM#][#endif FROM#][#else PART#][#SOURCE#][#endif PART#] · [#UPDATED#]</small> <span class="label label-default" title="<#LANG_MESSAGES_TL_LINKS#>">[#LINKED#] / [#TOTAL#]</span></summary>
+	<table class="table"><tbody>
+	[#begin ROWS#]
+	<tr data-linked="[#if LINK!=""#]1[#else LINK#]0[#endif LINK#]">
+		<td>[#NAME#][#if LINK!=""#]<br><span class="label label-success">[#LINK#]</span>[#endif LINK#]</td>
 		<td>[#VALUE#]<br><small class="text-muted">[#UPDATED#]</small></td>
 		<td class="text-right"><a href="?value_id=[#ID#]&tab=values" class="btn btn-default btn-sm"><#LANG_MESSAGES_TL_LINK#></a></td>
 	</tr>
+	[#end ROWS#]
+	</tbody></table>
+	[#if MAKE_ID!=""#]<a href="?make_id=[#MAKE_ID#]&tab=values" class="btn btn-primary btn-sm"><i class="glyphicon glyphicon-plus"></i> <#LANG_MESSAGES_TL_MAKE#></a>[#endif MAKE_ID#]
+</details>
 [#end VALUES#]
-</tbody>
-</table>
 </div>
 <script>
-	document.getElementById('values_find').addEventListener('input', function () {
-		var find = this.value.trim().toLowerCase();
-		Array.prototype.forEach.call(document.querySelectorAll('#values_table tr'), function (tr) { tr.style.display = tr.textContent.toLowerCase().indexOf(find) < 0 ? 'none' : ''; });
-	});
+	(function () {
+		var list = document.getElementById('values_list'), groups = Array.prototype.slice.call(list.querySelectorAll('details')), names = ['order', 'device', 'tool', 'linked', 'find'], get = function (n) { return document.getElementById('values_' + n); }, saved = {};
+		// the panel clears localStorage
+		try { saved = JSON.parse(sessionStorage.getItem('tm_values')) || {}; } catch (e) { }
+		names.forEach(function (n) { if (saved[n]) get(n).value = saved[n]; if (get(n).selectedIndex < 0) get(n).selectedIndex = 0; });
+		groups.forEach(function (g, n) {
+			g.place = n;
+			g.id_ = g.dataset.device + '|' + g.dataset.tool + '|' + n;
+			g.open = saved.open ? saved.open.indexOf(g.id_) >= 0 : groups.length < 4;
+			g.addEventListener('toggle', keep);
+		});
+		function keep() {
+			var s = {open: groups.filter(function (g) { return g.open; }).map(function (g) { return g.id_; })};
+			names.forEach(function (n) { s[n] = get(n).value; });
+			try { sessionStorage.setItem('tm_values', JSON.stringify(s)); } catch (e) { }
+		}
+		function draw() {
+			var order = get('order').value, find = get('find').value.trim().toLowerCase(), last = null;
+			list.innerHTML = '';
+			groups.slice().sort(function (a, b) {
+				if (order == 'time') return b.dataset.time - a.dataset.time || a.place - b.place;
+				return (order == 'tool' ? a.dataset.title.localeCompare(b.dataset.title) : 0) || a.place - b.place;
+			}).forEach(function (g) {
+				var d = g.dataset, own = g.querySelector('summary').textContent.toLowerCase() + ' ' + d.source.toLowerCase(), some = false;
+				Array.prototype.forEach.call(g.querySelectorAll('tr'), function (tr) {
+					var show = (get('linked').value === '' || tr.dataset.linked == get('linked').value) && (!find || (own + ' ' + tr.textContent.toLowerCase()).indexOf(find) >= 0);
+					tr.style.display = show ? '' : 'none';
+					some = some || show;
+				});
+				if (!some || (get('device').value && d.device != get('device').value) || (get('tool').value && d.tool != get('tool').value)) return;
+				var head = order == 'tool' ? d.title : (order == 'device' ? d.source : '');
+				if (head && head !== last) { var h = document.createElement('h4'); h.textContent = head; list.appendChild(h); }
+				last = head;
+				list.appendChild(g);
+			});
+		}
+		names.forEach(function (n) { get(n).addEventListener(n == 'find' ? 'input' : 'change', function () { draw(); keep(); }); });
+		draw();
+	})();
 </script>
 [#else VALUES_COUNT#]
 <div class="alert alert-info"><#LANG_MESSAGES_TL_NO_VALUES#></div>
 [#endif VALUES_COUNT#]
 [#endif VALUE_ID#]
+[#endif MAKE_ID#]
 </div>
 <div class="tab-pane" id="tab_reader">
 [#if SAVED="reader"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]

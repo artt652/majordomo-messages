@@ -31,7 +31,7 @@ function messagesValuesTools()
 function messagesValuesText($text, $length)
 {
     $text = is_scalar($text) ? (string)$text : '';
-    $text = trim(preg_replace('/[\x00-\x1F\x7F<>"\'`\\\\&]+/', ' ', $text));
+    $text = trim(preg_replace('/[\x00-\x20\x7F<>"\'`\\\\&]+/', ' ', $text));
     return preg_match('//u', $text) ? mb_substr($text, 0, $length, 'UTF-8') : '';
 }
 
@@ -52,9 +52,11 @@ function messagesValuesModel($agent)
     return preg_match('/Android [\d.]+; ([^;)]+?)(?: Build|;|\))/', (string)$agent, $m) && strlen($m[1]) > 1 ? messagesValuesText($m[1], 60) : '';
 }
 
-// $rows: [{tool, k, n - title, e - unit, v, s - 1: the same for all devices}, ...]; -> what to write: array(property => value)
-function messagesValuesSave($device, $source, $rows)
+// $rows: [{tool, k, n - title, e - unit, v, s - 1: the same for all devices}, ...]; -> what to write: array(property => value),
+// $same: properties that get the value they already have
+function messagesValuesSave($device, $source, $rows, &$same = array())
 {
+    $same = array();
     messagesValuesReady();
     $tools = messagesValuesTools();
     $write = array();
@@ -68,7 +70,7 @@ function messagesValuesSave($device, $source, $rows)
         }
         $owner = empty($row['s']) ? $device : '';
         $old = SQLSelectOne("SELECT * FROM messages_values WHERE VKEY='" . DBSafe($key) . "' AND TOOL='" . $tool . "' AND DEVICE='" . DBSafe($owner) . "'");
-        $rec = array('TOOL' => $tool, 'DEVICE' => $owner, 'SOURCE' => $owner == '' ? '' : $source, 'VKEY' => $key, 'TITLE' => messagesValuesText(isset($row['n']) ? $row['n'] : '', 255),
+        $rec = array('TOOL' => $tool, 'DEVICE' => $owner, 'SOURCE' => $source, 'VKEY' => $key, 'TITLE' => messagesValuesText(isset($row['n']) ? $row['n'] : '', 255),
             'UNIT' => messagesValuesText(isset($row['e']) ? $row['e'] : '', 30), 'VALUE' => $value, 'UPDATED' => time());
         if (!empty($old['ID'])) {
             $rec['ID'] = $old['ID'];
@@ -80,6 +82,9 @@ function messagesValuesSave($device, $source, $rows)
             SQLUpdate('messages_values', $rec);
             if ($old['LINKED_OBJECT'] != '' && $old['LINKED_PROPERTY'] != '') {
                 $write[$old['LINKED_OBJECT'] . '.' . $old['LINKED_PROPERTY']] = $value;
+                if ($old['VALUE'] === $value) {
+                    $same[] = $old['LINKED_OBJECT'] . '.' . $old['LINKED_PROPERTY'];
+                }
             }
             continue;
         }
@@ -95,11 +100,18 @@ function messagesValuesSave($device, $source, $rows)
     return $write;
 }
 
-// May run scenarios
-function messagesValuesWrite($write)
+// May run scenarios. A repeated state of a door, leak or smoke sensor would be announced again: it only shows that the sensor is alive
+function messagesValuesWrite($write, $same = array())
 {
     foreach ($write as $property => $value) {
-        if (getObject(substr($property, 0, strrpos($property, '.')))) {
+        $name = substr($property, 0, strrpos($property, '.'));
+        $object = getObject($name);
+        if (!$object) {
+            continue;
+        }
+        if (in_array($property, $same) && substr($property, -7) == '.status' && in_array($object->class_title, array('SOpenClose', 'SLeak', 'SSmoke'))) {
+            callMethodSafe($name . '.keepAlive');
+        } else {
             setGlobal($property, $value, 0, 'app_messages');
         }
     }
