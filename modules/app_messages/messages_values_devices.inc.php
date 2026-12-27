@@ -4,7 +4,8 @@
 // The sensor or the network device of a reading, '' - the phone itself
 function messagesValuesPart($row)
 {
-    return in_array($row['TOOL'], array('bluetooth', 'net')) ? (string)strtok($row['VKEY'], '/') : '';
+    $part = (string)strtok($row['VKEY'], '/');
+    return in_array($row['TOOL'], array('bluetooth', 'net')) || ($row['TOOL'] == 'wifi' && $part != 'me') ? $part : '';
 }
 
 function messagesValuesGroup($row)
@@ -23,7 +24,7 @@ function messagesValuesKind($row)
 function messagesValuesNames($row)
 {
     $title = $row['TITLE'] != '' ? $row['TITLE'] : $row['VKEY'];
-    $at = $row['TOOL'] == 'bluetooth' ? strrpos($title, ' · ') : false;
+    $at = in_array($row['TOOL'], array('bluetooth', 'wifi')) && messagesValuesPart($row) != '' ? strrpos($title, ' · ') : false;
     if ($at !== false) {
         return array(substr($title, 0, $at), substr($title, $at + strlen(' · ')));
     }
@@ -121,7 +122,7 @@ function messagesValuesPlan($group)
         }
         $kind = messagesValuesKind($row);
         $names = messagesValuesNames($row);
-        $name = $group['PART'] != '' ? ($row['TOOL'] == 'net' ? $names[0] : $names[0] . ' · ' . $names[1]) : $row['SOURCE'] . ' · ' . $names[1];
+        $name = $group['TOOL'] == 'wifi' && $group['PART'] != '' ? $names[0] . ' · ' . $names[1] . ' · ' . $row['SOURCE'] : ($group['PART'] != '' ? ($row['TOOL'] == 'net' ? $names[0] : $names[0] . ' · ' . $names[1]) : $row['SOURCE'] . ' · ' . $names[1]);
         $whole = $group['TOOL'] == 'device' && $kind == 'temperature' ? 'temperature_phone' : $kind;
         $plan[$row['ID']] = array('ROW' => $row, 'NAME' => trim($name, ' ·'), 'TYPE' => $type[0], 'PROPERTY' => $type[1], 'SET' => $type[2], 'WITH' => 0, 'CHOSEN' => !in_array($whole, $minor));
         $by[$kind][] = $row['ID'];

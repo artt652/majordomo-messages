@@ -342,6 +342,10 @@ class app_messages extends module
             SQLExec("DELETE FROM messages_values WHERE ID=" . (int)$row['ID']);
             $row = array();
         }
+        if ($action == 'clean') {
+            SQLExec("DELETE FROM messages_values WHERE LINKED_OBJECT='' AND UPDATED<" . (time() - 3600));
+            $out['SAVED'] = 'values';
+        }
         $groups = messagesValuesGroups();
         $make = gr('make_id', 'int') ? SQLSelectOne("SELECT * FROM messages_values WHERE ID=" . (int)gr('make_id', 'int')) : array();
         $group = !empty($make['ID']) ? $groups[messagesValuesGroup($make)] : array();

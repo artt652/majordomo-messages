@@ -529,6 +529,10 @@
 </details>
 [#end VALUES#]
 </div>
+<form action="?" method="post" onsubmit="return confirm(this.getAttribute('data-ask'));" data-ask="<#LANG_MESSAGES_TL_CLEAN_ASK#>">
+	<button type="submit" class="btn btn-default btn-sm" name="values_action" value="clean"><#LANG_MESSAGES_TL_CLEAN#></button>
+	<input type="hidden" name="tab" value="values">
+</form>
 <script>
 	(function () {
 		var list = document.getElementById('values_list'), groups = Array.prototype.slice.call(list.querySelectorAll('details')), names = ['order', 'device', 'tool', 'linked', 'find'], get = function (n) { return document.getElementById('values_' + n); }, saved = {};
