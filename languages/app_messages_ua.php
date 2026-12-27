@@ -1126,7 +1126,7 @@ $dictionary = array(
 	'MESSAGES_NET_KIND_CELLULAR'         => 'Мобільна мережа',
 	'MESSAGES_NET_KIND_VPN'              => 'VPN',
 	'MESSAGES_NET_KIND_AP'               => 'Точка доступу',
-	'MESSAGES_NET_ERRORS'                => 'unknown_host=Ім’я не знайдено;timeout=Немає відповіді, час вийшов;refused=У з’єднанні відмовлено;reset=З’єднання скинуто;input=Неправильна адреса або параметр;no_lan=Телефон не підключено до WiFi або Ethernet;no_dns=Сервер DNS невідомий;no_name=Такого імені немає;dns_error=Сервер DNS відповів помилкою;bad_answer=Незрозуміла відповідь сервера;error=Помилка',
+	'MESSAGES_NET_ERRORS'                => 'unknown_host=Ім’я не знайдено;timeout=Немає відповіді, час вийшов;refused=У з’єднанні відмовлено;reset=З’єднання скинуто;input=Неправильна адреса або параметр;no_lan=Телефон не підключено до WiFi або Ethernet;changed=Мережа змінилася під час пошуку, повторіть його;vpn=VPN забирає весь трафік, пристрої локальної мережі не видно. Дозвольте в його налаштуваннях локальні адреси повз тунель;no_dns=Сервер DNS невідомий;no_name=Такого імені немає;dns_error=Сервер DNS відповів помилкою;bad_answer=Незрозуміла відповідь сервера;error=Помилка',
 	'MESSAGES_WIFI'                      => 'WiFi поруч',
 	'MESSAGES_WIFI_SUB'                  => 'мережі навколо телефона',
 	'MESSAGES_WIFI_GHZ'                  => 'ГГц',

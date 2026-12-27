@@ -7872,10 +7872,12 @@
 	}
 	function tmAppNet(x) {
 		if (x.faces) {
-			var was = tmNet.lan && tmNet.lan.net;
+			var was = tmNet.lan && tmNet.lan.net, vpn = !!(tmNet.lan && tmNet.lan.vpn);
 			tmNet.faces = x.faces;
 			tmNet.lan = x.lan;
 			if (x.lan && x.lan.net != was) { tmNet.own = ''; tmNet.scan = null; if (tmNet.tab == 'devices') tmNetScan(); }
+			// with and without a VPN different devices are seen
+			else if (x.lan && !!x.lan.vpn != vpn && !tmNet.scan && tmNet.tab == 'devices') tmNetScan();
 		}
 		if (x.external) Object.assign(tmNet.ext, x.external);
 		if (x.scan) tmNet.scan = {done: 0, total: x.scan.total, part: x.scan.part};

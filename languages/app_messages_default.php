@@ -1126,7 +1126,7 @@ $dictionary = array(
 	'MESSAGES_NET_KIND_CELLULAR'         => 'Mobile network',
 	'MESSAGES_NET_KIND_VPN'              => 'VPN',
 	'MESSAGES_NET_KIND_AP'               => 'Access point',
-	'MESSAGES_NET_ERRORS'                => 'unknown_host=The name was not found;timeout=No answer, time is out;refused=The connection was refused;reset=The connection was reset;input=Wrong address or parameter;no_lan=The phone is not connected to WiFi or Ethernet;no_dns=The DNS server is not known;no_name=There is no such name;dns_error=The DNS server answered with an error;bad_answer=The answer of the server is not clear;error=Error',
+	'MESSAGES_NET_ERRORS'                => 'unknown_host=The name was not found;timeout=No answer, time is out;refused=The connection was refused;reset=The connection was reset;input=Wrong address or parameter;no_lan=The phone is not connected to WiFi or Ethernet;changed=The network has changed during the search, repeat it;vpn=The VPN takes all traffic, the devices of the local network are not visible. Let local addresses past the tunnel in its settings;no_dns=The DNS server is not known;no_name=There is no such name;dns_error=The DNS server answered with an error;bad_answer=The answer of the server is not clear;error=Error',
 	'MESSAGES_WIFI'                      => 'WiFi nearby',
 	'MESSAGES_WIFI_SUB'                  => 'networks around the phone',
 	'MESSAGES_WIFI_GHZ'                  => 'GHz',
