@@ -236,6 +236,9 @@
 	.tg-ws.tg-ws-on { background: #4fce5d; }
 	.tg-ws.tg-ws-wait { background: #f4b400; }
 	.tg-ws.tg-ws-off { background: #e53935; }
+	.tg-ws { position: relative; cursor: pointer; }
+	.tg-ws::after { content: ''; position: absolute; inset: -14px -10px; }
+	.tg-ws-tip { position: fixed; left: 12px; width: calc(100% - 24px); max-width: 340px; box-sizing: border-box; z-index: 30; padding: 10px 14px; border-radius: 12px; background: var(--tg-panel); color: var(--tg-text); box-shadow: 0 2px 12px rgba(0, 0, 0, .3); font-size: 14px; }
 	/* карточка чата */
 	.tg-info { width: 400px; }
 	.tg-info-top { display: flex; flex-direction: column; align-items: center; padding: 18px 18px 8px; position: relative; text-align: center; }
@@ -923,7 +926,7 @@
 				[#endif USER_ONLY#]
 				[#endif AS_ADMIN#]
 			</div>
-			<span class="tg-ws" id="tm_ws" title=""></span>
+			<span class="tg-ws" id="tm_ws" role="button" tabindex="0" title=""></span>
 			<button type="button" class="tg-icon" id="tm_new_group" title="<#LANG_MESSAGES_NEW_GROUP#>"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 8v6M16 11h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 			<button type="button" class="tg-icon" id="tm_theme" title="<#LANG_MESSAGES_THEME#>"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
 		</div>
@@ -1264,7 +1267,7 @@
 		player: '<#LANG_MESSAGES_PLAYER#>', noTts: '<#LANG_MESSAGES_NO_TTS#>', noPlayer: '<#LANG_MESSAGES_NO_PLAYER#>',
 		color: '<#LANG_MESSAGES_AVATAR_COLOR#>', resetColor: '<#LANG_MESSAGES_COLOR_DEFAULT#>',
 		loggedAs: '<#LANG_MESSAGES_LOGGED_AS#>', notLogged: '<#LANG_MESSAGES_NOT_LOGGED#>', loading: '<#LANG_MESSAGES_LOADING#>',
-		thisTerminal: '<#LANG_MESSAGES_THIS_TERMINAL#>', wsOn: '<#LANG_MESSAGES_WS_ON#>', wsOff: '<#LANG_MESSAGES_WS_OFF#>',
+		thisTerminal: '<#LANG_MESSAGES_THIS_TERMINAL#>', wsOn: '<#LANG_MESSAGES_WS_ON#>', wsOff: '<#LANG_MESSAGES_WS_OFF#>', linkLost: '<#LANG_MESSAGES_LINK_LOST#>', linkSlow: '<#LANG_MESSAGES_LINK_SLOW#>',
 		wsWait: '<#LANG_MESSAGES_WS_WAIT#>', stSent: '<#LANG_MESSAGES_ST_SENT#>', stDelivered: '<#LANG_MESSAGES_ST_DELIVERED#>',
 		stRead: '<#LANG_MESSAGES_ST_READ#>', groupNote: '<#LANG_MESSAGES_GROUP_NOTE#>', groupScript: '<#LANG_MESSAGES_GROUP_SCRIPT#>', created: '<#LANG_MESSAGES_CREATED#>',
 		descEveryone: '<#LANG_MESSAGES_DESC_EVERYONE#>', descAll: '<#LANG_MESSAGES_DESC_ALL#>', descRoom: '<#LANG_MESSAGES_DESC_ROOM#>', descGroup: '<#LANG_MESSAGES_DESC_GROUP#>',
@@ -2790,13 +2793,48 @@
 		return location.pathname + '?' + params + (from ? '&from=' + encodeURIComponent(from) : '');
 	}
 
+	// 'ok', 'slow' - no answer yet or one miss, 'lost'; tmServerAt - when it answered last
+	var tmServer = window.__majordomoCopy ? 'slow' : 'ok', tmServerAt = 0, tmServerMisses = 0, tmPollAsked = 0;
+	function tmServerAnswered() {
+		var back = tmServer == 'lost' || tmServerMisses > 0;
+		tmServer = 'ok';
+		tmServerAt = Date.now();
+		tmServerMisses = 0;
+		tmPollAsked = 0;
+		tmOffline = false;
+		// the old connection may have died together with the network
+		if (back) { tmWsTries = 0; tmWsCheck(); }
+		tmLinkDraw();
+	}
+	function tmServerMissed() {
+		tmOffline = true;
+		tmPollAsked = 0;
+		tmServerMisses++;
+		// one miss is not a loss yet, unless the device itself says that there is no network
+		tmServer = tmServerMisses > 1 || navigator.onLine === false ? 'lost' : 'slow';
+		if (tmServerMisses == 1) setTimeout(function () { if (tmServerMisses == 1) tmRefresh(); }, 2000);
+		tmLinkDraw();
+	}
 	function tmRefresh(then) {
 		if (!tmWho() || !window.fetch) return;
-		var asked = Date.now();
-		tmFetch(tmUrl('ajax=1&list=1'), {}, 30000)
+		var asked = Date.now(), wait = tmServer == 'ok' && navigator.onLine !== false ? 30000 : 8000, over = false;
+		tmLastPoll = tmPollAsked = asked;
+		var slow = setTimeout(function () { if (!over && asked >= tmServerAt && tmServer == 'ok') { tmServer = 'slow'; tmLinkDraw(); } }, 6000);
+		// also when the answer has begun and stopped
+		var stuck = setTimeout(function () { fail(); }, wait + 3000);
+		var end = function () { over = true; clearTimeout(slow); clearTimeout(stuck); };
+		var fail = function () {
+			if (over) return;
+			end();
+			// a later question has been answered already
+			if (asked >= tmServerAt) tmServerMissed();
+		};
+		tmFetch(tmUrl('ajax=1&list=1'), {}, wait)
 			.then(function (r) { return r.json(); })
 			.then(function (res) {
-				tmOffline = false;
+				if (over) return;
+				end();
+				tmServerAnswered();
 				if (!res || !res.messages) return;
 				res.chats = tmOwnChats(res.chats);
 				var arrived = tmOutArrived(asked);
@@ -2821,7 +2859,7 @@
 					if (tmCurrent) tmOpen(tmCurrent, true); else tmRenderChats();
 				}
 			})
-			.catch(function () { tmOffline = true; });
+			.catch(function (e) { if (over) { if (window.console) console.error(e); return; } fail(); });
 	}
 
 	tmForm.addEventListener('submit', function (e) {
@@ -3037,7 +3075,7 @@
 					if (++o.tries >= 3) o.error = 'failed';
 					tmOutSave(o);
 				} else {
-					tmOffline = true;
+					tmServerMissed();
 				}
 				end();
 			});
@@ -11120,7 +11158,7 @@
 	document.addEventListener('keydown', function (e) { if (e.key == 'Escape') tmInfoClose(); });
 
 	// Вебсокет MajorDoMo: событие TERMINAL_MESSAGE (messagesSend) — сразу обновить переписку.
-	// Пока вебсокет не подключён, переписка обновляется опросом раз в 15 с, при подключённом — раз в минуту
+	// Кроме того, переписка обновляется опросом раз в 15 с, а пока сервер не отвечает — раз в 5 с
 	var tmWsPort = '[#WS_PORT#]', tmWsOpen = false, tmLastPoll = Date.now();
 	var tmWsExternal = [#WS_EXTERNAL_JSON#];
 	// адрес вебсокета: по локальному адресу — порт WEBSOCKETS_PORT на том же хосте (как в MajorDoMo);
@@ -11136,26 +11174,59 @@
 		}
 		return scheme + '//' + location.hostname + ':' + tmWsPort + '/majordomo';
 	}
-	// индикатор: зелёный — подключён, жёлтый — подключается, красный — нет связи, серый — вебсокет выключен
-	function tmWsState(state) {
-		var dot = document.getElementById('tm_ws');
-		dot.className = 'tg-ws' + (state ? ' tg-ws-' + state : '');
-		dot.title = {on: tmText.wsOn, wait: tmText.wsWait, off: tmText.wsOff}[state] || tmText.wsNone;
+	// The dot. Two things are watched: the server (its answers to tmRefresh) and the websocket (it only makes messages faster).
+	// green - both work; yellow - the server is checked or there is no websocket; red - the server does not answer; grey - the websocket is off in MajorDoMo
+	var tmWs = null, tmWsTimer = null, tmWsTries = 0, tmWsHeard = 0, tmWsAsked = 0, tmWsAnswers = false, tmWsTick = Date.now();
+	function tmLinkText() {
+		if (tmServer == 'lost') return tmText.linkLost;
+		if (tmServer == 'slow') return tmText.linkSlow;
+		return !tmWsPort || !window.WebSocket ? tmText.wsNone : tmWsOpen ? tmText.wsOn : tmWsTries ? tmText.wsOff : tmText.wsWait;
 	}
+	function tmLinkDraw() {
+		var dot = document.getElementById('tm_ws'), text = tmLinkText();
+		var state = tmServer == 'lost' ? 'off' : tmServer == 'slow' ? 'wait' : !tmWsPort || !window.WebSocket ? '' : tmWsOpen ? 'on' : 'wait';
+		dot.className = 'tg-ws' + (state ? ' tg-ws-' + state : '');
+		if (dot.title != text) { dot.title = text; dot.setAttribute('aria-label', text); }
+		var tip = document.getElementById('tm_ws_tip');
+		if (tip) tmNetPut(tip, text);
+	}
+	// there is no title under a finger
+	document.getElementById('tm_ws').addEventListener('click', function (e) {
+		e.stopPropagation();
+		var old = document.getElementById('tm_ws_tip');
+		if (old) old.remove();
+		var tip = tmEl('div', 'tg-ws-tip', tmLinkText()), at = this.getBoundingClientRect();
+		tip.id = 'tm_ws_tip';
+		tip.style.top = (at.bottom + 8) + 'px';
+		tmApp.appendChild(tip);
+		setTimeout(function () { tip.remove(); }, 4000);
+		if (tmServer != 'ok') tmRefresh();
+		tmWsCheck();
+	});
 	function tmWebSocket() {
-		if (!tmWsPort || !window.WebSocket) { tmWsState(''); return; }
+		clearTimeout(tmWsTimer);
+		if (!tmWsPort || !window.WebSocket || tmWs) { tmLinkDraw(); return; }
 		var ws;
-		tmWsState('wait');
-		try {
-			ws = new WebSocket(tmWsUrl());
-		} catch (e) { tmWsState('off'); return; }
+		try { ws = new WebSocket(tmWsUrl()); } catch (e) { tmWsTries = 1; tmLinkDraw(); return; }
+		tmWs = ws;
+		// a silent network does not refuse: the browser would wait for minutes
+		tmWsTimer = setTimeout(function () { tmWsGone(ws); }, 8000);
+		tmLinkDraw();
 		ws.onopen = function () {
+			if (ws != tmWs) return;
+			clearTimeout(tmWsTimer);
 			tmWsOpen = true;
-			tmWsState('on');
-			ws.send(JSON.stringify({action: 'Subscribe', data: {TYPE: 'events', EVENTS: 'TERMINAL_MESSAGE'}}));
+			tmWsTries = tmWsAsked = 0;
+			tmWsHeard = Date.now();
+			tmLinkDraw();
+			tmWsSubscribe();
 			tmRefresh();
 		};
 		ws.onmessage = function (msg) {
+			if (ws != tmWs) return;
+			tmWsHeard = Date.now();
+			if (tmWsAsked) tmWsAnswers = true;
+			tmWsAsked = 0;
 			var r, d;
 			try { r = JSON.parse(msg.data); } catch (e) { return; }
 			if (!r || r.action != 'events') return;
@@ -11168,12 +11239,42 @@
 				tmRefresh();
 			}
 		};
-		ws.onclose = function () {
-			tmWsOpen = false;
-			tmWsState('off');
-			setTimeout(tmWebSocket, 10000);
-		};
+		ws.onclose = function () { tmWsGone(ws); };
 	}
+	// MajorDoMo answers "subscribed" every time, so this is also the question whether the connection is alive
+	function tmWsSubscribe() {
+		if (!tmWsAsked) tmWsAsked = Date.now();
+		try { tmWs.send(JSON.stringify({action: 'Subscribe', data: {TYPE: 'events', EVENTS: 'TERMINAL_MESSAGE'}})); } catch (e) { tmWsGone(tmWs); }
+	}
+	function tmWsGone(ws) {
+		if (!ws || ws != tmWs) return;
+		tmWs = null;
+		tmWsOpen = false;
+		clearTimeout(tmWsTimer);
+		ws.onopen = ws.onmessage = ws.onclose = null;
+		try { ws.close(); } catch (e) { }
+		// a restart of the server is short, a longer absence is not hurried
+		tmWsTimer = setTimeout(tmWebSocket, [1000, 3000][tmWsTries] || 10000);
+		tmWsTries++;
+		tmLinkDraw();
+	}
+	// now: is the open connection alive, or connect without waiting for the next try
+	function tmWsCheck() {
+		if (tmWsOpen) tmWsSubscribe();
+		else if (!tmWs) tmWebSocket();
+	}
+	// A lost network closes nothing: the connection looks open while nothing comes
+	function tmWsWatch() {
+		var now = Date.now(), slept = now - tmWsTick > 20000;
+		tmWsTick = now;
+		if (!tmWsOpen) return;
+		if (slept) { tmWsAsked = 0; tmWsSubscribe(); return; } // the page was asleep, the answer may be on its way
+		if (tmWsAsked && tmWsAnswers && now - tmWsAsked > 8000) tmWsGone(tmWs);
+		else if (!tmWsAsked && now - tmWsHeard > 20000) tmWsSubscribe();
+	}
+	window.addEventListener('online', function () { tmWsTries = 0; tmWsCheck(); });
+	window.addEventListener('offline', function () { tmRefresh(); tmWsCheck(); });
+	document.addEventListener('visibilitychange', function () { if (document.visibilityState == 'visible') { if (!tmCurrent) tmRefresh(); tmWsCheck(); } });
 
 	// выбран другой терминал или «как пользователь» (панель управления) или терминал неузнанного устройства: страница заново
 	document.getElementById('tm_from').addEventListener('change', function () {
@@ -11205,10 +11306,11 @@
 		var now = Date.now();
 		// the MajorDoMo chat and its rooms do not write to the websocket: they need polling, more often while open
 		var open = tmChat(tmCurrent), house = open && (open.type == 'house' || open.type == 'shoutroom');
-		if (now - tmLastPoll >= (house ? 5000 : 15000)) { tmLastPoll = now; tmRefresh(); }
+		if (now - tmLastPoll >= (house || tmServer != 'ok' ? 5000 : 15000) && !(tmPollAsked && now - tmPollAsked < 12000)) tmRefresh();
+		tmWsWatch();
 	}, 5000);
 	tmWebSocket();
-	if (!tmWsPort) tmWsState('');
+	if (window.__majordomoCopy) tmRefresh(); // the saved page of the Android app: is the server there?
 
 	// Telegram Mini App (?tgapp=2): https://core.telegram.org/api/web-events, without the external script of Telegram
 	if (/[?&]tgapp=/.test(location.search)) (function () {
