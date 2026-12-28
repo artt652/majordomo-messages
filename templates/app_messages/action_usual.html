@@ -9374,7 +9374,11 @@
 		svg += '<text x="' + left + '" y="' + (h - 4) + '">−' + (to - from > 100000 ? tmText.geoMins.replace('%s', Math.round((to - from) / 60000)) : Math.round((to - from) / 1000) + ' ' + tmText.clSec) + '</text>';
 		for (var k = 1; k <= count; k++) {
 			var color = count == 1 ? c.line : colors[k - 1];
-			svg += '<path d="M' + line.map(function (p) { return x(p[0]).toFixed(1) + ' ' + y(p[k]).toFixed(1); }).join('L') + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round"/>';
+			// c.gap: nothing is drawn over a longer time without values
+			svg += '<path d="' + line.map(function (p, n) {
+				var at = x(p[0]).toFixed(1) + ' ' + y(p[k]).toFixed(1);
+				return n && !(c.gap && p[0] - line[n - 1][0] > c.gap) ? 'L' + at : 'M' + at + (c.gap ? 'h.01' : '');
+			}).join('') + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round"' + (c.gap ? ' stroke-linecap="round"' : '') + '/>';
 			if (count > 1) svg += '<text x="' + at + '" y="11" style="fill:' + color + ';font-weight:600">' + tmYaEscape(names[k - 1]) + '</text>';
 			at += 14 + names[k - 1].length * 8;
 		}
@@ -9480,7 +9484,7 @@
 		box.lastChild.style.display = cards.length || rows.length ? '' : 'none';
 	}
 	// "Keenetic": routers of the keenetic module. The page asks the server, the server asks the router
-	var tmKn = {miss: 0, heard: 0, tab: 'router', router: 0, data: null, asked: 0, wait: 5000, busy: false, show: 'online', open: {}, rows: {}, lines: {}, load: [], prev: {}, status: '', doing: ''};
+	var tmKn = {miss: 0, heard: 0, tab: 'router', router: 0, data: null, asked: 0, wait: 5000, busy: false, show: 'online', open: {}, rows: {}, lines: {}, load: [], prev: {}, wan: '', kept: 0, saved: 0, status: '', doing: ''};
 	var tmKnWhy = {};
 	tmText.knWhy.split(';').forEach(function (s) { var m = s.split('='); tmKnWhy[m[0]] = m[1]; });
 	function tmKnWatch() {
@@ -9488,7 +9492,8 @@
 		if (!tmKn.busy && Date.now() - tmKn.asked > tmKn.wait) tmKnLoad();
 	}
 	setInterval(tmKnWatch, 1000);
-	document.addEventListener('visibilitychange', tmKnWatch);
+	document.addEventListener('visibilitychange', function () { if (document.visibilityState == 'hidden') tmKnKeep(); tmKnWatch(); });
+	window.addEventListener('pagehide', tmKnKeep);
 	function tmKnLoad() {
 		var wan = tmKn.data && tmKn.data.live && tmKn.data.live.wan, id = tmKn.router;
 		tmKn.busy = true;
@@ -9514,14 +9519,57 @@
 		// the counters begin anew after a reconnection
 		if (!prev || t - prev.t < 1 || bytes[0] < prev.bytes[0] || bytes[1] < prev.bytes[1]) return;
 		if (t - prev.t < 90) line.push([now, (bytes[0] - prev.bytes[0]) * 8e-6 / (t - prev.t), (bytes[1] - prev.bytes[1]) * 8e-6 / (t - prev.t)]);
-		while (line.length && line[0][0] < now - 300000) line.shift();
+	}
+	// Lines of the last half an hour; what is older than five minutes - one point for 30 seconds
+	function tmKnThin(line) {
+		var now = Date.now(), res = [], sum = null, last = -1;
+		var end = function () { if (sum) res.push([Math.round(sum[0] / sum.n)].concat(sum.slice(1).map(function (v) { return Math.round(v / sum.n * 1000) / 1000; }))); sum = null; };
+		line.forEach(function (p) {
+			if (!(p[0] > now - 1800000 && p[0] <= now + 60000)) return;
+			var part = Math.floor(p[0] / 30000);
+			if ((part + 1) * 30000 > now - 300000) { end(); res.push(p); return; }
+			if (part != last) end();
+			last = part;
+			if (!sum) { sum = p.map(function () { return 0; }); sum.n = 0; }
+			p.forEach(function (v, k) { sum[k] += v; });
+			sum.n++;
+		});
+		end();
+		return res;
+	}
+	function tmKnThinAll() {
+		tmKn.load = tmKnThin(tmKn.load);
+		Object.keys(tmKn.lines).forEach(function (key) { tmKn.lines[key] = tmKnThin(tmKn.lines[key]); if (!tmKn.lines[key].length) delete tmKn.lines[key]; });
+	}
+	// The lines stay in this device: the page may be closed or loaded again
+	function tmKnStored() { try { var all = JSON.parse(localStorage.getItem('tm_kn')); return all && typeof all == 'object' ? all : {}; } catch (e) { return {}; } }
+	function tmKnKeep() {
+		if (!tmKn.kept) return;
+		tmKnThinAll();
+		var all = tmKnStored();
+		Object.keys(all).forEach(function (id) { if (!(all[id].t > Date.now() - 1800000)) delete all[id]; });
+		all[tmKn.kept] = {t: Date.now(), wan: tmKn.wan, load: tmKn.load, lines: tmKn.lines};
+		tmKn.saved = Date.now();
+		try { localStorage.setItem('tm_kn', JSON.stringify(all)); } catch (e) { }
 	}
 	function tmKnCount(d) {
 		var l = d.live;
+		if (tmKn.kept != d.id) {
+			var old = tmKnStored()[d.id] || {};
+			tmKn.kept = d.id;
+			tmKn.wan = old.wan || '';
+			tmKn.load = old.load || [];
+			tmKn.lines = old.lines || {};
+			tmKn.prev = {};
+			tmKnThinAll();
+		}
 		if (!l) return;
+		tmKnThinAll();
+		if (l.wan) tmKn.wan = l.wan.id;
+		if (Date.now() - tmKn.saved > 30000) tmKnKeep();
 		if (l.wan && l.wan.bytes) tmKnSpeed('wan:' + l.wan.id, l.wan_t || l.t, l.wan.bytes);
 		d.devices.forEach(function (x) { if (x.bytes) tmKnSpeed(x.mac, l.t, x.bytes); });
-		tmKn.load = tmKn.load.filter(function (p) { return p[0] > Date.now() - 300000; }).concat([[Date.now(), l.cpu, l.memory ? l.memory[0] / l.memory[1] * 100 : 0]]);
+		tmKn.load = tmKn.load.concat([[Date.now(), l.cpu, l.memory ? l.memory[0] / l.memory[1] * 100 : 0]]);
 	}
 	function tmKnNow(key) {
 		var line = tmKn.lines[key], p = line && line[line.length - 1];
@@ -9532,24 +9580,24 @@
 	function tmKnTime(t) { return t ? tmYaStamp(t) : ''; }
 	function tmKnBand(b) { return b ? tmCellNumber(+b, b == '2.4' ? 1 : 0) + ' ' + tmText.dvGhz : ''; }
 	function tmKnType(x) { return {PPPoE: 'PPPoE', PPTP: 'PPTP', L2TP: 'L2TP', SSTP: 'SSTP', Wireguard: 'WireGuard', OpenVPN: 'OpenVPN', UsbModem: 'USB', UsbLte: 'LTE', UsbQmi: 'LTE', UsbDsl: 'DSL'}[x] || x; }
-	function tmKnPlot(names) { return {names: names, colors: ['#1e88e5', '#e08a00'], zero: true}; }
+	function tmKnPlot(names) { return {names: names, colors: ['#1e88e5', '#e08a00'], zero: true, gap: 60000}; }
 	// the line of speeds is there before the first speed is known
 	function tmKnSpeeds(key, wait) { return tmKnRates(tmKnNow(key)) || (wait ? '↓ … · ↑ …' : ''); }
 	// [title, lines, chart, note]; chart: {line, title, unit, names, wait: the line will come}
 	function tmKnCards() {
 		var d = tmKn.data, l = d.live, wan = l && l.wan, count = d.devices.filter(function (x) { return x.online; }).length;
-		var speeds = wan && tmKn.lines['wan:' + wan.id];
+		var speeds = tmKn.lines['wan:' + (wan ? wan.id : tmKn.wan)]; // without an answer the last lines stay
 		return [
 			['', tmDevLines([[tmText.dvModel, 'Keenetic ' + d.model.replace(/^Keenetic\s*/i, '')], [tmText.dvVersion, d.fw], d.fw_new && [tmText.knFwNew, d.fw_new], [tmText.knOnline, count + ' / ' + d.devices.length], l && [tmText.dvUp, tmDevSpan(l.uptime)], l && l.sessions && [tmText.knSessions, l.sessions[0] + ' / ' + l.sessions[1]]])],
 			[tmText.knInternet, tmDevLines([['', d.internet ? tmText.knYes : tmText.knNo], wan && [tmText.knVia, [wan.title || wan.id, tmKnType(wan.type)].filter(Boolean).join(' · ')], wan && ['IP', wan.ip], wan && wan.uptime && [tmText.knLasts, tmDevSpan(wan.uptime)], ['', wan && tmKnSpeeds('wan:' + wan.id, !!wan.bytes)]]),
 				{line: speeds, wait: !!(wan && wan.bytes), title: tmText.knSpeed, unit: tmText.knMbit, names: ['↓', '↑']}],
 			[tmText.knLoad, l ? [tmText.dvCpu + ': ' + l.cpu + '%' + (l.memory ? ' · ' + tmText.dvMemory + ': ' + Math.round(l.memory[0] / l.memory[1] * 100) + '% (' + tmDevBytes(l.memory[0]) + ' / ' + tmDevBytes(l.memory[1]) + ')' : '')] : [],
-				{line: l && tmKn.load, wait: !!l, title: tmText.knLoad, unit: '%', names: [tmText.dvCpu, tmText.dvMemory]}],
+				{line: tmKn.load, wait: !!l, title: tmText.knLoad, unit: '%', names: [tmText.dvCpu, tmText.dvMemory]}],
 			['WiFi', ((l && l.wifi) || []).map(function (x) { return [tmKnBand(x.band), x.on ? [x.channel ? tmText.knChannel + ' ' + x.channel : '', x.width ? x.width + ' ' + tmText.knMhz : '', x.temp ? tmCellNumber(x.temp) + ' °C' : '', x.nets.filter(function (n, k, a) { return a.indexOf(n) == k; }).join(', ')].filter(Boolean).join(', ') : tmText.knOff].filter(Boolean).join(': '); })],
 			[tmText.knPorts, ((l && l.ports) || []).map(function (x) { return x.label + ': ' + (x.up ? (x.speed ? tmKnRate(x.speed) : tmText.knPlugged) + (x.half ? ', ' + tmText.knHalf : '') : '—'); })],
 			[tmText.knMesh, ((l && l.mesh) || []).map(function (x) { return (x.title || x.model) + ': ' + [x.title != x.model ? x.model : '', x.ip, x.fw, x.clients >= 0 ? tmText.knOnline + ' ' + x.clients : '', x.cpu >= 0 ? tmText.dvCpu + ' ' + x.cpu + '%' : '', x.uptime ? tmDevSpan(x.uptime) : ''].filter(Boolean).join(', '); })],
 			[tmText.knLog, d.log ? d.log.split('\n') : [], null, d.cycle ? '' : tmText.knNoCycle]
-		].filter(function (c) { return c[1].length; });
+		].filter(function (c) { return c[1].length || (c[2] && c[2].line && c[2].line.length > 1); });
 	}
 	function tmKnChart(box, chart) {
 		var some = chart && chart.line && chart.line.length > 1;
@@ -9643,7 +9691,7 @@
 		tmNetPut(row.side, x.up ? tmText.knConnected : (x.on ? tmText.knWaiting : tmText.knOff));
 		if (open) {
 			tmNetPut(row.more, tmDevLines([['ID', x.face], ['IP', x.ip], x.up && x.uptime && [tmText.knLasts, tmDevSpan(x.uptime)], x.global && [tmText.knPriority, x.priority], [tmText.knChanged, tmKnTime(x.changed)]]).join('\n'));
-			tmKnChart(row.chart, x.main ? {line: tmKn.lines['wan:' + x.face], wait: !!(d.live && d.live.wan && d.live.wan.bytes && d.live.wan.id == x.face), title: tmText.knSpeed + ': ' + title, unit: tmText.knMbit, names: ['↓', '↑']} : null);
+			tmKnChart(row.chart, x.main || (!d.live && x.face == tmKn.wan) ? {line: tmKn.lines['wan:' + x.face], wait: !!(d.live && d.live.wan && d.live.wan.bytes && d.live.wan.id == x.face), title: tmText.knSpeed + ': ' + title, unit: tmText.knMbit, names: ['↓', '↑']} : null);
 		}
 		return row.el;
 	}
@@ -9686,11 +9734,9 @@
 		var again = function () { box.children[4].innerHTML = ''; tmKn.rows = {}; tmKnDraw(); tmKnDraw(); }, count = function (on) { return d.devices.filter(function (x) { return !!x.online == on; }).length; };
 		tmKnChips(box.children[0], d ? d.routers.map(function (r) { return [r.id, r.title]; }) : [], d && d.id, function (id) {
 			if (id == d.id) return;
+			tmKnKeep();
 			tmKn.router = id;
 			tmKn.data = null;
-			tmKn.lines = {};
-			tmKn.prev = {};
-			tmKn.load = [];
 			tmKn.open = {};
 			tmKn.asked = 0;
 			tmKnWatch();
