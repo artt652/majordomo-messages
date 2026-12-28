@@ -587,6 +587,10 @@
 	.tg-ya-bar span { flex: 1; min-width: 0; }
 	.tg-ya-export { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 16px; }
 	.tg-ya-export:empty { display: none; }
+	/* the old chart stays until the new one comes; a quick answer does not make it blink */
+	.tg-ya-chart, .tg-ya-stat, .tg-keenetic .tg-cell-plot { transition: opacity .2s; }
+	.tg-ya-chart.tg-wait, .tg-ya-stat.tg-wait, .tg-keenetic.tg-wait .tg-cell-plot { opacity: .45; transition-delay: .2s; }
+	.tg-ya-none { display: flex; align-items: center; justify-content: center; height: 100%; padding: 0 12px; text-align: center; font-size: 13px; color: var(--tg-muted); }
 	.tg-ble-note { margin-top: 6px; font-size: 12px; color: var(--tg-muted); overflow-wrap: anywhere; }
 	.tg-ble-note:empty { display: none; }
 	.tg-ble-packs { margin-top: 6px; font: 12px/1.5 monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
@@ -5584,18 +5588,34 @@
 		tmYaChart.title = title;
 		document.getElementById('tm_ya_title').textContent = title;
 		tmYaModal.classList.add('tg-show');
+		document.getElementById('tm_ya_chart').style.height = document.getElementById('tm_ya_tabs').innerHTML = '';
+		tmYaChartNone('…');
 		tmYaChartLoad();
+	}
+	// words in place of the chart: the window keeps its height, the hidden buttons too
+	function tmYaChartNone(text) {
+		var box = document.getElementById('tm_ya_chart');
+		tmYaChart.data = null;
+		box.onpointermove = box.onpointerdown = box.onpointerleave = null;
+		box.innerHTML = '';
+		box.appendChild(tmEl('div', 'tg-ya-none', text));
+		document.getElementById('tm_ya_stat').textContent = '\u00a0';
+		tmYaExport();
+		document.getElementById('tm_ya_export').style.visibility = 'hidden';
 	}
 	function tmYaChartLoad() {
 		if (tmYaChart.hours > 720 && !(tmYaChart.kind == 'bluetooth' && tmToolDays(tmToolOf(tmYaChart.id)) > 30)) tmYaChart.hours = 720;
 		var seq = ++tmYaChart.seq, tabs = document.getElementById('tm_ya_tabs'), box = document.getElementById('tm_ya_chart'), stat = document.getElementById('tm_ya_stat');
-		tabs.innerHTML = box.innerHTML = document.getElementById('tm_ya_export').innerHTML = '';
-		stat.textContent = '…';
-		tmYaChart.data = null;
-		[1, 3, 6, 12].map(function (n) { return [n, n + ' ' + tmText.yaHour]; }).concat([[24, tmText.yaDay], [72, tmText.yaDays3], [168, tmText.yaWeek], [336, tmText.yaWeeks2], [720, tmText.yaMonth]]).concat(tmYaChart.kind == 'bluetooth' && tmToolDays(tmToolOf(tmYaChart.id)) > 30 ? [[2160, tmText.dvDays.replace('%s', 90)]] : []).forEach(function (p) {
+		var wait = function (on) { tmYaChart.wait = on; box.classList.toggle('tg-wait', on); stat.classList.toggle('tg-wait', on); };
+		wait(!!tmYaChart.data);
+		if (!tabs.firstChild) [1, 3, 6, 12].map(function (n) { return [n, n + ' ' + tmText.yaHour]; }).concat([[24, tmText.yaDay], [72, tmText.yaDays3], [168, tmText.yaWeek], [336, tmText.yaWeeks2], [720, tmText.yaMonth]]).concat(tmYaChart.kind == 'bluetooth' && tmToolDays(tmToolOf(tmYaChart.id)) > 30 ? [[2160, tmText.dvDays.replace('%s', 90)]] : []).forEach(function (p) {
 			var b = tmEl('button', p[0] == tmYaChart.hours ? 'tg-sel' : '', p[1]);
 			b.type = 'button';
-			b.addEventListener('click', function () { tmYaChart.hours = p[0]; tmYaChartLoad(); });
+			b.addEventListener('click', function () {
+				tmYaChart.hours = p[0];
+				Array.prototype.forEach.call(tabs.children, function (x) { x.classList.toggle('tg-sel', x === b); });
+				tmYaChartLoad();
+			});
 			tabs.appendChild(b);
 		});
 		var ble = tmYaChart.kind == 'bluetooth';
@@ -5603,11 +5623,13 @@
 			.then(function (r) { return r.json(); }))
 			.then(function (res) {
 				if (seq != tmYaChart.seq || !tmYaChart.id) return;
-				if (!res.points || res.points.length < (ble ? 1 : 2)) { stat.textContent = ble ? tmText.btNoHistory : tmYaText('NoHistory'); return; }
+				wait(false);
+				if (!res.points || res.points.length < (ble ? 1 : 2)) { tmYaChartNone(ble ? tmText.btNoHistory : tmYaText('NoHistory')); return; }
+				res.hours = tmYaChart.hours;
 				tmYaChart.data = res;
 				tmYaChartDraw();
 				tmYaExport();
-			}).catch(function () { if (seq == tmYaChart.seq) stat.textContent = ble ? tmText.chartFailed : tmYaText('Failed'); });
+			}).catch(function () { if (seq != tmYaChart.seq || !tmYaChart.id) return; wait(false); tmYaChartNone(ble ? tmText.chartFailed : tmYaText('Failed')); });
 	}
 	function tmYaTicks(min, max) {
 		var span = max - min || 1, step = Math.pow(10, Math.floor(Math.log(span / 4) / Math.LN10)), k = span / 4 / step, ticks = [];
@@ -5675,14 +5697,14 @@
 		var d = tmYaChart.data, box = document.getElementById('tm_ya_chart');
 		box.style.height = d.states ? '150px' : '';
 		var w = box.clientWidth, h = box.clientHeight, unit = d.unit ? ' ' + d.unit : '';
-		var plot = tmYaPlot(d, tmYaChart.hours, w, h, {grid: 'var(--tg-border)', line: 'var(--tg-accent)'}), left = plot.left, right = plot.right;
+		var plot = tmYaPlot(d, d.hours, w, h, {grid: 'var(--tg-border)', line: 'var(--tg-accent)'}), left = plot.left, right = plot.right;
 		box.innerHTML = '<svg role="img" aria-hidden="true">' + plot.svg + '<g id="tm_ya_dot" style="display:none"><line y1="' + plot.top + '" y2="' + (h - plot.bottom) +
 			'" stroke="var(--tg-muted)"/><circle r="4.500" fill="var(--tg-accent)" stroke="var(--tg-panel)" stroke-width="2"/></g></svg>';
 		var tip = tmEl('div', 'tg-ya-tip'), dot = document.getElementById('tm_ya_dot');
 		tip.style.display = 'none';
 		box.appendChild(tip);
 		var hide = function () { tip.style.display = dot.style.display = 'none'; };
-		var stamp = function (t) { t = new Date(t * 1000); return (tmYaChart.hours > 24 ? tmYaDate(t) + ' ' : '') + tmYaClock(t); };
+		var stamp = function (t) { t = new Date(t * 1000); return (d.hours > 24 ? tmYaDate(t) + ' ' : '') + tmYaClock(t); };
 		var show = function (e) {
 			var r = box.getBoundingClientRect(), px = (e.clientX - r.left) * w / r.width, t = d.from + (px - left) / (w - left - right) * (d.to - d.from), now = null, next = null;
 			d.points.forEach(function (p) { if (p[0] <= t) now = p; else if (!next) next = p; });
@@ -5719,7 +5741,7 @@
 	}
 	function tmYaPicture(done) {
 		var d = tmYaChart.data, w = 800, h = d.states ? 220 : 340, title = tmYaChart.title, c = tmYaColors();
-		var period = tmYaStamp(d.from) + ' – ' + tmYaStamp(d.to), plot = tmYaPlot(d, tmYaChart.hours, w - 24, h, c);
+		var period = tmYaStamp(d.from) + ' – ' + tmYaStamp(d.to), plot = tmYaPlot(d, d.hours, w - 24, h, c);
 		tmPlotPicture(title, period + ' · ' + tmYaStat(d), h, plot.svg, c, done);
 	}
 	// svg of 776 x h -> PNG with a title
@@ -5786,9 +5808,9 @@
 			}, fail);
 		};
 		var button = function (text, click) {
-			box.appendChild(tmYaButton(text, function () { if (busy || !tmYaChart.data) return; busy = true; click(); }));
+			box.appendChild(tmYaButton(text, function () { if (busy || tmYaChart.wait || !tmYaChart.data) return; busy = true; click(); }));
 		};
-		box.innerHTML = '';
+		box.innerHTML = box.style.visibility = '';
 		button(tmText.chartSend, function () {
 			if (!tmWho()) { busy = false; tmToast(tmText.chooseThis); return; }
 			tmYaPicture(function (blob) {
@@ -9758,21 +9780,27 @@
 		if (!keys.length || (past.sig == sig && Date.now() - past.at < 60000)) return;
 		past.sig = sig;
 		past.at = Date.now();
+		// no answer: lines of another time are not left under the chosen one
+		var none = function () { if (tmKnWaiting()) { past.of = 0; past.lines = {}; tmKnDraw(); } };
 		tmGroupPost({mode: 'keenetic_lines', id: d.id, minutes: tmKn.span, keys: keys.join(',')}, function (res) {
-			if (!res.ok || past.sig != sig) return;
+			if (past.sig != sig) return;
+			if (!res.ok) { none(); return; }
 			past.step = res.step * 1000;
 			past.lines = {};
-			past.of = d.id + ',' + tmKn.span;
+			past.of = d.id;
+			past.span = tmKn.span;
 			Object.keys(res.lines).forEach(function (key) { past.lines[key] = res.lines[key].map(function (p) { return [Date.now() - (res.now - p[0]) * 1000, p[1], p[2]]; }); });
 			tmKnDraw();
-		}, function () { });
+		}, function () { if (past.sig == sig) none(); });
 	}
+	// lines of the chosen time are still on their way, those of the previous one stay
+	function tmKnWaiting() { var d = tmKn.data; return !!(d && d.days && tmKn.past.of == d.id && tmKn.past.span != tmKn.span); }
 	// What the page has seen itself, with what the server has written
 	function tmKnLine(key) {
-		var own = (key == 'load' ? tmKn.load : tmKn.lines[key]) || [], d = tmKn.data, past = d && d.days && tmKn.past.of == d.id + ',' + tmKn.span && tmKn.past.lines[key] || [];
+		var own = (key == 'load' ? tmKn.load : tmKn.lines[key]) || [], d = tmKn.data, past = d && d.days && tmKn.past.of == d.id && tmKn.past.lines[key] || [];
 		if (!past.length) return own;
 		var last = past[past.length - 1][0];
-		if (tmKn.span > 30) return past.concat(own.filter(function (p) { return p[0] > last; }));
+		if (tmKn.past.span > 30) return past.concat(own.filter(function (p) { return p[0] > last; }));
 		return past.filter(function (p) { return !own.some(function (o) { return Math.abs(o[0] - p[0]) < 45000; }); }).concat(own).sort(function (a, b) { return a[0] - b[0]; });
 	}
 	// speeds from the counters of two answers, Mbit/s: [time, down, up]
@@ -10018,8 +10046,9 @@
 		tmKnChips(box.children[3], d && tmKn.tab == 'devices' ? [['online', tmText.knOnline + ' ' + count(true)], ['traffic', tmText.knByTraffic], ['offline', tmText.knOffline + ' ' + count(false)]] : [], tmKn.show, function (show) { tmKn.show = show; again(); });
 		var spans = d && d.days ? [30, 360, 1440, 10080, 43200].filter(function (m) { return m <= d.days * 1440; }) : [];
 		if (spans.indexOf(tmKn.span) < 0) tmKn.span = 30;
-		tmKnChips(box.children[4], spans.map(function (m) { return [m, m < 60 ? tmText.geoMins.replace('%s', m) : m < 1440 ? tmText.geoHours.replace('%s', m / 60) : tmText.dvDays.replace('%s', m / 1440)]; }), tmKn.span, function (m) { tmKn.span = m; again(); });
+		tmKnChips(box.children[4], spans.map(function (m) { return [m, m < 60 ? tmText.geoMins.replace('%s', m) : m < 1440 ? tmText.geoHours.replace('%s', m / 60) : tmText.dvDays.replace('%s', m / 1440)]; }), tmKn.span, function (m) { tmKn.span = m; tmKnDraw(); });
 		tmKnAskLines();
+		box.classList.toggle('tg-wait', tmKnWaiting());
 		var place = box.children[5], buttons = box.children[6];
 		if (!d) { place.innerHTML = ''; buttons.innerHTML = ''; buttons.removeAttribute('data-sig'); return; }
 		if (tmKn.tab == 'devices') tmBlePlace(place, tmKnSorted().map(tmKnDevice));
