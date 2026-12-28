@@ -9484,7 +9484,7 @@
 		box.lastChild.style.display = cards.length || rows.length ? '' : 'none';
 	}
 	// "Keenetic": routers of the keenetic module. The page asks the server, the server asks the router
-	var tmKn = {miss: 0, heard: 0, tab: 'router', router: 0, data: null, asked: 0, wait: 5000, busy: false, show: 'online', open: {}, rows: {}, lines: {}, load: [], prev: {}, wan: '', span: 30, past: {sig: '', at: 0, step: 60, lines: {}}, kept: 0, saved: 0, status: '', doing: ''};
+	var tmKn = {miss: 0, heard: 0, tab: 'router', router: +tmStore('kn_router') || 0, data: null, asked: 0, wait: 5000, busy: false, show: 'online', open: {}, rows: {}, lines: {}, load: [], prev: {}, wan: '', span: 30, past: {sig: '', at: 0, step: 60, lines: {}}, kept: 0, saved: 0, status: '', doing: ''};
 	var tmKnWhy = {};
 	tmText.knWhy.split(';').forEach(function (s) { var m = s.split('='); tmKnWhy[m[0]] = m[1]; });
 	function tmKnWatch() {
@@ -9763,6 +9763,7 @@
 			if (id == d.id) return;
 			tmKnKeep();
 			tmKn.router = id;
+			tmStore('kn_router', id); // a deleted one: the server gives the first
 			tmKn.data = null;
 			tmKn.open = {};
 			tmKn.asked = 0;
