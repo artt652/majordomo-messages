@@ -795,6 +795,11 @@
 	.tg-modal { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
 	/* выбор чата открывается и из просмотра камеры или фото — поверх него */
 	#tm_fwd_modal { position: fixed; z-index: 70; }
+	.tg-ask { position: fixed; z-index: 90; }
+	.tg-ask-text { padding: 18px 18px 6px; font-size: 15px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; overflow-y: auto; }
+	.tg-ask .tg-buttons { justify-content: flex-end; }
+	.tg-toast { position: fixed; z-index: 95; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(440px, calc(100% - 24px));
+		padding: 10px 16px; border-radius: 12px; background: rgba(32, 38, 45, .95); color: #fff; font-size: 14px; line-height: 1.35; box-shadow: 0 4px 16px rgba(0, 0, 0, .35); cursor: pointer; overflow-wrap: anywhere; }
 	.tg-modal.tg-show { display: flex; }
 	.tg-dialog { background: var(--tg-panel); color: var(--tg-text); border-radius: 14px; width: 380px; max-width: 100%; max-height: 100%;
 		display: flex; flex-direction: column; box-shadow: 0 8px 32px rgba(0,0,0,.3); }
@@ -826,6 +831,49 @@
 <script type="text/javascript">
 	// Set before the page is drawn: the main script is at the end
 	var tmApp = document.getElementById('tg_app');
+	// A short message at the bottom instead of alert(): the window of the browser has the address of the site in its title and stops the page
+	function tmToast(text) {
+		var old = document.getElementById('tm_toast'), box = document.createElement('div');
+		if (old) old.remove();
+		box.id = 'tm_toast';
+		box.className = 'tg-toast';
+		box.setAttribute('role', 'alert');
+		box.textContent = text;
+		box.addEventListener('click', function () { box.remove(); });
+		tmApp.appendChild(box);
+		setTimeout(function () { box.remove(); }, Math.max(4000, Math.min(9000, String(text).length * 70)));
+	}
+	// A question instead of confirm(), only for what cannot be undone; button - its text, "yes" without it
+	var tmAskEl = null;
+	function tmAskClose() { if (tmAskEl) tmAskEl.remove(); tmAskEl = null; }
+	function tmAsk(text, button, run) {
+		tmAskClose();
+		var back = document.activeElement, el = tmAskEl = document.createElement('div'), box = document.createElement('div'), note = document.createElement('div'), row = document.createElement('div');
+		el.className = 'tg-modal tg-show tg-ask';
+		box.className = 'tg-dialog';
+		box.setAttribute('role', 'alertdialog');
+		box.setAttribute('aria-modal', 'true');
+		note.className = 'tg-ask-text';
+		note.textContent = text;
+		box.setAttribute('aria-label', text);
+		row.className = 'tg-buttons';
+		var close = function () { if (tmAskEl == el) tmAskClose(); if (back && back.isConnected && back.focus) back.focus(); };
+		[[tmText.btCancel, 'tg-btn'], [button || tmText.askYes, 'tg-btn tg-danger', run]].forEach(function (x) {
+			var b = document.createElement('button');
+			b.type = 'button';
+			b.className = x[1];
+			b.textContent = x[0];
+			b.addEventListener('click', function () { close(); if (x[2]) x[2](); });
+			row.appendChild(b);
+		});
+		el.addEventListener('click', function (e) { e.stopPropagation(); if (e.target == el) close(); });
+		el.addEventListener('keydown', function (e) { if (e.key == 'Escape') { e.stopPropagation(); close(); } });
+		box.appendChild(note);
+		box.appendChild(row);
+		el.appendChild(box);
+		tmApp.appendChild(el);
+		row.firstChild.focus();
+	}
 	// страница приложения — на всё окно (на странице меню остаётся встроенной)
 	if (tmFull) {
 		tmApp.classList.add('tg-full');
@@ -1267,7 +1315,7 @@
 		player: '<#LANG_MESSAGES_PLAYER#>', noTts: '<#LANG_MESSAGES_NO_TTS#>', noPlayer: '<#LANG_MESSAGES_NO_PLAYER#>',
 		color: '<#LANG_MESSAGES_AVATAR_COLOR#>', resetColor: '<#LANG_MESSAGES_COLOR_DEFAULT#>',
 		loggedAs: '<#LANG_MESSAGES_LOGGED_AS#>', notLogged: '<#LANG_MESSAGES_NOT_LOGGED#>', loading: '<#LANG_MESSAGES_LOADING#>',
-		thisTerminal: '<#LANG_MESSAGES_THIS_TERMINAL#>', wsOn: '<#LANG_MESSAGES_WS_ON#>', wsOff: '<#LANG_MESSAGES_WS_OFF#>', linkLost: '<#LANG_MESSAGES_LINK_LOST#>', linkSlow: '<#LANG_MESSAGES_LINK_SLOW#>',
+		thisTerminal: '<#LANG_MESSAGES_THIS_TERMINAL#>', wsOn: '<#LANG_MESSAGES_WS_ON#>', wsOff: '<#LANG_MESSAGES_WS_OFF#>', askYes: '<#LANG_MESSAGES_YES#>', linkLost: '<#LANG_MESSAGES_LINK_LOST#>', linkSlow: '<#LANG_MESSAGES_LINK_SLOW#>',
 		wsWait: '<#LANG_MESSAGES_WS_WAIT#>', stSent: '<#LANG_MESSAGES_ST_SENT#>', stDelivered: '<#LANG_MESSAGES_ST_DELIVERED#>',
 		stRead: '<#LANG_MESSAGES_ST_READ#>', groupNote: '<#LANG_MESSAGES_GROUP_NOTE#>', groupScript: '<#LANG_MESSAGES_GROUP_SCRIPT#>', created: '<#LANG_MESSAGES_CREATED#>',
 		descEveryone: '<#LANG_MESSAGES_DESC_EVERYONE#>', descAll: '<#LANG_MESSAGES_DESC_ALL#>', descRoom: '<#LANG_MESSAGES_DESC_ROOM#>', descGroup: '<#LANG_MESSAGES_DESC_GROUP#>',
@@ -2050,6 +2098,7 @@
 		if (tmViewHistory) { tmViewHistory = false; tmViewerClose(); return; }
 		if (!tmHistory) return;
 		tmHistory = false;
+		tmAskClose();
 		tmInfoClose();
 		tmGroupClose();
 		tmForwardClose();
@@ -2700,13 +2749,12 @@
 		b.type = 'button';
 		b.addEventListener('click', function (e) {
 			e.stopPropagation();
-			if (!confirm(tmText.savedDelete)) return;
-			tmGroupPost({ajax: 1, mode: 'saved_delete', 'ids[]': list.map(function (m) { return m.id; })}, function (res) {
+			tmAsk(tmText.savedDelete, tmText.outDelete, function () { tmGroupPost({ajax: 1, mode: 'saved_delete', 'ids[]': list.map(function (m) { return m.id; })}, function (res) {
 				if (!res.ok) return;
 				tmConversation = tmConversation.filter(function (m) { return list.indexOf(m) < 0 && !(m.chat == 'saved' && list.some(function (x) { return x.id == m.id; })); });
 				tmRender(false);
 				tmRenderChats();
-			});
+			}); });
 		});
 		acts.appendChild(b);
 		return acts;
@@ -3155,7 +3203,7 @@
 	var tmModal = document.getElementById('tm_modal'), tmEditing = null;
 	function tmGroupDialog(chat) {
 		var me = tmWho();
-		if (!me) { alert(tmText.chooseThis); return; }
+		if (!me) { tmToast(tmText.chooseThis); return; }
 		tmEditing = chat;
 		document.getElementById('tm_modal_title').textContent = chat ? tmText.editGroup : tmText.newGroup;
 		document.getElementById('tm_group_title').value = chat ? chat.title : '';
@@ -3217,14 +3265,13 @@
 	function tmClearHistory(all) {
 		var key = tmCurrent;
 		tmChatMenu.classList.remove('tg-show');
-		if (!key || !confirm(all ? tmText.clearAllConfirm : tmText.clearConfirm)) return;
-		tmGroupPost({mode: 'clear_history', ajax: 1, chat: key, all: all ? 1 : 0}, function (res) {
-			if (!res || !res.ok) { alert(tmText.notSent); return; }
+		if (key) tmAsk(all ? tmText.clearAllConfirm : tmText.clearConfirm, '', function () { tmGroupPost({mode: 'clear_history', ajax: 1, chat: key, all: all ? 1 : 0}, function (res) {
+			if (!res || !res.ok) { tmToast(tmText.notSent); return; }
 			delete tmOlderChats[key];
 			tmMoreDone[key] = 1;
 			tmConversation = tmConversation.filter(function (m) { return m.chat != key; });
 			tmRefresh(function () { tmOpen(key, true); tmRenderChats(); });
-		});
+		}); });
 	}
 	document.getElementById('tm_clear_history').addEventListener('click', function () { tmClearHistory(false); });
 	if (document.getElementById('tm_clear_history_all')) {
@@ -3246,12 +3293,12 @@
 		});
 	});
 	document.getElementById('tm_group_delete').addEventListener('click', function () {
-		if (!tmEditing || !confirm(tmText.confirmDelete)) return;
-		tmGroupPost({mode: 'group_delete', id: tmEditing.key.split(':')[1]}, function (res) {
+		var group = tmEditing;
+		if (group) tmAsk(tmText.confirmDelete, tmText.outDelete, function () { tmGroupPost({mode: 'group_delete', id: group.key.split(':')[1]}, function (res) {
 			if (!res.ok) return;
 			tmGroupClose();
 			tmRefresh(function () { tmOpen(''); });
-		});
+		}); });
 	});
 	document.addEventListener('keydown', function (e) { if (e.key == 'Escape') { tmGroupClose(); tmForwardClose(); } });
 
@@ -3362,7 +3409,7 @@
 		})).then(function (files) { if (tmFwdList === list) give(files); }).catch(function () { status.textContent = tmText.shareFailed; });
 	}
 	function tmForwardOpen(m, list) {
-		if (!tmWho()) { alert(tmText.chooseThis); return; }
+		if (!tmWho()) { tmToast(tmText.chooseThis); return; }
 		tmFwdMsg = m;
 		tmFwdList = (list && list.length) ? list.slice() : [m];
 		tmFwdCam = null;
@@ -4452,7 +4499,7 @@
 	}
 	// "Send to a chat": the window for choosing a chat, as for the cameras
 	function tmMusSend(item) {
-		if (!tmWho()) { alert(tmText.chooseThis); return; }
+		if (!tmWho()) { tmToast(tmText.chooseThis); return; }
 		tmFwdMsg = {music: item};
 		tmFwdList = [];
 		tmFwdCam = {action: 'music_send', name: '', owner: item.owner, playlist: item.playlist, song: item.song || ''};
@@ -4965,7 +5012,7 @@
 			if (key) delete ya.wait[key];
 			if (ya != tmYa) return;
 			tmYaDraw();
-			alert(error == 'auth' ? tmYaText('NoAuth') : (error == 'station' ? tmText.yaStation : (error == 'offline' ? tmText.tuNoAnswer : tmYaText('Failed'))));
+			tmToast(error == 'auth' ? tmYaText('NoAuth') : (error == 'station' ? tmText.yaStation : (error == 'offline' ? tmText.tuNoAnswer : tmYaText('Failed'))));
 		};
 		return tmPostPart(data).then(function (res) {
 			if (!res.ok) fail(res.error);
@@ -5559,10 +5606,10 @@
 	}
 	// a drawn chart to a chat: draw(w, h, colors) -> svg
 	function tmPlotSend(title, note, h, draw) {
-		if (!tmWho()) { alert(tmText.chooseThis); return; }
+		if (!tmWho()) { tmToast(tmText.chooseThis); return; }
 		var c = tmYaColors();
 		tmPlotPicture(title, note, h, draw(776, h, c), c, function (blob) {
-			if (!blob) { alert(tmText.chartFailed); return; }
+			if (!blob) { tmToast(tmText.chartFailed); return; }
 			tmPictureSend({action: 'bluetooth_send', plain: 1, name: '', title: title, picture: blob});
 		});
 	}
@@ -5581,7 +5628,7 @@
 	function tmYaStamp(t) { t = new Date(t * 1000); return tmYaDate(t) + ' ' + tmYaClock(t); }
 	function tmYaExport() {
 		var box = document.getElementById('tm_ya_export'), id = tmYaChart.id, hours = tmYaChart.hours, title = tmYaChart.title, kind = tmYaChart.kind, busy = false;
-		var fail = function () { busy = false; alert(tmText.chartFailed); };
+		var fail = function () { busy = false; tmToast(tmText.chartFailed); };
 		var save = function (params) {
 			tmGroupPost(params, function (res) {
 				busy = false;
@@ -5600,7 +5647,7 @@
 		};
 		box.innerHTML = '';
 		button(tmText.chartSend, function () {
-			if (!tmWho()) { busy = false; alert(tmText.chooseThis); return; }
+			if (!tmWho()) { busy = false; tmToast(tmText.chooseThis); return; }
 			tmYaPicture(function (blob) {
 				busy = false;
 				if (!blob) { fail(); return; }
@@ -5750,7 +5797,7 @@
 				if (b.shared) share.classList.add('tg-book-on');
 				row.appendChild(share);
 				row.appendChild(tmBookIcon('del', tmText.bookDelete, function () {
-					if (confirm(tmText.bookDeleteAsk.replace('%s', b.title))) tmGroupPost({mode: 'reader_delete', id: b.id}, tmBookLibrary, function () { tmBookNote(tmText.sendError); });
+					tmAsk(tmText.bookDeleteAsk.replace('%s', b.title), tmText.outDelete, function () { tmGroupPost({mode: 'reader_delete', id: b.id}, tmBookLibrary, function () { tmBookNote(tmText.sendError); }); });
 				}));
 			}
 			row.addEventListener('click', function () { tmBookOpen(b.id); });
@@ -6257,7 +6304,7 @@
 		tmBookTouch();
 		tmAudioPlaying = tmBook.audio;
 		button.classList.add('tg-wait');
-		var fail = function (code) { button.classList.remove('tg-wait'); alert(tmBookError(code)); };
+		var fail = function (code) { button.classList.remove('tg-wait'); tmToast(tmBookError(code)); };
 		fetch(location.pathname, {method: 'POST', body: data, credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (res) {
 			if (!res.id) { fail(res.error); return; }
 			return tmBookGet('mode=reader_book&id=' + res.id).then(function (book) {
@@ -6432,7 +6479,7 @@
 		list.scrollTop = fresh ? 0 : top;
 	}
 	function tmRssSend(i) {
-		if (!tmWho()) { alert(tmText.chooseThis); return; }
+		if (!tmWho()) { tmToast(tmText.chooseThis); return; }
 		tmFwdMsg = {text: i.title};
 		tmFwdList = [];
 		tmFwdCam = {action: 'rss_send', name: '', id: i.id};
@@ -6686,11 +6733,10 @@
 		};
 		if (tool != 'bluetooth') tmBleButton(buttons, tmText.tlRecords, function () { tmToolCardOf.open = !tmToolCardOf.open; draw(); });
 		tmBleButton(buttons, tmText.tlDelete, function () {
-			if (!confirm(tmText.tlDeleteAsk)) return;
-			(tool == 'bluetooth' ? [tmBleLive] : [tmToolLog]).forEach(function (set) {
+			tmAsk(tmText.tlDeleteAsk, tmText.outDelete, function () { (tool == 'bluetooth' ? [tmBleLive] : [tmToolLog]).forEach(function (set) {
 				Object.keys(set.last).forEach(function (k) { if (tmToolOf(k) == tool) { delete set.last[k]; delete set.saved[k]; } });
 			});
-			tmBleStore(function (s) { return s.delete(tmToolRows(tool)); }).then(draw);
+			tmBleStore(function (s) { return s.delete(tmToolRows(tool)); }).then(draw); });
 		});
 		card.appendChild(records);
 		draw();
@@ -7417,17 +7463,18 @@
 		row.appendChild(save);
 		tmBleButton(row, tmText.btCancel, function () { tmBle.edit = null; tmBleDraw(); });
 		if (x.id) tmBleButton(row, tmText.btDelete, function () {
-			if (!confirm(tmText.btDeleteAsk.replace('%s', x.name))) return;
-			tmBlePeople = tmBlePeople.filter(function (p) { return p !== x; });
-			tmBlePeopleSave();
-			d.who = undefined;
-			tmBle.edit = null;
-			tmBleDraw();
+			tmAsk(tmText.btDeleteAsk.replace('%s', x.name), tmText.btDelete, function () {
+				tmBlePeople = tmBlePeople.filter(function (p) { return p.id != x.id; });
+				tmBlePeopleSave();
+				d.who = undefined;
+				tmBle.edit = null;
+				tmBleDraw();
+			});
 		});
 		form.appendChild(row);
 		form.addEventListener('submit', function (e) {
 			e.preventDefault();
-			if (!name.value.trim() || !sex.value || !born.tmOk() || !height.tmOk()) { alert(tmText.btPersonBad); return; }
+			if (!name.value.trim() || !sex.value || !born.tmOk() || !height.tmOk()) { tmToast(tmText.btPersonBad); return; }
 			var isNew = !x.id;
 			Object.assign(x, {id: x.id || 'p' + Date.now().toString(36), name: name.value.trim(), sex: sex.value, born: +born.value, height: +height.value});
 			if (isNew) tmBlePeople.push(x);
@@ -7496,11 +7543,12 @@
 				if (own.key || d.need) tmBleButton(row, tmText.btKey, function () { tmBle.edit = {mac: d.mac, what: 'key'}; tmBleDraw(); });
 				if (d.sensor) tmBleButton(row, own.hide ? tmText.btShow : tmText.btHide, function () { turn({hide: own.hide ? 0 : 1, pin: 0}); });
 				if (d.sensor) tmBleButton(row, tmText.btClear, function () {
-					if (!confirm(tmText.btClearAsk.replace('%s', tmBleTitle(d)))) return;
-					Object.keys(tmBleLast).forEach(function (k) { if (k.indexOf(d.mac + '/') == 0) delete tmBleLast[k]; });
-					tmBleStore(function (s) { return s.delete(tmBleOf(d.mac)); });
-					tmBle.edit = null;
-					tmBleDraw();
+					tmAsk(tmText.btClearAsk.replace('%s', tmBleTitle(d)), tmText.outDelete, function () {
+						Object.keys(tmBleLast).forEach(function (k) { if (k.indexOf(d.mac + '/') == 0) delete tmBleLast[k]; });
+						tmBleStore(function (s) { return s.delete(tmBleOf(d.mac)); });
+						tmBle.edit = null;
+						tmBleDraw();
+					});
 				});
 				el.appendChild(row);
 				el.appendChild(tmEl('div', 'tg-ble-note', d.mac));
@@ -7522,7 +7570,7 @@
 					var v = input.value.trim();
 					if (edit == 'key') {
 						v = v.replace(/[\s:-]/g, '').toLowerCase();
-						if (v && !/^[0-9a-f]{32}$/.test(v)) { alert(tmText.btKeyHint); return; }
+						if (v && !/^[0-9a-f]{32}$/.test(v)) { tmToast(tmText.btKeyHint); return; }
 						tmBleOwn(d.mac, {key: v});
 						d.need = v ? '' : 'key';
 					} else tmBleOwn(d.mac, {name: v});
@@ -8167,7 +8215,7 @@
 			form.addEventListener('submit', function (e) {
 				e.preventDefault();
 				var mac = tmNetFixMac(macIn.value);
-				if (macIn.value.trim() && !mac) { alert(tmText.ntBadMac); return; }
+				if (macIn.value.trim() && !mac) { tmToast(tmText.ntBadMac); return; }
 				d.name = nameIn.value.trim();
 				if (mac != (d.mac || '')) { d.mac = mac; d.vendor = ''; if (mac) tmNetDo('makers', {macs: [mac]}); }
 				tmNet.edit = '';
@@ -8261,21 +8309,21 @@
 		var tool = tmNet.tool, host = (tmNet.host || '').trim(), params = {tool: tool, host: host};
 		if (tool == 'wake') {
 			var mac = tmNetFixMac(tmNet.mac || '');
-			if (!mac) { alert(tmText.ntBadMac); return; }
+			if (!mac) { tmToast(tmText.ntBadMac); return; }
 			tmNet.what = tmText.ntWake + ' ' + mac;
 			tmNet.lines = ['…'];
 			tmNetWake(mac);
 			return;
 		}
-		if (!host) { alert(tmText.ntNoHost); return; }
+		if (!host) { tmToast(tmText.ntNoHost); return; }
 		if (tool == 'block') {
 			var to = host.replace(/^\w+:\/\//, '').replace(/\/.*$/, '');
-			if (/^(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(to) || !/[.:]/.test(to)) { alert(tmText.ntPrivate); return; }
-			try { to = new URL('ftp://' + to).host; } catch (e) { alert(tmNetErrors.input); return; } // a name in Punycode; ftp keeps the ports 80 and 443
+			if (/^(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(to) || !/[.:]/.test(to)) { tmToast(tmText.ntPrivate); return; }
+			try { to = new URL('ftp://' + to).host; } catch (e) { tmToast(tmNetErrors.input); return; } // a name in Punycode; ftp keeps the ports 80 and 443
 			tmNetDo('open', {url: 'https://xn--90aoalmfj.xn--p1ai/' + to});
 			return;
 		}
-		if (tool == 'ports') { params.ports = tmNetPortsOf(tmNet.ports || ''); if (!params.ports.length) { alert(tmText.ntPortHint); return; } }
+		if (tool == 'ports') { params.ports = tmNetPortsOf(tmNet.ports || ''); if (!params.ports.length) { tmToast(tmText.ntPortHint); return; } }
 		if (tool == 'dns') { params.type = tmNet.type || 'A'; params.server = (tmNet.server || '').trim(); }
 		if (tool == 'tls') params.port = +tmNet.port || 443;
 		tmNet.what = {ping: tmText.ntPing, trace: tmText.ntTrace, ports: tmText.ntPorts, dns: 'DNS ' + (params.type || ''), http: 'HTTP', tls: 'TLS'}[tool] + ' ' + host;
@@ -9209,7 +9257,7 @@
 				var buttons = card.appendChild(tmEl('div', 'tg-ya-row tg-ya-buttons'));
 				tmBleButton(buttons, tmText.geoMarkNow, function () { tmGeo.marking = Date.now(); tmGeo.status = tmText.geoWait; tmGeoWatch(); tmGeoDraw(); });
 				if (mine) tmBleButton(buttons, tmText.geoForget, function () {
-					if (confirm(tmText.geoForgetAsk)) tmGroupPost({mode: 'geo_forget'}, function (res) { tmGeo.status = res.ok ? '' : tmText.geoNoAccess; tmGeoLoad(); }, function () { tmGeo.status = tmText.geoNoServer; tmGeoDraw(); });
+					tmAsk(tmText.geoForgetAsk, tmText.outDelete, function () { tmGroupPost({mode: 'geo_forget'}, function (res) { tmGeo.status = res.ok ? '' : tmText.geoNoAccess; tmGeoLoad(); }, function () { tmGeo.status = tmText.geoNoServer; tmGeoDraw(); }); });
 				});
 			}
 			card.appendChild(tmEl('div', 'tg-ble-note'));
@@ -9684,7 +9732,12 @@
 		return box;
 	}
 	function tmKnDo(what, id, on, ask) {
-		if (tmKn.doing || (ask && !confirm(ask))) return;
+		if (tmKn.doing || !tmKn.data) return;
+		if (ask) {
+			var of = tmKn.data.id;
+			tmAsk(ask, '', function () { if (tmKn.data && tmKn.data.id == of) tmKnDo(what, id, on); });
+			return;
+		}
 		tmKn.doing = what + id;
 		tmKn.status = tmText.knSending;
 		tmKnDraw();
@@ -10122,7 +10175,9 @@
 		tmMq.hush = setTimeout(function () { tmMq.status = ''; tmMqDraw(); }, bad ? 12000 : 5000);
 	}
 	function tmMqClear(topics, ask) {
-		if (!topics.length || !confirm(ask)) return;
+		if (topics.length) tmAsk(ask, tmText.outDelete, function () { tmMqClearNow(topics); });
+	}
+	function tmMqClearNow(topics) {
 		var paths = topics.map(function (t) { return t.p; }), step = function () {
 			var part = paths.splice(0, 1000);
 			if (!part.length) { tmMqSay(tmText.mqDeleted); return; }
@@ -10502,7 +10557,7 @@
 		return view;
 	}
 	function tmChartSend(c, view) {
-		if (!tmWho()) { alert(tmText.chooseThis); return; }
+		if (!tmWho()) { tmToast(tmText.chooseThis); return; }
 		if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
 		tmFwdMsg = {image: '1'};
 		tmFwdList = [];
@@ -11009,10 +11064,9 @@
 		var btn = tmEl('button', 'tg-btn tg-danger', tmText.logout);
 		btn.type = 'button';
 		btn.addEventListener('click', function () {
-			if (!confirm(who ? tmText.logoutUserConfirm : tmText.logoutConfirm)) return;
-			fetch(location.pathname + '?ajax=1&mode=logout' + (who ? '&who=' + who : ''), {method: 'POST', credentials: 'same-origin'})
+			tmAsk(who ? tmText.logoutUserConfirm : tmText.logoutConfirm, tmText.logout, function () { fetch(location.pathname + '?ajax=1&mode=logout' + (who ? '&who=' + who : ''), {method: 'POST', credentials: 'same-origin'})
 				.then(function () { location.reload(); })
-				.catch(function () { location.reload(); });
+				.catch(function () { location.reload(); }); });
 		});
 		out.appendChild(btn);
 		out.appendChild(tmEl('div', 'tg-note', who ? tmText.logoutUserNote : tmText.logoutNote));
