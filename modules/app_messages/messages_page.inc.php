@@ -2125,6 +2125,8 @@ $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 $out['CONVERSATION_JSON'] = json_encode($conversation, $flags);
 $out['MORE_JSON'] = json_encode((object)$more, $flags);
 $out['MD_THEME'] = $md_theme;
+// the Android app compares it with that of its saved page: new code - the page is opened anew
+$out['PAGE_CODE'] = dechex(max((int)@filemtime(DIR_TEMPLATES . 'app_messages/action_usual.html'), (int)@filemtime(__FILE__)));
 $out['CHATS_JSON'] = json_encode($chats, $flags);
 $titles = array();
 foreach ($all_terminals as $name => $t) {
