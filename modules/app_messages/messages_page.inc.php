@@ -1252,7 +1252,7 @@ if (gr('mode') == 'keenetic' || gr('mode') == 'keenetic_do') {
     }
     $finish_session(); // the router may answer slowly
     if (gr('mode') == 'keenetic') {
-        $json_out(messagesKeeneticState($router, (string)gr('wan'), $cam_admin && !$peek));
+        $json_out(messagesKeeneticState($router, (string)gr('wan'), $cam_admin && !$peek, (bool)gr('apart', 'int')));
     }
     $error = ($peek || $_SERVER['REQUEST_METHOD'] != 'POST') ? 'no_access' : messagesKeeneticDo($router, (string)gr('do'), gr('id', 'int'), gr('on', 'int') ? 1 : 0, $cam_admin);
     DebMes('keenetic: ' . preg_replace('/\W/', '', (string)gr('do')) . ' ' . gr('id', 'int') . ' ' . gr('on', 'int') . ' by ' . ($me_user_key != '' ? $me_user_key : $me_name) . ($error != '' ? ' - ' . $error : ''), 'app_messages');

@@ -85,8 +85,86 @@ function messagesKeeneticStat($data)
     return (is_array($stat) && isset($stat['rxbytes'], $stat['txbytes'])) ? array((float)$stat['rxbytes'], (float)$stat['txbytes']) : null;
 }
 
+// Why there is no answer: the module does not tell it. -> array(HTTP code, error of curl, bytes of the answer)
+function messagesKeeneticProbe($router)
+{
+    $module = messagesKeeneticModule();
+    $ch = curl_init(($module->isIP($router['ADDRESS']) ? 'http://' : 'https://') . $router['ADDRESS'] . '/rci/show/version');
+    curl_setopt_array($ch, array(CURLOPT_COOKIE => (string)$router['COOKIES'], CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 6));
+    $body = curl_exec($ch);
+    $res = array((int)curl_getinfo($ch, CURLINFO_HTTP_CODE), curl_errno($ch), strlen((string)$body));
+    curl_close($ch);
+    return $res;
+}
+
+// The session is over and the refusal has no text: the module takes this for silence and does not sign in again
+function messagesKeeneticSignIn($router)
+{
+    ob_start();
+    try {
+        $cookies = messagesKeeneticModule()->auth($router['ADDRESS'], $router['LOGIN'], $router['PASSWORD']);
+    } catch (Throwable $e) {
+        $cookies = '';
+    }
+    ob_end_clean();
+    if (!is_string($cookies) || $cookies == '') {
+        return false;
+    }
+    $rec = array('ID' => $router['ID'], 'COOKIES' => $cookies);
+    SQLUpdate('keenetic_routers', $rec);
+    return true;
+}
+
+// The request for the page. A miss is looked into and asked again at once. $apart: the counters and the Mesh system are asked separately.
+// $why: '' or why there is no answer: login, timeout, connect, code of the answer
+function messagesKeeneticShow($router, $show, $wan, &$apart, &$why)
+{
+    $began = microtime(true);
+    $good = function ($answer) { return !empty($answer[0]['show']['system']); };
+    $request = function ($apart) use ($show, $wan) {
+        if ($apart) {
+            unset($show['mws']);
+        }
+        $list = array(array('show' => $show));
+        if ($wan != '' && !$apart) {
+            $list[] = array('show' => array('interface' => array('stat' => array('name' => $wan))));
+        }
+        return $list;
+    };
+    $why = '';
+    $answer = messagesKeeneticAsk($router, '', $request($apart));
+    if ($good($answer)) {
+        return $answer;
+    }
+    $first = microtime(true) - $began;
+    // the cycle of the module may have signed in meanwhile
+    $router = messagesKeeneticRouter($router['ID']);
+    list($code, $error, $size) = messagesKeeneticProbe($router);
+    $refused = in_array($code, array(401, 403));
+    if ($refused) {
+        // with a text the module has tried it already: not twice, the router may block the address
+        $why = $size || !messagesKeeneticSignIn($router) ? 'login' : '';
+    } elseif ($code != 200) {
+        $why = $code ? (string)$code : ($error == 28 ? 'timeout' : 'connect');
+    } elseif ($first > 8) {
+        $why = 'timeout';
+    }
+    if ($why == '') {
+        $router = $refused ? messagesKeeneticRouter($router['ID']) : $router;
+        $answer = messagesKeeneticAsk($router, '', $request($apart));
+        if (!$good($answer) && !$apart) {
+            $answer = messagesKeeneticAsk($router, '', $request(true));
+            $apart = $good($answer);
+        }
+        $why = $good($answer) ? '' : 'answer';
+    }
+    DebMes('Keenetic ' . $router['ID'] . ': no answer in ' . round($first, 1) . ' s, short request: HTTP ' . $code . ', curl ' . $error . ', ' . $size . ' bytes; '
+        . ($why != '' ? 'given up: ' . $why : 'asked again: ok' . ($apart ? ', counters and Mesh apart' : '')), 'app_messages');
+    return $why == '' ? $answer : null;
+}
+
 // What the router tells now. $wan - the active connection of the previous answer: its counters come in the same request
-function messagesKeeneticLive($router, $wan = '')
+function messagesKeeneticLive($router, $wan = '', $apart = false, &$why = '')
 {
     $wan = preg_match('~^[\w/.-]{1,60}$~', (string)$wan) ? (string)$wan : '';
     $stat = function ($name) {
@@ -97,18 +175,22 @@ function messagesKeeneticLive($router, $wan = '')
     if (!empty($router['MWS'])) {
         $show['mws'] = array('member' => $empty);
     }
-    $request = array(array('show' => $show));
-    if ($wan != '') {
-        $request[] = $stat($wan);
-    }
-    $answer = messagesKeeneticAsk($router, '', $request);
-    if (empty($answer[0]['show']['system'])) {
+    $answer = messagesKeeneticShow($router, $show, $wan, $apart, $why);
+    if (!$answer) {
         return null;
     }
     $now = microtime(true);
+    if ($apart) {
+        $wan = '';
+        $router = messagesKeeneticRouter($router['ID']);
+        $more = !empty($router['MWS']) ? messagesKeeneticAsk($router, '', array('show' => array('mws' => array('member' => $empty)))) : null;
+        if (isset($more['show']['mws'])) {
+            $answer[0]['show']['mws'] = $more['show']['mws'];
+        }
+    }
     $show = $answer[0]['show'] + array('interface' => array(), 'version' => array(), 'internet' => array(), 'ip' => array(), 'mws' => array());
     $system = $show['system'] + array('cpuload' => 0, 'uptime' => 0, 'memory' => '');
-    $live = array('t' => round($now, 2), 'cpu' => (int)$system['cpuload'], 'uptime' => (int)$system['uptime'], 'host' => isset($system['hostname']) ? (string)$system['hostname'] : '',
+    $live = array('t' => round($now, 2), 'apart' => $apart ? 1 : 0, 'cpu' => (int)$system['cpuload'], 'uptime' => (int)$system['uptime'], 'host' => isset($system['hostname']) ? (string)$system['hostname'] : '',
         'fw' => isset($show['version']['title']) ? (string)$show['version']['title'] : '');
     if (preg_match('~^(\d+)/(\d+)$~', (string)$system['memory'], $m) && $m[2] > 0) {
         $live['memory'] = array((int)$m[1] * 1024, (int)$m[2] * 1024);
@@ -230,15 +312,16 @@ function messagesKeeneticLive($router, $wan = '')
 }
 
 // Everything for the page: the tables of the module and the live data on top of them
-function messagesKeeneticState($router, $wan, $is_admin)
+function messagesKeeneticState($router, $wan, $is_admin, $apart = false)
 {
-    $live = messagesKeeneticLive($router, $wan);
+    $why = '';
+    $live = messagesKeeneticLive($router, $wan, $apart, $why);
     $hosts = $live ? $live['hosts'] : array();
     $faces = $live ? $live['faces'] : array();
     $link = (string)$router['HREF_FW'];
     $new = (string)$router['NEW_FIRMWARE'];
     $res = array('ok' => 1, 'id' => (int)$router['ID'], 'routers' => messagesKeeneticRouters(), 'admin' => $is_admin ? 1 : 0,
-        'title' => $router['TITLE'], 'model' => $router['MODEL'], 'online' => $live ? 1 : 0, 'internet' => $live ? $live['internet'] : ((int)$router['STATUS'] && (int)$router['INET_STATUS'] ? 1 : 0),
+        'title' => $router['TITLE'], 'model' => $router['MODEL'], 'online' => $live ? 1 : 0, 'why' => $why, 'internet' => $live ? $live['internet'] : ((int)$router['STATUS'] && (int)$router['INET_STATUS'] ? 1 : 0),
         'fw' => ($live && $live['fw'] != '') ? $live['fw'] : $router['FIRMWARE'], 'fw_new' => ($new != '' && $new != $router['FIRMWARE']) ? $new : '', 'fw_link' => preg_match('~^https?://~', $link) ? $link : '',
         'cycle' => (int)$router['REQ_PERIOD'] > 0 && time() - (int)gg('cycle_keeneticRun') < 120 ? 1 : 0, 'log' => '', 'devices' => array(), 'links' => array());
     foreach (SQLSelect("SELECT ID, TITLE, MAC, IP, STATUS, TYPE_CONNECT, REGISTERED, LOG, UPDATED FROM keenetic_devices WHERE ROUTER_ID=" . (int)$router['ID']) as $row) {
