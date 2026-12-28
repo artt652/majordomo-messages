@@ -632,7 +632,9 @@
 	.tg-geo-pic img, .tg-msg .tg-geo-pic img { position: absolute; width: 256px; height: 256px; max-width: none; max-height: none; border-radius: 0; margin: 0; }
 	.tg-geo-pic i { position: absolute; left: 50%; top: 50%; width: 22px; height: 30px; margin: -29px 0 0 -11px; line-height: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
 	.tg-geo-pic small { position: absolute; right: 0; bottom: 0; padding: 0 4px; font-size: 10px; line-height: 14px; color: #333; background: rgba(255,255,255,.75); }
-	.tg-tool { margin-top: 8px; }
+	.tg-tool { min-height: 0; overflow-y: auto; padding: 0 18px 18px; }
+	#tm_tool_modal .tg-dialog { position: relative; }
+	#tm_tool_modal .tg-info-title { flex: none; padding: 14px 48px 6px 18px; font-size: 16px; }
 	.tg-geo label, .tg-tool label { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; min-height: 28px; font-size: 14px; font-weight: normal; }
 	.tg-geo label > span, .tg-tool label > span { flex: 1; min-width: 0; }
 	.tg-geo input[type=checkbox], .tg-tool input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--tg-accent); }
@@ -1041,6 +1043,7 @@
 				<!-- меню чата (⋮): очистить историю — у себя; из панели управления — ещё у всех участников -->
 				<div class="tg-pop" id="tm_chat_menu">
 					<button type="button" id="tm_pin"></button>
+					<button type="button" id="tm_tool_settings"><#LANG_MESSAGES_SETTINGS#></button>
 					<button type="button" id="tm_clear_history"><#LANG_MESSAGES_CLEAR_HISTORY#></button>
 					[#if AS_ADMIN="1"#]<button type="button" class="tg-danger" id="tm_clear_history_all"><#LANG_MESSAGES_CLEAR_HISTORY_ALL#></button>[#endif AS_ADMIN#]
 				</div>
@@ -1109,6 +1112,15 @@
 
 	<!-- карточка чата: возможности и настройки терминала, участники, цвет аватарки -->
 	<!-- history of a sensor of a Yandex device -->
+	<!-- settings of a tool (Bluetooth, WiFi, network...); before the window of a chart, which opens over it -->
+	<div class="tg-modal" id="tm_tool_modal">
+		<div class="tg-dialog tg-info" role="dialog" aria-labelledby="tm_tool_title">
+			<button type="button" class="tg-icon tg-info-close" id="tm_tool_close" title="<#LANG_MESSAGES_MUSIC_CLOSE#>"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+			<div class="tg-info-title" id="tm_tool_title"></div>
+			<div class="tg-tool" id="tm_tool_body"></div>
+		</div>
+	</div>
+
 	<div class="tg-modal" id="tm_ya_modal">
 		<div class="tg-dialog tg-info" role="dialog" aria-labelledby="tm_ya_title">
 			<button type="button" class="tg-icon tg-info-close" id="tm_ya_close" title="<#LANG_MESSAGES_MUSIC_CLOSE#>"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -2058,7 +2070,7 @@
 		tmApp.classList.toggle('tg-no-chat', !chat);
 		if (!chat || !keep) tmApp.classList.toggle('tg-open', !!chat);
 		if (!chat) { tmMusPlace(); tmRenderChats(); return; }
-		if (!keep) tmPushChat();
+		if (!keep) { tmToolClose(); tmPushChat(); }
 		tmStore('chat_' + tmWho(), key);
 		document.getElementById('tm_chat_value').value = key;
 		tmAvatar(document.getElementById('tm_chat_avatar'), chat);
@@ -2084,7 +2096,8 @@
 		document.getElementById('tm_edit_group').style.display = (chat.type == 'group' && tmWho()) ? '' : 'none';
 		// меню ⋮ — у чатов терминалов (общий чат MajorDoMo и его комнаты ведёт ядро)
 		var clears = !tmShoutChat(key) && !tmToolChat(chat) && tmWho();
-		document.getElementById('tm_chat_menu_btn').style.display = (clears || tmCanPin) ? '' : 'none';
+		document.getElementById('tm_chat_menu_btn').style.display = (clears || tmCanPin || tmToolSet(chat)) ? '' : 'none';
+		document.getElementById('tm_tool_settings').style.display = tmToolSet(chat) ? '' : 'none';
 		['tm_clear_history', 'tm_clear_history_all'].forEach(function (id) {
 			if (document.getElementById(id)) document.getElementById(id).style.display = clears && (id == 'tm_clear_history' || chat.type != 'saved') ? '' : 'none';
 		});
@@ -2119,6 +2132,12 @@
 		if (tmViewHistory) { tmViewHistory = false; tmViewerClose(); return; }
 		if (!tmHistory) return;
 		tmHistory = false;
+		// the settings of a tool are open: only the window on top is closed
+		if (tmToolCardOf) {
+			if (document.querySelector('.tg-ask')) tmAskClose(); else if (tmFwdModal.classList.contains('tg-show')) tmForwardClose(); else if (tmYaModal.classList.contains('tg-show')) tmYaChartClose(); else tmToolClose();
+			tmPushChat();
+			return;
+		}
 		tmAskClose();
 		tmInfoClose();
 		tmGroupClose();
@@ -3281,6 +3300,7 @@
 		document.getElementById('tm_pin').textContent = tmPinText(tmCurrent);
 		tmChatMenu.classList.toggle('tg-show');
 	});
+	document.getElementById('tm_tool_settings').addEventListener('click', function () { tmChatMenu.classList.remove('tg-show'); tmToolOpen(tmChat(tmCurrent)); });
 	document.getElementById('tm_pin').addEventListener('click', function () { tmChatMenu.classList.remove('tg-show'); tmPin(tmCurrent); });
 	document.addEventListener('click', function (e) { if (!tmChatMenu.contains(e.target)) tmChatMenu.classList.remove('tg-show'); });
 	function tmClearHistory(all) {
@@ -6793,9 +6813,9 @@
 			return rows;
 		}).then(function () { return rows.sort(function (a, b) { return String(a.n).localeCompare(String(b.n)); }); });
 	}
-	// Lists that grow while something is searched for stand under the settings and can be folded; what is folded is kept in this device.
+	// Lists that grow while something is searched for stand last and can be folded; what is folded is kept in this device.
 	// The cookie has the keys of those that are not as they are at first
-	function tmFoldOpen(key) { return ((tmStore('folds') || '').split('-').indexOf(key) >= 0) == (key == 'bleothers' || key.indexOf('set') == 0); }
+	function tmFoldOpen(key) { return ((tmStore('folds') || '').split('-').indexOf(key) >= 0) == (key == 'bleothers'); }
 	// The heading that folds the body; -> function that changes its text
 	function tmFoldHead(box, body, key, draw) {
 		var text = '', title = function (t) {
@@ -6822,11 +6842,23 @@
 		fold.show(false);
 		return fold;
 	}
-	// The card under the tool
-	var tmToolCardOf = null;
-	function tmToolCard(list, tool, open) {
-		var box = tmEl('div', 'tg-rss tg-ya tg-tool'), card = tmEl('div', 'tg-ya-card');
-		tmFoldHead(box, card, 'set' + tool)(tmText.tlSettings);
+	// Settings of the tool: a window from the menu of the chat. tmToolCardOf - what is open, null - closed
+	var tmToolCardOf = null, tmToolModal = document.getElementById('tm_tool_modal'), tmToolBody = document.getElementById('tm_tool_body');
+	function tmToolSet(chat) { return ['bluetooth', 'wifi', 'net', 'cell', 'mqtt'].indexOf(chat.type) >= 0 || (chat.type == 'geo' && tmGeoApp()) || (chat.type == 'device' && tmDevApp()); }
+	function tmToolOpen(chat) {
+		document.getElementById('tm_tool_title').textContent = tmText.tlSettings + ' · ' + chat.title;
+		tmToolCard(chat.type);
+		tmToolModal.classList.add('tg-show');
+		tmToolBody.scrollTop = 0;
+	}
+	function tmToolClose() { tmToolModal.classList.remove('tg-show'); tmToolBody.innerHTML = ''; tmToolCardOf = null; }
+	document.getElementById('tm_tool_close').addEventListener('click', tmToolClose);
+	tmToolModal.addEventListener('click', function (e) { if (e.target == tmToolModal) tmToolClose(); });
+	// before the other handlers: Escape closes only the window on top
+	document.addEventListener('keydown', function (e) { if (e.key == 'Escape' && !document.querySelector('#tm_ya_modal.tg-show, #tm_fwd_modal.tg-show, .tg-ask')) tmToolClose(); }, true);
+	function tmToolCard(tool, open) {
+		var card = tmToolBody;
+		card.innerHTML = '';
 		var label = function (title, control) { var l = card.appendChild(tmEl('label', '')); l.appendChild(tmEl('span', '', title)); l.appendChild(control); };
 		var select = tmEl('select', ''), records = tmEl('div', '');
 		tmToolCardOf = {tool: tool, note: null, open: !!open};
@@ -6862,7 +6894,8 @@
 		});
 		card.appendChild(records);
 		draw();
-		if (tool == 'mqtt') { tmMqFrom(card, label); list.insertBefore(box, list.querySelector('.tg-fold')); tmToolDraw(); return; }
+		if (tool == 'mqtt') { tmMqFrom(card, label); tmToolDraw(); return; }
+		if (tool == 'bluetooth' && tmBleBack()) tmBleBackCard(card);
 		var note = function (text) { return card.appendChild(tmEl('div', 'tg-ble-note', text || '')); };
 		var turn = function (title, to) {
 			var input = tmEl('input', '');
@@ -6896,17 +6929,14 @@
 				}
 			}
 		}
-		list.insertBefore(box, list.querySelector('.tg-fold'));
 		tmToolDraw();
 	}
 	// the card is made anew: its settings have changed
 	function tmToolAgain() {
-		var list = document.getElementById('tm_list'), old = list.querySelector('.tg-tool'), top = list.scrollTop;
-		if (!old || !tmToolCardOf) return;
-		var open = tmToolCardOf.open;
-		old.remove();
-		tmToolCard(list, tmToolCardOf.tool, open);
-		list.scrollTop = top;
+		if (!tmToolCardOf) return;
+		var top = tmToolBody.scrollTop;
+		tmToolCard(tmToolCardOf.tool, tmToolCardOf.open);
+		tmToolBody.scrollTop = top;
 	}
 	// the broker is kept by the app, one for all tools; the password does not come back
 	function tmGiveForm(card) {
@@ -7733,27 +7763,33 @@
 		list.forEach(function (el, n) { if (box.children[n] !== el) box.insertBefore(el, box.children[n] || null); });
 		while (box.children.length > list.length) box.removeChild(box.lastChild);
 	}
+	// recording with the chat closed, in the settings
+	function tmBleBackCard(card) {
+		var row = card.appendChild(tmEl('div', 'tg-ya-row')), turn = tmEl('button', 'tg-ya-switch');
+		row.appendChild(tmEl('span', '', tmText.btBack));
+		turn.type = 'button';
+		turn.id = 'tm_ble_back';
+		turn.setAttribute('role', 'switch');
+		turn.setAttribute('aria-label', tmText.btBack);
+		turn.addEventListener('click', function () { tmBle.back = !tmBle.back; if (tmBle.back && !tmToolDays('bluetooth')) { tmToolChange('bluetooth', {days: 30}); tmToolAgain(); } tmBleBackSet(tmBle.back); tmBleBackDraw(); });
+		row.appendChild(turn);
+		card.appendChild(tmEl('div', 'tg-ble-note')).id = 'tm_ble_back_note';
+		tmBleBackDraw();
+	}
+	function tmBleBackDraw() {
+		var turn = document.getElementById('tm_ble_back');
+		if (!turn) return;
+		var count = Object.keys(tmBleChosen().sensors).length;
+		tmNetPut(document.getElementById('tm_ble_back_note'), !tmBle.back ? tmText.btBackNote : (count ? tmText.btBackOn.replace('%s', count) : tmText.btBackNone));
+		if (turn.getAttribute('aria-checked') != String(!!tmBle.back)) turn.setAttribute('aria-checked', String(!!tmBle.back));
+	}
 	function tmRenderBle() {
 		var list = document.getElementById('tm_list');
 		if (!list.querySelector('.tg-ble')) {
 			list.innerHTML = '';
 			var box = tmEl('div', 'tg-rss tg-ya tg-ble');
 			box.appendChild(tmEl('div', 'tg-ya-note'));
-			if (tmBleBack()) {
-				var back = tmEl('div', 'tg-ya-note'), row = tmEl('div', 'tg-ya-row'), turn = tmEl('button', 'tg-ya-switch');
-				row.appendChild(tmEl('span', '', tmText.btBack));
-				turn.type = 'button';
-				turn.id = 'tm_ble_back';
-				turn.setAttribute('role', 'switch');
-				turn.setAttribute('aria-label', tmText.btBack);
-				turn.addEventListener('click', function () { tmBle.back = !tmBle.back; if (tmBle.back && !tmToolDays('bluetooth')) { tmToolChange('bluetooth', {days: 30}); tmToolAgain(); } tmBleBackSet(tmBle.back); tmBleDraw(); });
-				row.appendChild(turn);
-				back.appendChild(row);
-				back.appendChild(tmEl('div', 'tg-ble-note'));
-				box.appendChild(back);
-			}
 			list.appendChild(box);
-			tmToolCard(list, 'bluetooth');
 			tmBle.main = tmFold('ble', [tmEl('div', 'tg-ya-grid')]);
 			tmBle.rest = tmFold('bleothers', [tmEl('div', 'tg-ya-grid')], tmBleDraw);
 			list.scrollTop = 0;
@@ -7803,11 +7839,7 @@
 		tmBle.rest.title(tmText.btOthers + ': ' + rest.length);
 		tmBle.rest.show(rest.length);
 		tmBlePlace(tmBle.rest.els[0], tmFoldOpen('bleothers') ? rest.map(tmBleCard) : []);
-		if (!box.children[1]) return;
-		var turn = document.getElementById('tm_ble_back'), count = Object.keys(tmBleChosen().sensors).length, about = box.children[1].lastChild;
-		text = !tmBle.back ? tmText.btBackNote : (count ? tmText.btBackOn.replace('%s', count) : tmText.btBackNone);
-		if (turn.getAttribute('aria-checked') != String(!!tmBle.back)) turn.setAttribute('aria-checked', String(!!tmBle.back));
-		if (about.textContent != text) about.textContent = text;
+		tmBleBackDraw();
 	}
 
 	// "WiFi nearby": only in the Android app (majordomo-messenger 1.12.0), it looks for networks while the chat is on the screen.
@@ -7950,7 +7982,6 @@
 			var box = tmEl('div', 'tg-rss tg-ya tg-wifi');
 			['tg-ya-note', 'tg-ya-card', 'tg-rss-tabs', 'tg-ya-card'].forEach(function (cls) { box.appendChild(tmEl('div', cls)); });
 			list.appendChild(box);
-			tmToolCard(list, 'wifi');
 			tmWifi.fold = tmFold('wifi', [tmEl('div', 'tg-wifi-list'), tmEl('div', 'tg-ya-row')]);
 			tmBleButton(tmWifi.fold.els[1], tmText.wfSendAll, tmWifiSendAll);
 			list.scrollTop = 0;
@@ -8232,7 +8263,6 @@
 			box.appendChild(tmEl('div', 'tg-rss-tabs'));
 			box.appendChild(tmEl('div', 'tg-net-body'));
 			list.appendChild(box);
-			tmToolCard(list, 'net');
 			tmNet.fold = tmFold('net', [tmEl('div', 'tg-ble-people tg-net-kinds'), tmEl('div', 'tg-wifi-list')]);
 			list.scrollTop = 0;
 			tmNetTab(tmNet.tab);
@@ -8821,7 +8851,6 @@
 				tmAppShare({text: tmCell.sims.map(function (sim) { return [(sim.slot === undefined || tmCell.sims.length < 2 ? '' : 'SIM ' + (sim.slot + 1) + ' · ') + tmCellHead(sim)].concat(sim.cells.map(function (c) { return tmCellName(c) + ' ' + (c.dbm === undefined ? '' : c.dbm + ' dBm') + '\n' + tmCellAbout(c).join('\n') + (tmCell.towers[tmCellId(c)] ? '\n' + tmCellTowerText(tmCell.towers[tmCellId(c)]) : ''); })).join('\n\n'); }).join('\n\n———\n\n'), items: []});
 			});
 			list.appendChild(box);
-			tmToolCard(list, 'cell');
 			tmCell.fold = tmFold('cell', [tmEl('div', 'tg-wifi-list')]);
 			list.scrollTop = 0;
 			tmCell.rows = {};
@@ -9293,7 +9322,6 @@
 			});
 			card('');
 			list.appendChild(box);
-			if (tmGeoApp()) tmToolCard(list, 'geo');
 			list.scrollTop = 0;
 			tmGeo.rows = {};
 			tmGeo.asked = 0;
@@ -9647,7 +9675,6 @@
 				tmAppShare({text: tmDevShown().filter(function (s) { return !s.locked; }).map(function (s) { return tmDevName(s) + ': ' + tmDevReading(s).replace(/\u00a0/g, ' '); }).concat(tmDevCards().filter(function (c) { return c[1].length; }).map(function (c) { return '\n' + c[0] + '\n' + c[1].join('\n'); })).join('\n').trim(), items: []});
 			});
 			list.appendChild(box);
-			if (tmDevApp()) tmToolCard(list, 'device');
 			list.scrollTop = 0;
 			tmDev.rows = {};
 			tmDevTab(tmDev.tab || (tmDevApp() ? 'system' : 'browser'));
@@ -10492,7 +10519,6 @@
 			find.appendChild(clear);
 			box.children[1].appendChild(find);
 			list.appendChild(box);
-			tmToolCard(list, 'mqtt');
 			list.scrollTop = 0;
 			tmMq.rows = {};
 			tmMq.again = tmMq.next = 0;
@@ -10501,7 +10527,7 @@
 		tmMqWatch();
 		tmMqDraw(true);
 	}
-	// under the chat in the app: through the server or right from the phone
+	// in the settings, in the app: through the server or right from the phone
 	function tmMqFrom(card, label) {
 		var note = function (text) { return card.appendChild(tmEl('div', 'tg-ble-note', text || '')); };
 		if (!tmGiveApp()) return;
