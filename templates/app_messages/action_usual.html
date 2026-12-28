@@ -538,6 +538,27 @@
 	.tg-ya-row select option { color: #000; }
 	.tg-ya-row input[type=color] { width: 56px; height: 34px; padding: 2px; border: 1px solid var(--tg-muted); border-radius: 10px; background: transparent; cursor: pointer; }
 	.tg-ya-buttons { flex-wrap: wrap; }
+	/* infrared remote */
+	.tg-rc { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 320px; margin: 10px auto 4px; }
+	.tg-rc-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 100%; }
+	.tg-rc-key { display: flex; align-items: center; justify-content: center; min-width: 50px; height: 46px; padding: 0 8px; border: 0; border-radius: 14px; background: var(--tg-input); color: var(--tg-text);
+		font-size: 17px; font-weight: 600; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .08s, background .08s; }
+	.tg-rc-key svg { flex: none; }
+	.tg-rc-key:active { transform: scale(.92); background: var(--tg-accent); color: #fff; }
+	.tg-rc-key.tg-rc-power, .tg-rc-rec { color: #e5484d; }
+	.tg-rc-pad { position: relative; display: grid; grid-template: "x1 up x2" 60px "left ok right" 72px "x3 down x4" 60px / 60px 72px 60px; border-radius: 50%; background: var(--tg-input); }
+	.tg-rc-pad > * { width: 100%; height: 100%; min-width: 0; padding: 0; border-radius: 30px; background: transparent; }
+	.tg-rc-up { grid-area: up; } .tg-rc-down { grid-area: down; } .tg-rc-left { grid-area: left; } .tg-rc-right { grid-area: right; }
+	.tg-rc-ok { grid-area: ok; }
+	.tg-rc-key.tg-rc-ok { border-radius: 50%; background: var(--tg-accent); color: #fff; }
+	.tg-rc-side { display: flex; align-items: center; border-radius: 23px; background: var(--tg-input); }
+	.tg-rc-side > span:not(.tg-rc-gap) { min-width: 44px; text-align: center; font-size: 12px; color: var(--tg-muted); }
+	.tg-rc-side .tg-rc-key { min-width: 46px; border-radius: 23px; background: transparent; }
+	.tg-rc-side .tg-rc-key:active, .tg-rc-pad .tg-rc-key:active { background: var(--tg-accent); }
+	.tg-rc-digits { display: grid; grid-template-columns: repeat(3, 72px); gap: 8px; }
+	.tg-rc-color { min-width: 56px; height: 24px; border-radius: 12px; }
+	.tg-rc-red { background: #e5484d; } .tg-rc-green { background: #30a46c; } .tg-rc-yellow { background: #f5c518; } .tg-rc-blue { background: #3b82f6; }
+	.tg-rc-other .tg-ya-btn { min-height: 34px; max-width: 100%; overflow-wrap: anywhere; }
 	.tg-ya-buttons > span { flex: 1 0 100%; }
 	.tg-ya-buttons .tg-ya-btn { min-height: 36px; max-width: 100%; overflow-wrap: anywhere; }
 	.tg-ya-more { border: 0; background: none; padding: 6px 0 0; font-size: 13px; color: var(--tg-accent); cursor: pointer; }
@@ -1265,7 +1286,7 @@
 		yaNoHistory: '<#LANG_MESSAGES_YANDEX_NO_HISTORY#>', yaEmpty: '<#LANG_MESSAGES_YANDEX_EMPTY#>',
 		yaMore: '<#LANG_MESSAGES_YANDEX_MORE#>', yaText: '<#LANG_MESSAGES_YANDEX_TEXT#>', yaSay: '<#LANG_MESSAGES_YANDEX_SAY#>', yaDo: '<#LANG_MESSAGES_YANDEX_DO#>',
 		yaOffline: '<#LANG_MESSAGES_YANDEX_OFFLINE#>', yaNoAuth: '<#LANG_MESSAGES_YANDEX_NO_AUTH#>', yaNoCycle: '<#LANG_MESSAGES_YANDEX_NO_CYCLE#>', yaFailed: '<#LANG_MESSAGES_YANDEX_FAILED#>', yaStation: '<#LANG_MESSAGES_YANDEX_STATION#>',
-		tuKeys: '<#LANG_MESSAGES_TUYA_KEYS#>', tuNoKeys: '<#LANG_MESSAGES_TUYA_NO_KEYS#>', tuNoAuth: '<#LANG_MESSAGES_TUYA_NO_AUTH#>', tuNoCycle: '<#LANG_MESSAGES_TUYA_NO_CYCLE#>', tuFailed: '<#LANG_MESSAGES_TUYA_FAILED#>', tuNoAnswer: '<#LANG_MESSAGES_TUYA_NO_ANSWER#>', tuNoHistory: '<#LANG_MESSAGES_TUYA_NO_HISTORY#>', tuRun: '<#LANG_MESSAGES_TUYA_RUN#>',
+		tuRemote: '<#LANG_MESSAGES_TUYA_REMOTE#>', tuVolume: '<#LANG_MESSAGES_TUYA_REMOTE_VOLUME#>', tuChannel: '<#LANG_MESSAGES_TUYA_REMOTE_CHANNEL#>', tuKeys: '<#LANG_MESSAGES_TUYA_KEYS#>', tuNoKeys: '<#LANG_MESSAGES_TUYA_NO_KEYS#>', tuNoAuth: '<#LANG_MESSAGES_TUYA_NO_AUTH#>', tuNoCycle: '<#LANG_MESSAGES_TUYA_NO_CYCLE#>', tuFailed: '<#LANG_MESSAGES_TUYA_FAILED#>', tuNoAnswer: '<#LANG_MESSAGES_TUYA_NO_ANSWER#>', tuNoHistory: '<#LANG_MESSAGES_TUYA_NO_HISTORY#>', tuRun: '<#LANG_MESSAGES_TUYA_RUN#>',
 		bookCancel: '<#LANG_MESSAGES_CANCEL#>', bookAll: '<#LANG_MESSAGES_READER_LIBRARY#>', bookAdd: '<#LANG_MESSAGES_READER_ADD#>', bookPaste: '<#LANG_MESSAGES_READER_PASTE#>', bookNew: '<#LANG_MESSAGES_READER_NEW#>', bookShared: '<#LANG_MESSAGES_READER_SHARED#>', bookShare: '<#LANG_MESSAGES_READER_SHARE#>',
 		bookUnshare: '<#LANG_MESSAGES_READER_UNSHARE#>', bookDelete: '<#LANG_MESSAGES_READER_DELETE#>', bookDeleteAsk: '<#LANG_MESSAGES_READER_DELETE_CONFIRM#>', bookEmpty: '<#LANG_MESSAGES_READER_EMPTY#>', bookTitle: '<#LANG_MESSAGES_READER_TITLE#>', bookText: '<#LANG_MESSAGES_READER_TEXT#>',
 		bookSave: '<#LANG_MESSAGES_READER_SAVE#>', bookLoading: '<#LANG_MESSAGES_READER_LOADING#>', bookChapter: '<#LANG_MESSAGES_READER_CHAPTER#>', bookPrev: '<#LANG_MESSAGES_READER_PREV#>', bookNext: '<#LANG_MESSAGES_READER_NEXT#>', bookVoice: '<#LANG_MESSAGES_READER_VOICE#>',
@@ -5311,6 +5332,104 @@
 		b.addEventListener('click', click);
 		return b;
 	}
+	// Infrared remote: Tuya gives only names of the keys, their places are found by the names.
+	// Names of the standard set (volume_up, one), of the lists for models (Vol+, CH-, 1) and Chinese ones
+	var tmRcNames = {
+		power: 'power|switch power|power ?(toggle|key)|on ?[/ ] ?off|电源|开关', poweron: 'power ?on|on|开机', poweroff: 'power ?off|off|关机',
+		source: 'source|input|signal|signal source|tv ?[/ ] ?av|av ?[/ ] ?tv|av|hdmi|信号源|输入|输入源', mute: 'mute|silent|静音',
+		up: 'up|arrow up|cursor up|nav(igate)? up|dpad up|上', down: 'down|arrow down|cursor down|nav(igate)? down|dpad down|下',
+		left: 'left|arrow left|cursor left|nav(igate)? left|dpad left|左', right: 'right|arrow right|cursor right|nav(igate)? right|dpad right|右',
+		ok: 'ok|confirm|enter|select|确定|确认', menu: 'menu|菜单', home: 'home|main ?page|homepage|smart|主页|首页', back: 'back|return|返回', exit: 'exit|quit|退出',
+		volup: 'v(ol(ume)?)? ?(\\+|up|add|plus)|音量 ?(\\+|加)', voldown: 'v(ol(ume)?)? ?(-|down|sub|minus|reduce)|音量 ?(-|减)',
+		chup: '(c|p|ch(annel)?|prog(ram)?) ?(\\+|up|add|plus)|频道 ?(\\+|加)', chdown: '(c|p|ch(annel)?|prog(ram)?) ?(-|down|sub|minus|reduce)|频道 ?(-|减)',
+		rewind: 'rew(ind)?|fast ?(back|backward|rewind)|backward|fb|快退', play: 'play|播放', playpause: 'play ?[/ ] ?pause|pause ?[/ ] ?play|播放/?暂停', pause: 'pause|暂停', stop: 'stop|停止',
+		forward: 'ff|(fast ?)?forward|快进', prev: 'prev(ious)?|last track|上一曲', next: 'next|next track|下一曲', record: 'rec(ord)?|录制',
+		red: 'red|红', green: 'green|绿', yellow: 'yellow|黄', blue: 'blue|蓝',
+		n1: '1|one', n2: '2|two', n3: '3|three', n4: '4|four', n5: '5|five', n6: '6|six', n7: '7|seven', n8: '8|eight', n9: '9|nine', n0: '0|zero',
+		dash: '-|--|-/--|--/-|1-/2-|digit', recall: 'recall|last|last channel|q\\.? ?view|jump|回看', info: 'info(rmation)?|display|显示', guide: 'guide|epg'
+	};
+	var tmRcPaths = {
+		power: 'M12 3v9M6.500 6.500a8 8 0 1 0 11 0', source: 'M3 12h11M10 8l4 4-4 4M14 4h6v16h-6', mute: 'M4 9v6h4l5 4V5L8 9zM17 9l4 6M21 9l-4 6',
+		up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', left: 'M15 6l-6 6 6 6', right: 'M9 6l6 6-6 6', menu: 'M4 7h16M4 12h16M4 17h16', home: 'M4 11l8-7 8 7M6 10v10h12V10', back: 'M9 6l-5 5 5 5M4 11h10a5 5 0 0 1 0 10h-3',
+		exit: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', rewind: 'M11 6l-7 6 7 6zM20 6l-7 6 7 6z', forward: 'M4 6l7 6-7 6zM13 6l7 6-7 6z',
+		prev: 'M6 5v14M19 5L9 12l10 7z', next: 'M18 5v14M5 5l10 7-10 7z', play: 'M8 5l11 7-11 7z', pause: 'M8 5v14M16 5v14', stop: 'M6 6h12v12H6z', playpause: 'M4 6l8 6-8 6zM16 6v12M20 6v12',
+		record: 'M12 6a6 6 0 1 0 .010 0z', info: 'M12 11v7M12 6v.500', recall: 'M4 9h11a5 5 0 0 1 0 10H8M8 5L4 9l4 4'
+	};
+	Object.keys(tmRcNames).forEach(function (k) { tmRcNames[k] = new RegExp('^(' + tmRcNames[k] + ')$'); });
+	function tmYaRemoteKeys(c) {
+		var keys = {}, other = [], used = 0;
+		c.items.forEach(function (item) {
+			var name = item.title.toLowerCase().replace(/＋/g, '+').replace(/[－–—]/g, '-').replace(/_/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(key|num(ber)?|digit|btn|button)[ -]?(?=.)/, '');
+			var place = Object.keys(tmRcNames).filter(function (k) { return !keys[k] && tmRcNames[k].test(name); })[0];
+			if (place) { keys[place] = item; used++; } else other.push(item);
+		});
+		return {keys: keys, other: other, used: used};
+	}
+	// null - too few known keys (a lamp, a fan): a list is better
+	function tmYaRemote(c, press) {
+		var found = tmYaRemoteKeys(c), keys = found.keys;
+		if (found.used < 4) return null;
+		var box = tmEl('div', 'tg-rc');
+		function key(name, cls, icon, text) {
+			var item = keys[name];
+			if (!item) return tmEl('span', 'tg-rc-gap ' + (cls || ''));
+			var b = tmEl('button', 'tg-rc-key ' + (cls || ''));
+			b.type = 'button';
+			b.title = item.title;
+			b.setAttribute('aria-label', item.title);
+			if (tmRcPaths[icon || name]) b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + tmRcPaths[icon || name] + '"/></svg>';
+			else b.textContent = text === undefined ? item.title : text;
+			b.addEventListener('click', function () {
+				if (navigator.vibrate) navigator.vibrate(15);
+				press(item);
+			});
+			return b;
+		}
+		// a row only of the keys that the remote has; all - with empty places
+		function row(cls, names, all, make) {
+			var have = names.filter(function (n) { return keys[n]; });
+			if (!have.length) return;
+			var line = tmEl('div', 'tg-rc-row ' + cls);
+			(all ? names : have).forEach(function (n) { line.appendChild(make ? make(n) : key(n)); });
+			box.appendChild(line);
+		}
+		row('', ['power', 'poweron', 'poweroff', 'source', 'mute'], false, function (n) { return key(n, n.indexOf('power') ? '' : 'tg-rc-power', n.indexOf('power') ? n : 'power'); });
+		['poweron', 'poweroff'].forEach(function (n) {
+			var b = keys[n] && Array.prototype.filter.call(box.querySelectorAll('.tg-rc-power'), function (x) { return x.title == keys[n].title; })[0];
+			if (b) b.textContent = keys[n].title;
+		});
+		if (keys.up || keys.down || keys.left || keys.right || keys.ok) {
+			var pad = tmEl('div', 'tg-rc-pad');
+			['up', 'left', 'ok', 'right', 'down'].forEach(function (n) { pad.appendChild(key(n, 'tg-rc-' + n, '', n == 'ok' ? 'OK' : undefined)); });
+			box.appendChild(pad);
+		}
+		row('', ['back', 'home', 'menu', 'exit', 'info', 'guide', 'recall']);
+		var sides = [['volup', 'voldown', tmText.tuVolume], ['chup', 'chdown', tmText.tuChannel]].filter(function (x) { return keys[x[0]] || keys[x[1]]; });
+		if (sides.length) {
+			var line = tmEl('div', 'tg-rc-row');
+			sides.forEach(function (x) {
+				var side = tmEl('div', 'tg-rc-side');
+				side.appendChild(key(x[1], '', 'minus'));
+				side.appendChild(tmEl('span', '', x[2]));
+				side.appendChild(key(x[0], '', 'plus'));
+				line.appendChild(side);
+			});
+			box.appendChild(line);
+		}
+		if (Object.keys(keys).some(function (n) { return /^n\d$/.test(n); })) {
+			var digits = tmEl('div', 'tg-rc-digits');
+			['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'dash', 'n0', ''].forEach(function (n) { digits.appendChild(key(n, '', '', n == 'dash' ? '-/--' : n.slice(1))); });
+			box.appendChild(digits);
+		} else if (keys.dash) found.other.push(keys.dash);
+		row('', ['prev', 'rewind', 'play', 'playpause', 'pause', 'stop', 'forward', 'next', 'record'], false, function (n) { return key(n, n == 'record' ? 'tg-rc-rec' : ''); });
+		row('', ['red', 'green', 'yellow', 'blue'], false, function (n) { return key(n, 'tg-rc-color tg-rc-' + n, '', ''); });
+		if (found.other.length) {
+			var rest = tmEl('div', 'tg-rc-row tg-rc-other');
+			found.other.forEach(function (i) { rest.appendChild(tmYaButton(i.title, function () { press(i); })); });
+			box.appendChild(rest);
+		}
+		return box;
+	}
 	function tmYaButton(text, click) {
 		var b = tmEl('button', 'tg-ya-btn', text);
 		b.type = 'button';
@@ -5385,6 +5504,8 @@
 			waits.push(value);
 			if (!shown) return;
 			if (c.type == 'range') { card.appendChild(tmYaRange(c.name, value, c, send)); return; }
+			var pad = c.keys ? tmYaRemote(c, function (i) { tmYaPost('set', c.id, i.value, c.command); }) : null;
+			if (pad) { card.appendChild(pad); return; }
 			var row = tmEl('div', 'tg-ya-row');
 			if (c.name) row.appendChild(tmEl('span', '', c.name));
 			if (c.type == 'toggle' && c.chart) row.appendChild(tmYaHistoryButton(c.chart, d.title + ' · ' + c.name));
@@ -5419,7 +5540,7 @@
 		d.controls.forEach(function (c) { if (c.top) control(c, true); });
 		if (rest.length) {
 			var keys = rest.every(function (c) { return c.keys; });
-			var more = tmEl('button', 'tg-ya-more', (keys ? tmText.tuKeys : tmText.yaMore) + (tmYa.open[d.id] ? ' ▴' : ' ▾'));
+			var more = tmEl('button', 'tg-ya-more', (keys ? (tmYaRemoteKeys(rest[0]).used > 3 ? tmText.tuRemote : tmText.tuKeys) : tmText.yaMore) + (tmYa.open[d.id] ? ' ▴' : ' ▾'));
 			more.type = 'button';
 			more.addEventListener('click', function () { tmYa.open[d.id] = !tmYa.open[d.id]; tmYaDraw(); });
 			card.appendChild(more);
