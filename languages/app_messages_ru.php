@@ -801,6 +801,7 @@ $dictionary = array(
 	'MESSAGES_NET_STATION'               => 'Яндекс Станция',
 	'MESSAGES_NET_BROKER'                => 'Брокер MQTT',
 	'MESSAGES_NET_OLD_APP'               => 'Определять устройства умного дома и мультимедиа умеет приложение 1.21.0 и новее',
+	'MESSAGES_KN_WAIT'                   => 'График появится через несколько секунд',
 	'MESSAGES_KN'                       => 'Keenetic',
 	'MESSAGES_KN_SUB'                   => 'роутер, устройства, подключения',
 	'MESSAGES_KN_ROUTER'                => 'Роутер',

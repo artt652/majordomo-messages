@@ -801,6 +801,7 @@ $dictionary = array(
 	'MESSAGES_NET_STATION'               => 'Yandex Station',
 	'MESSAGES_NET_BROKER'                => 'MQTT broker',
 	'MESSAGES_NET_OLD_APP'               => 'Version 1.21.0 of the app or newer recognizes smart home and media devices',
+	'MESSAGES_KN_WAIT'                   => 'The chart will appear in a few seconds',
 	'MESSAGES_KN'                       => 'Keenetic',
 	'MESSAGES_KN_SUB'                   => 'router, devices, connections',
 	'MESSAGES_KN_ROUTER'                => 'Router',
