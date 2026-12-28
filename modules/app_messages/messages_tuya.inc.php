@@ -319,6 +319,23 @@ function messagesTuyaTypes()
     return $list;
 }
 
+// Remotes and their hub have data points that only carry the infrared code (send_ir, delay, a switch for every key):
+// the module does not press keys with them, it has the learned codes in tuircommand
+function messagesTuyaIrService($cmd)
+{
+    static $remotes = null;
+    if ($remotes === null) {
+        $remotes = array();
+        foreach (SQLSelect("SELECT c.DEVICE_ID FROM tucommands c JOIN tudevices d ON d.ID=c.DEVICE_ID LEFT JOIN tuvalues v ON v.ID=c.ID"
+            . " WHERE (d.IR_FLAG=1 AND c.ALIAS='control') OR c.ALIAS IN ('ir_code', 'ir_send', 'key_study') OR (c.ALIAS='control' AND v.VALUE IN ('send_ir', 'study', 'study_key', 'study_exit'))"
+            . " UNION SELECT c.DEVICE_ID FROM tucommands c JOIN turange r ON r.COMMAND_ID=c.ID WHERE r.RANGE_DESCRIPTION='send_ir'") as $row) {
+            $remotes[$row['DEVICE_ID']] = 1;
+        }
+    }
+    // a hub can also be a thermometer
+    return isset($remotes[$cmd['DEVICE_ID']]) && $cmd['TITLE'] != 'online' && !preg_match('/temperature|humidity|battery/', (string)$cmd['ALIAS']);
+}
+
 // Data points with their values and allowed words, $where - SQL
 function messagesTuyaCommands($where = '1')
 {
@@ -330,6 +347,9 @@ function messagesTuyaCommands($where = '1')
         }
     }
     foreach (SQLSelect("SELECT c.*, v.VALUE FROM tucommands c LEFT JOIN tuvalues v ON v.ID=c.ID WHERE $where ORDER BY c.DEVICE_ID, c.TITLE+0, c.TITLE, c.ID") as $row) {
+        if (messagesTuyaIrService($row)) {
+            continue;
+        }
         $row['RANGE'] = isset($ranges[$row['ID']]) ? array_values(array_unique($ranges[$row['ID']])) : array();
         $list[] = $row;
     }
@@ -352,7 +372,9 @@ function messagesTuyaDevices()
             $buttons[$row['DEVICE_ID']][] = array('value' => (string)$row['ID'], 'title' => (string)$row['TITLE']);
         }
     }
-    foreach (SQLSelect("SELECT ID, TITLE, TYPE, IR_FLAG FROM tudevices ORDER BY TITLE, ID") as $row) {
+    $devices = SQLSelect("SELECT ID, TITLE, TYPE, IR_FLAG, DEV_ID, MESH_ID FROM tudevices ORDER BY TITLE, ID");
+    $hubs = array_flip(array_filter(array_column($devices, 'MESH_ID'), 'strlen'));
+    foreach ($devices as $row) {
         $mine = isset($commands[$row['ID']]) ? $commands[$row['ID']] : array();
         $codes = $switches = array();
         foreach ($mine as $cmd) {
@@ -395,8 +417,11 @@ function messagesTuyaDevices()
             $device['controls'][] = $control;
         }
         if (isset($buttons[$row['ID']])) {
-            $device['controls'][] = array('id' => (int)$row['ID'], 'type' => 'buttons', 'command' => 'ir', 'name' => '', 'value' => '', 'items' => $buttons[$row['ID']], 'chart' => 0)
+            $device['controls'][] = array('id' => (int)$row['ID'], 'type' => 'buttons', 'command' => 'ir', 'name' => '', 'value' => '', 'items' => $buttons[$row['ID']], 'keys' => 1, 'chart' => 0)
                 + (count($buttons[$row['ID']]) <= 12 ? array('top' => 1) : array());
+        } elseif (!empty($row['IR_FLAG']) && !isset($hubs[$row['DEV_ID']]) && !count($device['controls']) && empty($device['on'])) {
+            $device['controls'][] = array('id' => (int)$row['ID'], 'type' => 'buttons', 'command' => 'ir_load', 'name' => '', 'value' => '', 'top' => 1, 'chart' => 0,
+                'items' => array(array('value' => '1', 'title' => messagesLang('MESSAGES_TUYA_KEYS_LOAD'))));
         }
         $list[] = $device;
     }
@@ -443,15 +468,15 @@ function messagesTuyaCloudError($json)
     return strpos($code, 'SESSION') !== false ? 'auth' : ($code == 'DEVICE_OFFLINE' ? 'offline' : 'tuya');
 }
 
-// $command: '' - a new value of a data point, scene - run it, ir - press a button of a remote. Returns '' or an error
+// $command: '' - a new value of a data point, scene - run it, ir - press a button of a remote, ir_load - get its buttons. Returns '' or an error
 function messagesTuyaSet($id, $value, $command = '')
 {
-    if ($command == 'scene' || $command == 'ir') {
-        $device = SQLSelectOne("SELECT ID, TITLE, DEV_ID, TYPE FROM tudevices WHERE ID=" . (int)$id);
-        if (empty($device['ID']) || ($command == 'scene' && $device['TYPE'] != 'scene')) {
+    if ($command == 'scene' || $command == 'ir' || $command == 'ir_load') {
+        $device = SQLSelectOne("SELECT ID, TITLE, DEV_ID, TYPE, IR_FLAG FROM tudevices WHERE ID=" . (int)$id);
+        if (empty($device['ID']) || ($command == 'scene' && $device['TYPE'] != 'scene') || ($command == 'ir_load' && empty($device['IR_FLAG']))) {
             return 'not_found';
         }
-        $error = $command == 'scene' ? messagesTuyaScene($device) : messagesTuyaButton($device, (int)$value);
+        $error = $command == 'scene' ? messagesTuyaScene($device) : ($command == 'ir' ? messagesTuyaButton($device, (int)$value) : messagesTuyaKeysLoad($device));
         DebMes('Tuya: ' . $device['TITLE'] . ', ' . $command . ($error == '' ? '' : ': ' . $error), 'app_messages');
         return $error;
     }
@@ -556,6 +581,26 @@ function messagesTuyaScene($device)
         return messagesTuyaCloudError($module->TuyaWebRequest(array('action' => 'tuya.m.linkage.rule.trigger', 'gid' => $list['result'][0]['groupId'],
             'data' => array('ruleId' => $device['DEV_ID']), 'requiresSID' => 1)));
     });
+}
+
+// The module asks the cloud for the buttons when its page of remotes is opened: the same is done here
+function messagesTuyaKeysLoad($device)
+{
+    $error = messagesTuyaCall(function ($module) {
+        $tab = isset($GLOBALS['tab']) ? $GLOBALS['tab'] : null;
+        $GLOBALS['tab'] = 'ir';
+        $out = array();
+        try {
+            $module->search_tudevices($out);
+        } finally {
+            $GLOBALS['tab'] = $tab;
+        }
+        return '';
+    });
+    if ($error != '') {
+        return $error;
+    }
+    return SQLSelectOne("SELECT ID FROM tuircommand WHERE TITLE!='' AND DEVICE_ID=" . (int)$device['ID']) ? '' : 'keys';
 }
 
 function messagesTuyaButton($device, $id)

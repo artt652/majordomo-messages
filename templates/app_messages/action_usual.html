@@ -1265,7 +1265,7 @@
 		yaNoHistory: '<#LANG_MESSAGES_YANDEX_NO_HISTORY#>', yaEmpty: '<#LANG_MESSAGES_YANDEX_EMPTY#>',
 		yaMore: '<#LANG_MESSAGES_YANDEX_MORE#>', yaText: '<#LANG_MESSAGES_YANDEX_TEXT#>', yaSay: '<#LANG_MESSAGES_YANDEX_SAY#>', yaDo: '<#LANG_MESSAGES_YANDEX_DO#>',
 		yaOffline: '<#LANG_MESSAGES_YANDEX_OFFLINE#>', yaNoAuth: '<#LANG_MESSAGES_YANDEX_NO_AUTH#>', yaNoCycle: '<#LANG_MESSAGES_YANDEX_NO_CYCLE#>', yaFailed: '<#LANG_MESSAGES_YANDEX_FAILED#>', yaStation: '<#LANG_MESSAGES_YANDEX_STATION#>',
-		tuNoAuth: '<#LANG_MESSAGES_TUYA_NO_AUTH#>', tuNoCycle: '<#LANG_MESSAGES_TUYA_NO_CYCLE#>', tuFailed: '<#LANG_MESSAGES_TUYA_FAILED#>', tuNoAnswer: '<#LANG_MESSAGES_TUYA_NO_ANSWER#>', tuNoHistory: '<#LANG_MESSAGES_TUYA_NO_HISTORY#>', tuRun: '<#LANG_MESSAGES_TUYA_RUN#>',
+		tuKeys: '<#LANG_MESSAGES_TUYA_KEYS#>', tuNoKeys: '<#LANG_MESSAGES_TUYA_NO_KEYS#>', tuNoAuth: '<#LANG_MESSAGES_TUYA_NO_AUTH#>', tuNoCycle: '<#LANG_MESSAGES_TUYA_NO_CYCLE#>', tuFailed: '<#LANG_MESSAGES_TUYA_FAILED#>', tuNoAnswer: '<#LANG_MESSAGES_TUYA_NO_ANSWER#>', tuNoHistory: '<#LANG_MESSAGES_TUYA_NO_HISTORY#>', tuRun: '<#LANG_MESSAGES_TUYA_RUN#>',
 		bookCancel: '<#LANG_MESSAGES_CANCEL#>', bookAll: '<#LANG_MESSAGES_READER_LIBRARY#>', bookAdd: '<#LANG_MESSAGES_READER_ADD#>', bookPaste: '<#LANG_MESSAGES_READER_PASTE#>', bookNew: '<#LANG_MESSAGES_READER_NEW#>', bookShared: '<#LANG_MESSAGES_READER_SHARED#>', bookShare: '<#LANG_MESSAGES_READER_SHARE#>',
 		bookUnshare: '<#LANG_MESSAGES_READER_UNSHARE#>', bookDelete: '<#LANG_MESSAGES_READER_DELETE#>', bookDeleteAsk: '<#LANG_MESSAGES_READER_DELETE_CONFIRM#>', bookEmpty: '<#LANG_MESSAGES_READER_EMPTY#>', bookTitle: '<#LANG_MESSAGES_READER_TITLE#>', bookText: '<#LANG_MESSAGES_READER_TEXT#>',
 		bookSave: '<#LANG_MESSAGES_READER_SAVE#>', bookLoading: '<#LANG_MESSAGES_READER_LOADING#>', bookChapter: '<#LANG_MESSAGES_READER_CHAPTER#>', bookPrev: '<#LANG_MESSAGES_READER_PREV#>', bookNext: '<#LANG_MESSAGES_READER_NEXT#>', bookVoice: '<#LANG_MESSAGES_READER_VOICE#>',
@@ -5012,7 +5012,7 @@
 			if (key) delete ya.wait[key];
 			if (ya != tmYa) return;
 			tmYaDraw();
-			tmToast(error == 'auth' ? tmYaText('NoAuth') : (error == 'station' ? tmText.yaStation : (error == 'offline' ? tmText.tuNoAnswer : tmYaText('Failed'))));
+			tmToast(error == 'auth' ? tmYaText('NoAuth') : (error == 'station' ? tmText.yaStation : (error == 'offline' ? tmText.tuNoAnswer : (error == 'keys' ? tmText.tuNoKeys : tmYaText('Failed')))));
 		};
 		return tmPostPart(data).then(function (res) {
 			if (!res.ok) fail(res.error);
@@ -5418,7 +5418,8 @@
 		var rest = d.controls.filter(function (c) { return !c.top; });
 		d.controls.forEach(function (c) { if (c.top) control(c, true); });
 		if (rest.length) {
-			var more = tmEl('button', 'tg-ya-more', tmText.yaMore + (tmYa.open[d.id] ? ' ▴' : ' ▾'));
+			var keys = rest.every(function (c) { return c.keys; });
+			var more = tmEl('button', 'tg-ya-more', (keys ? tmText.tuKeys : tmText.yaMore) + (tmYa.open[d.id] ? ' ▴' : ' ▾'));
 			more.type = 'button';
 			more.addEventListener('click', function () { tmYa.open[d.id] = !tmYa.open[d.id]; tmYaDraw(); });
 			card.appendChild(more);
