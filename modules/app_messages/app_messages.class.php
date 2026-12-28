@@ -393,8 +393,16 @@ class app_messages extends module
         $group = !empty($make['ID']) ? $groups[messagesValuesGroup($make)] : array();
         if ($action == 'make' && $group && $_SERVER['REQUEST_METHOD'] == 'POST') {
             $chosen = isset($_POST['make']) && is_array($_POST['make']) ? array_map('intval', $_POST['make']) : array();
-            $out['VALUES_MADE'] = str_replace('%s', messagesValuesCreate($group, $chosen, isset($_POST['make_name']) && is_array($_POST['make_name']) ? $_POST['make_name'] : array(), (int)gr('make_room', 'int')),
-                $h(messagesLang('MESSAGES_TL_MADE')));
+            $made = messagesValuesObjects($group);
+            $count = messagesValuesCreate($group, $chosen, isset($_POST['make_name']) && is_array($_POST['make_name']) ? $_POST['make_name'] : array(), (int)gr('make_room', 'int'));
+            $out['VALUES_MADE'] = $group['TOOL'] == 'bluetooth' && $made ? $h(str_replace('%s', reset($made), messagesLang('MESSAGES_TL_ADDED'))) : str_replace('%s', $count, $h(messagesLang('MESSAGES_TL_MADE')));
+            $groups = messagesValuesGroups();
+            $group = array();
+        } elseif ($action == 'join' && $group && $_SERVER['REQUEST_METHOD'] == 'POST') {
+            $joined = messagesValuesJoin($group);
+            if ($joined) {
+                $out['VALUES_MADE'] = $h(str_replace(array('%1', '%2'), array($joined[0], implode(', ', $joined[1])), messagesLang('MESSAGES_TL_JOINED')));
+            }
             $groups = messagesValuesGroups();
             $group = array();
         }
@@ -419,6 +427,7 @@ class app_messages extends module
             $linked = count(array_filter($item['ROWS'], function ($row) { return $row['LINKED_OBJECT'] != ''; }));
             $out['VALUES'][] = array('DEVICE' => $h($shared ? '-' : $item['DEVICE']), 'TOOL_KEY' => $h($item['TOOL']), 'TOOL' => $tool, 'SOURCE' => $source, 'PART' => $h($item['NAME']),
                 'FROM' => $shared && $item['SOURCE'] != '' ? $h($item['SOURCE']) : '', 'UPDATED' => date('d.m.Y H:i', $item['UPDATED']), 'TIME' => $item['UPDATED'], 'LINKED' => $linked, 'TOTAL' => count($item['ROWS']),
+                'JOIN_ID' => $item['TOOL'] == 'bluetooth' && count(messagesValuesObjects($item)) > 1 ? (int)$item['ROWS'][0]['ID'] : '',
                 'MAKE_ID' => $plan ? (int)$item['ROWS'][0]['ID'] : '', 'ROWS' => array_map($view, $item['ROWS']));
         }
         $out['VALUES_COUNT'] = count($out['VALUES']);
@@ -430,8 +439,11 @@ class app_messages extends module
             foreach (messagesValuesPlan($group) as $id => $item) {
                 $shown = $view($item['ROW']);
                 $out['MAKE'][] = array('ID' => $id, 'NAME' => $shown['NAME'], 'VALUE' => $shown['VALUE'], 'TITLE' => $h($item['NAME']), 'CHOSEN' => $item['CHOSEN'] ? 1 : 0, 'WITH' => $item['WITH'] ? 1 : 0,
-                    'TYPE' => $h($item['WITH'] < 0 ? messagesLang('MESSAGES_TL_MAKE_BATTERY') : $devices->device_types[$item['TYPE']]['TITLE']));
+                    'TYPE' => $h($item['WITH'] ? messagesLang('MESSAGES_TL_MAKE_PROPERTY') : $devices->device_types[$item['TYPE']]['TITLE']));
             }
+            $made = $group['TOOL'] == 'bluetooth' ? messagesValuesObjects($group) : array();
+            $out['MAKE_ONE'] = $group['TOOL'] == 'bluetooth' ? 1 : 0;
+            $out['MAKE_INTO'] = $made ? $h(str_replace('%s', reset($made), messagesLang('MESSAGES_TL_MAKE_INTO'))) : '';
             $out['MAKE_COUNT'] = count($out['MAKE']);
             $out['MAKE_ID'] = (int)$make['ID'];
             $out['MAKE_GROUP'] = $h($group['NAME'] != '' ? $group['NAME'] : $group['SOURCE']);
