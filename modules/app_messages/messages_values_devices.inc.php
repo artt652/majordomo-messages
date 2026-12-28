@@ -108,10 +108,16 @@ function messagesValuesLinked($row)
     return $row['LINKED_OBJECT'] != '' && getObject($row['LINKED_OBJECT']);
 }
 
+// All readings of a sensor, of a network device and of a network go to one device; those of the phone itself - each to its own
+function messagesValuesOne($group)
+{
+    return in_array($group['TOOL'], array('bluetooth', 'net', 'wifi'));
+}
+
 // What can be made of a group: array(ID => array(ROW, NAME, TYPE, PROPERTY, SET, WITH - 1: a property of the device, CHOSEN))
 function messagesValuesPlan($group)
 {
-    if ($group['TOOL'] == 'bluetooth') {
+    if (messagesValuesOne($group)) {
         return messagesValuesPlanSensor($group);
     }
     $plan = array();
@@ -123,14 +129,9 @@ function messagesValuesPlan($group)
         }
         $kind = messagesValuesKind($row);
         $names = messagesValuesNames($row);
-        $name = $group['TOOL'] == 'wifi' && $group['PART'] != '' ? $names[0] . ' · ' . $names[1] . ' · ' . $row['SOURCE'] : ($group['PART'] != '' ? ($row['TOOL'] == 'net' ? $names[0] : $names[0] . ' · ' . $names[1]) : $row['SOURCE'] . ' · ' . $names[1]);
+        $name = $row['SOURCE'] . ' · ' . $names[1];
         $whole = $group['TOOL'] == 'device' && $kind == 'temperature' ? 'temperature_phone' : $kind;
         $plan[$row['ID']] = array('ROW' => $row, 'NAME' => trim($name, ' ·'), 'TYPE' => $type[0], 'PROPERTY' => $type[1], 'SET' => $type[2], 'WITH' => 0, 'CHOSEN' => !in_array($whole, $minor));
-    }
-    // the only device of a sensor has its name
-    $main = array_keys(array_filter($plan, function ($item) { return $item['CHOSEN']; }));
-    if ($group['NAME'] != '' && count($main) == 1) {
-        $plan[$main[0]]['NAME'] = $group['NAME'];
     }
     return $plan;
 }
@@ -138,7 +139,7 @@ function messagesValuesPlan($group)
 // The lower, the more it tells what the device is
 function messagesValuesRank($row)
 {
-    $kinds = array('opening', 'motion', 'moving', 'leak', 'smoke', 'temperature', 'humidity', 'moisture', 'weight', 'co2', 'power', 'illuminance');
+    $kinds = array('opening', 'motion', 'moving', 'leak', 'smoke', 'temperature', 'humidity', 'moisture', 'weight', 'co2', 'power', 'illuminance', 'presence', 'connected');
     $last = array('count', 'dewpoint', 'impedance', 'current', 'voltage', 'battery', 'battery_low');
     $kind = messagesValuesKind($row);
     $at = array_search($kind, $kinds);
@@ -174,19 +175,24 @@ function messagesValuesObjects($group)
     return $objects;
 }
 
-// One sensor is one device: its main reading gives the type, the others are properties of the same device
+// One sensor, network device or network is one device: its main reading gives the type, the others are properties of the same device
 function messagesValuesPlanSensor($group)
 {
     $rows = array_filter($group['ROWS'], function ($row) { return !messagesValuesLinked($row); });
     $made = messagesValuesObjects($group);
     $main = 0;
     $plan = array();
+    $title = $group['NAME'] != '' ? $group['NAME'] : $group['PART'];
+    if ($group['TOOL'] == 'wifi') {
+        // every phone has its own signal of the same network
+        $title = $group['PART'] != '' ? $title . ' · ' . $group['SOURCE'] : $group['SOURCE'] . ' · ' . messagesLang('MESSAGES_WIFI_MINE');
+    }
     foreach (messagesValuesSorted($rows) as $row) {
         $type = messagesValuesType($row);
         if (!$main && !$made && $type) {
             $main = $row['ID'];
         }
-        $plan[$row['ID']] = array('ROW' => $row, 'NAME' => $group['NAME'] != '' ? $group['NAME'] : $group['PART'], 'TYPE' => $type ? $type[0] : '', 'PROPERTY' => $type ? $type[1] : '',
+        $plan[$row['ID']] = array('ROW' => $row, 'NAME' => $title, 'TYPE' => $type ? $type[0] : '', 'PROPERTY' => $type ? $type[1] : '',
             'SET' => $type ? $type[2] : array(), 'WITH' => $main == $row['ID'] ? 0 : 1, 'CHOSEN' => true);
     }
     if (!$main) {
@@ -261,7 +267,7 @@ function messagesValuesAttach($rows, $title, $group)
 // Readings of one sensor that go to several devices are gathered in the main one; -> array(title of it, titles of those not needed any more)
 function messagesValuesJoin($group)
 {
-    $objects = $group['TOOL'] == 'bluetooth' ? messagesValuesObjects($group) : array();
+    $objects = messagesValuesOne($group) ? messagesValuesObjects($group) : array();
     if (count($objects) < 2) {
         return array();
     }
@@ -299,9 +305,9 @@ function messagesValuesCreate($group, $chosen, $names, $room)
 {
     $plan = array_intersect_key(messagesValuesPlan($group), array_flip($chosen));
     $room = $room && SQLSelectOne("SELECT ID FROM locations WHERE ID=" . (int)$room) ? (int)$room : 0;
-    $made = $group['TOOL'] == 'bluetooth' ? array_keys(messagesValuesObjects($group)) : array();
+    $made = messagesValuesOne($group) ? array_keys(messagesValuesObjects($group)) : array();
     $rest = array();
-    if ($group['TOOL'] == 'bluetooth') {
+    if (messagesValuesOne($group)) {
         $title = is_array($names) && $names ? reset($names) : '';
         $rest = array_map(function ($item) { return $item['ROW']; }, $plan);
         // the main reading may be not chosen: the next one takes its place
