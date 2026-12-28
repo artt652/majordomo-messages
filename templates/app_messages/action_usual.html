@@ -9371,7 +9371,7 @@
 		max += gap;
 		var x = function (t) { return left + (t - from) / (to - from) * (w - left - right); }, y = function (v) { return top + (max - v) / (max - min) * (h - top - bottom); };
 		[0, .5, 1].forEach(function (k) { var v = min + (max - min) * k; svg += '<line x1="' + left + '" x2="' + (w - right) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="' + c.grid + '"/><text x="' + (left - 5) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + tmDevShort(v) + '</text>'; });
-		svg += '<text x="' + left + '" y="' + (h - 4) + '">−' + (to - from > 100000 ? tmText.geoMins.replace('%s', Math.round((to - from) / 60000)) : Math.round((to - from) / 1000) + ' ' + tmText.clSec) + '</text>';
+		svg += '<text x="' + left + '" y="' + (h - 4) + '">−' + (to - from > 7200000 ? tmDevSpan(Math.round((to - from) / 1000)) : to - from > 100000 ? tmText.geoMins.replace('%s', Math.round((to - from) / 60000)) : Math.round((to - from) / 1000) + ' ' + tmText.clSec) + '</text>';
 		for (var k = 1; k <= count; k++) {
 			var color = count == 1 ? c.line : colors[k - 1];
 			// c.gap: nothing is drawn over a longer time without values
@@ -9484,7 +9484,7 @@
 		box.lastChild.style.display = cards.length || rows.length ? '' : 'none';
 	}
 	// "Keenetic": routers of the keenetic module. The page asks the server, the server asks the router
-	var tmKn = {miss: 0, heard: 0, tab: 'router', router: 0, data: null, asked: 0, wait: 5000, busy: false, show: 'online', open: {}, rows: {}, lines: {}, load: [], prev: {}, wan: '', kept: 0, saved: 0, status: '', doing: ''};
+	var tmKn = {miss: 0, heard: 0, tab: 'router', router: 0, data: null, asked: 0, wait: 5000, busy: false, show: 'online', open: {}, rows: {}, lines: {}, load: [], prev: {}, wan: '', span: 30, past: {sig: '', at: 0, step: 60, lines: {}}, kept: 0, saved: 0, status: '', doing: ''};
 	var tmKnWhy = {};
 	tmText.knWhy.split(';').forEach(function (s) { var m = s.split('='); tmKnWhy[m[0]] = m[1]; });
 	function tmKnWatch() {
@@ -9511,6 +9511,33 @@
 			if (res.ok) { tmKn.data = res; tmKnCount(res); }
 			tmKnDraw();
 		}, function () { tmKn.busy = false; tmKn.wait = 10000; tmKn.error = tmText.geoNoServer; tmKnDraw(); });
+	}
+	// Lines written by the server while nobody looked (the cycle cycle_app_messages_keenetic), only of what is on the screen
+	function tmKnAskLines() {
+		var d = tmKn.data, past = tmKn.past;
+		if (!d || !d.days) return;
+		var wan = 'wan:' + (d.live && d.live.wan ? d.live.wan.id : tmKn.wan);
+		var keys = tmKn.tab == 'router' ? ['load', wan] : tmKn.tab == 'links' ? [wan] : d.devices.filter(function (x) { return tmKn.open[x.mac]; }).map(function (x) { return x.mac; });
+		var sig = [d.id, tmKn.span].concat(keys).join(',');
+		if (!keys.length || (past.sig == sig && Date.now() - past.at < 60000)) return;
+		past.sig = sig;
+		past.at = Date.now();
+		tmGroupPost({mode: 'keenetic_lines', id: d.id, minutes: tmKn.span, keys: keys.join(',')}, function (res) {
+			if (!res.ok || past.sig != sig) return;
+			past.step = res.step * 1000;
+			past.lines = {};
+			past.of = d.id + ',' + tmKn.span;
+			Object.keys(res.lines).forEach(function (key) { past.lines[key] = res.lines[key].map(function (p) { return [Date.now() - (res.now - p[0]) * 1000, p[1], p[2]]; }); });
+			tmKnDraw();
+		}, function () { });
+	}
+	// What the page has seen itself, with what the server has written
+	function tmKnLine(key) {
+		var own = (key == 'load' ? tmKn.load : tmKn.lines[key]) || [], d = tmKn.data, past = d && d.days && tmKn.past.of == d.id + ',' + tmKn.span && tmKn.past.lines[key] || [];
+		if (!past.length) return own;
+		var last = past[past.length - 1][0];
+		if (tmKn.span > 30) return past.concat(own.filter(function (p) { return p[0] > last; }));
+		return past.filter(function (p) { return !own.some(function (o) { return Math.abs(o[0] - p[0]) < 45000; }); }).concat(own).sort(function (a, b) { return a[0] - b[0]; });
 	}
 	// speeds from the counters of two answers, Mbit/s: [time, down, up]
 	function tmKnSpeed(key, t, bytes) {
@@ -9580,19 +9607,19 @@
 	function tmKnTime(t) { return t ? tmYaStamp(t) : ''; }
 	function tmKnBand(b) { return b ? tmCellNumber(+b, b == '2.4' ? 1 : 0) + ' ' + tmText.dvGhz : ''; }
 	function tmKnType(x) { return {PPPoE: 'PPPoE', PPTP: 'PPTP', L2TP: 'L2TP', SSTP: 'SSTP', Wireguard: 'WireGuard', OpenVPN: 'OpenVPN', UsbModem: 'USB', UsbLte: 'LTE', UsbQmi: 'LTE', UsbDsl: 'DSL'}[x] || x; }
-	function tmKnPlot(names) { return {names: names, colors: ['#1e88e5', '#e08a00'], zero: true, gap: 60000}; }
+	function tmKnPlot(names) { return {names: names, colors: ['#1e88e5', '#e08a00'], zero: true, gap: tmKn.data && tmKn.data.days ? Math.max(150000, tmKn.past.step * 2.5) : 60000}; }
 	// the line of speeds is there before the first speed is known
 	function tmKnSpeeds(key, wait) { return tmKnRates(tmKnNow(key)) || (wait ? '↓ … · ↑ …' : ''); }
 	// [title, lines, chart, note]; chart: {line, title, unit, names, wait: the line will come}
 	function tmKnCards() {
 		var d = tmKn.data, l = d.live, wan = l && l.wan, count = d.devices.filter(function (x) { return x.online; }).length;
-		var speeds = tmKn.lines['wan:' + (wan ? wan.id : tmKn.wan)]; // without an answer the last lines stay
+		var speeds = tmKnLine('wan:' + (wan ? wan.id : tmKn.wan)); // without an answer the last lines stay
 		return [
 			['', tmDevLines([[tmText.dvModel, 'Keenetic ' + d.model.replace(/^Keenetic\s*/i, '')], [tmText.dvVersion, d.fw], d.fw_new && [tmText.knFwNew, d.fw_new], [tmText.knOnline, count + ' / ' + d.devices.length], l && [tmText.dvUp, tmDevSpan(l.uptime)], l && l.sessions && [tmText.knSessions, l.sessions[0] + ' / ' + l.sessions[1]]])],
 			[tmText.knInternet, tmDevLines([['', d.internet ? tmText.knYes : tmText.knNo], wan && [tmText.knVia, [wan.title || wan.id, tmKnType(wan.type)].filter(Boolean).join(' · ')], wan && ['IP', wan.ip], wan && wan.uptime && [tmText.knLasts, tmDevSpan(wan.uptime)], ['', wan && tmKnSpeeds('wan:' + wan.id, !!wan.bytes)]]),
 				{line: speeds, wait: !!(wan && wan.bytes), title: tmText.knSpeed, unit: tmText.knMbit, names: ['↓', '↑']}],
 			[tmText.knLoad, l ? [tmText.dvCpu + ': ' + l.cpu + '%' + (l.memory ? ' · ' + tmText.dvMemory + ': ' + Math.round(l.memory[0] / l.memory[1] * 100) + '% (' + tmDevBytes(l.memory[0]) + ' / ' + tmDevBytes(l.memory[1]) + ')' : '')] : [],
-				{line: tmKn.load, wait: !!l, title: tmText.knLoad, unit: '%', names: [tmText.dvCpu, tmText.dvMemory]}],
+				{line: tmKnLine('load'), wait: !!l, title: tmText.knLoad, unit: '%', names: [tmText.dvCpu, tmText.dvMemory]}],
 			['WiFi', ((l && l.wifi) || []).map(function (x) { return [tmKnBand(x.band), x.on ? [x.channel ? tmText.knChannel + ' ' + x.channel : '', x.width ? x.width + ' ' + tmText.knMhz : '', x.temp ? tmCellNumber(x.temp) + ' °C' : '', x.nets.filter(function (n, k, a) { return a.indexOf(n) == k; }).join(', ')].filter(Boolean).join(', ') : tmText.knOff].filter(Boolean).join(': '); })],
 			[tmText.knPorts, ((l && l.ports) || []).map(function (x) { return x.label + ': ' + (x.up ? (x.speed ? tmKnRate(x.speed) : tmText.knPlugged) + (x.half ? ', ' + tmText.knHalf : '') : '—'); })],
 			[tmText.knMesh, ((l && l.mesh) || []).map(function (x) { return (x.title || x.model) + ': ' + [x.title != x.model ? x.model : '', x.ip, x.fw, x.clients >= 0 ? tmText.knOnline + ' ' + x.clients : '', x.cpu >= 0 ? tmText.dvCpu + ' ' + x.cpu + '%' : '', x.uptime ? tmDevSpan(x.uptime) : ''].filter(Boolean).join(', '); })],
@@ -9677,7 +9704,7 @@
 		tmNetPut(row.side, x.online ? (p && p[1] + p[2] >= .01 ? (p[1] >= p[2] ? '↓ ' + tmKnRate(p[1]) : '↑ ' + tmKnRate(p[2])) : '') : (x.seen ? tmGeoAgo(x.seen) : ''));
 		if (open) {
 			tmNetPut(row.more, tmKnAbout(x).concat(x.log ? ['', x.log] : []).join('\n'));
-			tmKnChart(row.chart, {line: x.online ? tmKn.lines[x.mac] : null, wait: tmKnWaits(x), title: tmText.knSpeed + ': ' + name, unit: tmText.knMbit, names: ['↓', '↑']});
+			tmKnChart(row.chart, {line: x.online || tmKn.data.days ? tmKnLine(x.mac) : null, wait: tmKnWaits(x), title: tmText.knSpeed + ': ' + name, unit: tmText.knMbit, names: ['↓', '↑']});
 		}
 		return row.el;
 	}
@@ -9691,7 +9718,7 @@
 		tmNetPut(row.side, x.up ? tmText.knConnected : (x.on ? tmText.knWaiting : tmText.knOff));
 		if (open) {
 			tmNetPut(row.more, tmDevLines([['ID', x.face], ['IP', x.ip], x.up && x.uptime && [tmText.knLasts, tmDevSpan(x.uptime)], x.global && [tmText.knPriority, x.priority], [tmText.knChanged, tmKnTime(x.changed)]]).join('\n'));
-			tmKnChart(row.chart, x.main || (!d.live && x.face == tmKn.wan) ? {line: tmKn.lines['wan:' + x.face], wait: !!(d.live && d.live.wan && d.live.wan.bytes && d.live.wan.id == x.face), title: tmText.knSpeed + ': ' + title, unit: tmText.knMbit, names: ['↓', '↑']} : null);
+			tmKnChart(row.chart, x.main || (!d.live && x.face == tmKn.wan) ? {line: tmKnLine('wan:' + x.face), wait: !!(d.live && d.live.wan && d.live.wan.bytes && d.live.wan.id == x.face), title: tmText.knSpeed + ': ' + title, unit: tmText.knMbit, names: ['↓', '↑']} : null);
 		}
 		return row.el;
 	}
@@ -9710,7 +9737,7 @@
 		if (!list.querySelector('.tg-keenetic')) {
 			list.innerHTML = '';
 			var box = tmEl('div', 'tg-rss tg-ya tg-keenetic tg-net-body');
-			['tg-rss-tabs', 'tg-rss-tabs', 'tg-ya-note', 'tg-rss-tabs', 'tg-wifi-list', 'tg-ya-row tg-ya-buttons'].forEach(function (cls) { box.appendChild(tmEl('div', cls)); });
+			['tg-rss-tabs', 'tg-rss-tabs', 'tg-ya-note', 'tg-rss-tabs', 'tg-rss-tabs', 'tg-wifi-list', 'tg-ya-row tg-ya-buttons'].forEach(function (cls) { box.appendChild(tmEl('div', cls)); });
 			list.appendChild(box);
 			list.scrollTop = 0;
 			tmKn.rows = {};
@@ -9731,7 +9758,7 @@
 	function tmKnDraw() {
 		var box = document.querySelector('#tm_list .tg-keenetic'), d = tmKn.data;
 		if (!box) return;
-		var again = function () { box.children[4].innerHTML = ''; tmKn.rows = {}; tmKnDraw(); tmKnDraw(); }, count = function (on) { return d.devices.filter(function (x) { return !!x.online == on; }).length; };
+		var again = function () { box.children[5].innerHTML = ''; tmKn.rows = {}; tmKnDraw(); tmKnDraw(); }, count = function (on) { return d.devices.filter(function (x) { return !!x.online == on; }).length; };
 		tmKnChips(box.children[0], d ? d.routers.map(function (r) { return [r.id, r.title]; }) : [], d && d.id, function (id) {
 			if (id == d.id) return;
 			tmKnKeep();
@@ -9747,7 +9774,11 @@
 		tmNetPut(box.children[2], note);
 		box.children[2].style.display = note ? '' : 'none';
 		tmKnChips(box.children[3], d && tmKn.tab == 'devices' ? [['online', tmText.knOnline + ' ' + count(true)], ['traffic', tmText.knByTraffic], ['offline', tmText.knOffline + ' ' + count(false)]] : [], tmKn.show, function (show) { tmKn.show = show; again(); });
-		var place = box.children[4], buttons = box.children[5];
+		var spans = d && d.days ? [30, 360, 1440, 10080, 43200].filter(function (m) { return m <= d.days * 1440; }) : [];
+		if (spans.indexOf(tmKn.span) < 0) tmKn.span = 30;
+		tmKnChips(box.children[4], spans.map(function (m) { return [m, m < 60 ? tmText.geoMins.replace('%s', m) : m < 1440 ? tmText.geoHours.replace('%s', m / 60) : tmText.dvDays.replace('%s', m / 1440)]; }), tmKn.span, function (m) { tmKn.span = m; again(); });
+		tmKnAskLines();
+		var place = box.children[5], buttons = box.children[6];
 		if (!d) { place.innerHTML = ''; buttons.innerHTML = ''; buttons.removeAttribute('data-sig'); return; }
 		if (tmKn.tab == 'devices') tmBlePlace(place, tmKnSorted().map(tmKnDevice));
 		else if (tmKn.tab == 'links') tmBlePlace(place, d.links.slice().sort(function (a, b) { return b.main - a.main || b.up - a.up || (a.title || a.face).localeCompare(b.title || b.face); }).map(tmKnLink));

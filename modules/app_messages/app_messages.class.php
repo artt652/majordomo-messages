@@ -20,6 +20,7 @@ include_once(DIR_MODULES . 'app_messages/messages_rss.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_yandex.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_tuya.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_keenetic.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_keenetic_log.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_mqtt.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_net.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_geo.inc.php');
@@ -213,7 +214,13 @@ class app_messages extends module
             $out['SAVED'] = 'tuya';
         } elseif (gr('keenetic_save')) {
             $this->config['MESSAGES_KEENETIC_ACCESS'] = messagesKeeneticAccess(array('MESSAGES_KEENETIC_ACCESS' => gr('keenetic_access')));
+            $this->config['MESSAGES_KEENETIC_LOG'] = messagesKeeneticLogDays(array('MESSAGES_KEENETIC_LOG' => gr('keenetic_log')));
+            $this->config['MESSAGES_KEENETIC_LOG_PERIOD'] = messagesKeeneticLogPeriod(array('MESSAGES_KEENETIC_LOG_PERIOD' => gr('keenetic_log_period')));
             $this->saveConfig();
+            if (messagesKeeneticLogOn($this->config)) {
+                messagesKeeneticLogReady();
+                messagesKeeneticLogStart(true); // turned off, it exits by itself
+            }
             $out['SAVED'] = 'keenetic';
         } elseif (gr('mqtt_save')) {
             $this->config['MESSAGES_MQTT_ACCESS'] = messagesMqttAccess(array('MESSAGES_MQTT_ACCESS' => gr('mqtt_access')));
@@ -286,6 +293,9 @@ class app_messages extends module
         $out['TUYA_ACCESS'] = messagesTuyaAccess($this->config);
         $out['KEENETIC_ENABLED'] = messagesKeeneticEnabled() ? 1 : 0;
         $out['KEENETIC_ACCESS'] = messagesKeeneticAccess($this->config);
+        $out['KEENETIC_LOG'] = messagesKeeneticLogDays($this->config);
+        $out['KEENETIC_LOG_PERIOD'] = messagesKeeneticLogPeriod($this->config);
+        $out['KEENETIC_LOG_WAITS'] = $out['KEENETIC_ENABLED'] && messagesKeeneticLogOn($this->config) && (int)getGlobal(MESSAGES_KEENETIC_CYCLE . 'Run') < time() - 120 ? 1 : 0;
         $out['MQTT_MODULE'] = messagesMqttModule() ? 1 : 0;
         $out['MQTT_WAY'] = messagesMqttWay($this->config);
         $out['MQTT_SOURCE'] = messagesMqttSource($this->config);
@@ -965,6 +975,7 @@ class app_messages extends module
         SQLDropTable('messages_yandex_history');
         SQLDropTable('messages_geo');
         SQLDropTable('messages_values');
+        SQLDropTable('messages_keenetic_log');
         SQLDropTable('messages_tuya_history');
         SQLDropTable('messages_yandex_view');
         SQLDropTable('messages_books');

@@ -1242,8 +1242,8 @@ if (in_array(gr('mode'), array('mqtt', 'mqtt_news', 'mqtt_probe', 'mqtt_links', 
     $json_out($error == '' ? array('ok' => 1) : array('ok' => 0, 'error' => $error));
 }
 // Keenetic: the state of a router and commands to it
-if (gr('mode') == 'keenetic' || gr('mode') == 'keenetic_do') {
-    $router = $keenetic_on ? messagesKeeneticRouter(gr('mode') == 'keenetic' ? gr('id', 'int') : gr('router', 'int')) : null;
+if (gr('mode') == 'keenetic' || gr('mode') == 'keenetic_do' || gr('mode') == 'keenetic_lines') {
+    $router = $keenetic_on ? messagesKeeneticRouter(gr('mode') != 'keenetic_do' ? gr('id', 'int') : gr('router', 'int')) : null;
     if ($keenetic_on && !$router && gr('mode') == 'keenetic') {
         $router = SQLSelectOne("SELECT * FROM keenetic_routers ORDER BY ID LIMIT 1");
     }
@@ -1251,8 +1251,15 @@ if (gr('mode') == 'keenetic' || gr('mode') == 'keenetic_do') {
         $json_out(array('ok' => 0, 'error' => $keenetic_on ? 'gone' : 'no_access'));
     }
     $finish_session(); // the router may answer slowly
+    $keenetic_days = messagesKeeneticLogOn($this->config);
+    if ($keenetic_days) {
+        messagesKeeneticLogStart();
+    }
     if (gr('mode') == 'keenetic') {
-        $json_out(messagesKeeneticState($router, (string)gr('wan'), $cam_admin && !$peek, (bool)gr('apart', 'int')));
+        $json_out(messagesKeeneticState($router, (string)gr('wan'), $cam_admin && !$peek, (bool)gr('apart', 'int')) + array('days' => $keenetic_days));
+    }
+    if (gr('mode') == 'keenetic_lines') {
+        $json_out($keenetic_days ? array('ok' => 1) + messagesKeeneticLogLines($router, max(30, min($keenetic_days * 1440, gr('minutes', 'int'))), explode(',', (string)gr('keys')), $this->config) : array('ok' => 0, 'error' => 'off'));
     }
     $error = ($peek || $_SERVER['REQUEST_METHOD'] != 'POST') ? 'no_access' : messagesKeeneticDo($router, (string)gr('do'), gr('id', 'int'), gr('on', 'int') ? 1 : 0, $cam_admin);
     DebMes('keenetic: ' . preg_replace('/\W/', '', (string)gr('do')) . ' ' . gr('id', 'int') . ' ' . gr('on', 'int') . ' by ' . ($me_user_key != '' ? $me_user_key : $me_name) . ($error != '' ? ' - ' . $error : ''), 'app_messages');

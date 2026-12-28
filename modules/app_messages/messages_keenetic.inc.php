@@ -158,6 +158,13 @@ function messagesKeeneticShow($router, $show, $wan, &$apart, &$why)
         }
         $why = $good($answer) ? '' : 'answer';
     }
+    // the cycle that writes charts asks all day long: the same trouble is written once an hour
+    static $said = array();
+    $trouble = $router['ID'] . $code . $error . $why;
+    if (isset($said[$trouble]) && time() - $said[$trouble] < 3600) {
+        return $why == '' ? $answer : null;
+    }
+    $said[$trouble] = time();
     DebMes('Keenetic ' . $router['ID'] . ': no answer in ' . round($first, 1) . ' s, short request: HTTP ' . $code . ', curl ' . $error . ', ' . $size . ' bytes; '
         . ($why != '' ? 'given up: ' . $why : 'asked again: ok' . ($apart ? ', counters and Mesh apart' : '')), 'app_messages');
     return $why == '' ? $answer : null;
