@@ -417,8 +417,7 @@ function messagesTuyaDevices()
             $device['controls'][] = $control;
         }
         if (isset($buttons[$row['ID']])) {
-            $device['controls'][] = array('id' => (int)$row['ID'], 'type' => 'buttons', 'command' => 'ir', 'name' => '', 'value' => '', 'items' => $buttons[$row['ID']], 'keys' => 1, 'chart' => 0)
-                + (count($buttons[$row['ID']]) <= 12 ? array('top' => 1) : array());
+            $device['controls'][] = array('id' => (int)$row['ID'], 'type' => 'buttons', 'command' => 'ir', 'name' => '', 'value' => '', 'items' => $buttons[$row['ID']], 'keys' => 1, 'chart' => 0);
         } elseif (!empty($row['IR_FLAG']) && !isset($hubs[$row['DEV_ID']]) && !count($device['controls']) && empty($device['on'])) {
             $device['controls'][] = array('id' => (int)$row['ID'], 'type' => 'buttons', 'command' => 'ir_load', 'name' => '', 'value' => '', 'top' => 1, 'chart' => 0,
                 'items' => array(array('value' => '1', 'title' => messagesLang('MESSAGES_TUYA_KEYS_LOAD'))));

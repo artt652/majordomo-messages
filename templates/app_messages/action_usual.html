@@ -5021,9 +5021,10 @@
 		}, 4000);
 	}
 	// "Yandex devices" and "Tuya devices": the list is asked every 4 seconds while the chat is on the screen
+	function tmYaOpened() { var open = {}; (tmStore('tuya_open') || '').split('.').forEach(function (id) { if (id && id != 'none') open[id] = true; }); return open; }
 	var tmYaKinds = {}, tmYa = null;
 	['yandex', 'tuya'].forEach(function (kind) {
-		tmYaKinds[kind] = {kind: kind, devices: null, room: null, open: {}, wait: {}, text: {}, say: {}, live: 1, auth: 1, seq: 0, sig: '',
+		tmYaKinds[kind] = {kind: kind, devices: null, room: null, open: kind == 'tuya' ? tmYaOpened() : {}, wait: {}, text: {}, say: {}, live: 1, auth: 1, seq: 0, sig: '',
 			types: [], view: null, reload: false, rank: null, setup: false, edit: false};
 	});
 	// texts that name the module
@@ -5509,6 +5510,10 @@
 		row.appendChild(num);
 		return row;
 	}
+	// Tuya: open remotes and cards are remembered by this device; those that are gone are not kept
+	function tmYaOpenKeep() {
+		if (tmYa.kind == 'tuya') tmStore('tuya_open', tmYa.devices.filter(function (d) { return tmYa.open[d.id]; }).map(function (d) { return d.id; }).join('.') || 'none');
+	}
 	function tmYaCard(d) {
 		var st = d.station, on = d.on ? tmYaValue(d.on.id, d.on.value) : '', lit = d.on ? on == 1 : true;
 		var card = tmEl('div', 'tg-ya-card' + (d.online && lit ? '' : ' tg-ya-off')), head = tmEl('div', 'tg-ya-head'), name = tmEl('div', 'tg-ya-name');
@@ -5590,7 +5595,7 @@
 			var keys = rest.every(function (c) { return c.keys; });
 			var more = tmEl('button', 'tg-ya-more', (keys ? (tmYaRemoteKeys(rest[0]).used > 3 ? tmText.tuRemote : tmText.tuKeys) : tmText.yaMore) + (tmYa.open[d.id] ? ' ▴' : ' ▾'));
 			more.type = 'button';
-			more.addEventListener('click', function () { tmYa.open[d.id] = !tmYa.open[d.id]; tmYaDraw(); });
+			more.addEventListener('click', function () { tmYa.open[d.id] = !tmYa.open[d.id]; tmYaOpenKeep(); tmYaDraw(); });
 			card.appendChild(more);
 			rest.forEach(function (c) { control(c, tmYa.open[d.id]); });
 		}
