@@ -513,6 +513,8 @@
 	.tg-rss-foot span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.tg-rss .tg-more { align-self: center; }
 	.tg-lock-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+	.tg-ble-form .tg-net-url { flex-wrap: wrap; }
+	.tg-app .tg-ble-form .tg-net-url input { flex: 1 0 100%; width: 100%; max-width: none; font-size: 14px; font-weight: 400; }
 	.tg-lock-list a { padding: 8px 14px; border-radius: 16px; background: var(--tg-accent); color: #fff; text-decoration: none; }
 	/* "Yandex devices": cards by rooms */
 	.tg-ya { max-width: 1000px; }
@@ -8164,7 +8166,9 @@
 	}
 	// "Network devices": only in the Android app (majordomo-messenger 1.13.0). The app does the work: MajordomoApp.netDo({do: …}),
 	// the answers come to tmAppNet(). The devices are kept in this phone, by networks
-	var tmNet = {tab: 'devices', faces: null, lan: null, ext: {}, scan: null, saved: {}, own: '', open: '', edit: '', rows: {}, on: false, beat: 0, tool: 'ping', host: '', run: '', lines: [], macs: {}, status: '', raw: {}, look: null, smart: false, deep: false, kind: ''};
+	// the check of the break has an address of its own: the add-ons market of MajorDoMo, its list is over 300 KB
+	var tmNetMarket = 'https://connect.majordomohome.com/market/';
+	var tmNet = {tab: 'devices', faces: null, lan: null, ext: {}, scan: null, saved: {}, own: '', open: '', edit: '', rows: {}, on: false, beat: 0, tool: 'ping', host: '', site: tmNetMarket, run: '', lines: [], macs: {}, status: '', raw: {}, look: null, smart: false, deep: false, kind: ''};
 	try { tmNet.saved = JSON.parse(localStorage.getItem('tm_net')) || {}; } catch (e) { tmNet.saved = {}; }
 	try { tmNet.sure = JSON.parse(localStorage.getItem('tm_net_sure')) || {}; } catch (e) { tmNet.sure = {}; }
 	function tmNetHas() { return !!(window.MajordomoApp && window.MajordomoApp.netDo); }
@@ -8475,10 +8479,12 @@
 			i.addEventListener('input', function () { tmNet[key] = i.value; });
 			l.appendChild(tmEl('span', '', label));
 			l.appendChild(i);
+			if (label == tmText.ntUrl) l.className += ' tg-net-url';
 			form.appendChild(l);
 		};
 		if (tool == 'wake') field('MAC', 'mac', 'AA:BB:CC:DD:EE:FF');
-		else field(tool == 'http' || tool == 'stall' ? tmText.ntUrl : tmText.ntHost, 'host', tool == 'stall' ? 'https://example.com/file.png' : tool == 'http' ? 'https://example.com/' : (tool == 'block' ? '1.2.3.4:443' : '192.168.1.1'));
+		else if (tool == 'stall') field(tmText.ntUrl, 'site', tmNetMarket);
+		else field(tool == 'http' ? tmText.ntUrl : tmText.ntHost, 'host', tool == 'http' ? 'https://example.com/' : (tool == 'block' ? '1.2.3.4:443' : '192.168.1.1'));
 		if (tool == 'ports') field(tmText.ntPortList, 'ports', tmText.ntPortHint);
 		if (tool == 'tls') field(tmText.ntPort, 'port', '443');
 		if (tool == 'dns') {
@@ -8522,7 +8528,7 @@
 		return res;
 	}
 	function tmNetRun() {
-		var tool = tmNet.tool, host = (tmNet.host || '').trim(), params = {tool: tool, host: host};
+		var tool = tmNet.tool, host = (tool == 'stall' ? tmNet.site || tmNetMarket : tmNet.host || '').trim() || (tool == 'stall' ? tmNetMarket : ''), params = {tool: tool, host: host};
 		if (tool == 'wake') {
 			var mac = tmNetFixMac(tmNet.mac || '');
 			if (!mac) { tmToast(tmText.ntBadMac); return; }
