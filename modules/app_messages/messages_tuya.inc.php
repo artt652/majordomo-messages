@@ -211,12 +211,17 @@ function messagesTuyaColor($value)
 // What can be changed: toggle, range, list, buttons, color; array() - nothing
 function messagesTuyaControl($cmd)
 {
-    list($code) = messagesTuyaCode($cmd);
+    list($code, $number) = messagesTuyaCode($cmd);
     if (!messagesTuyaWritable($cmd) || messagesTuyaHidden($code)) {
         return array();
     }
     $value = (string)$cmd['VALUE'];
     $control = array('id' => (int)$cmd['ID'], 'type' => 'toggle', 'name' => messagesTuyaName($cmd), 'value' => $value, 'chart' => messagesTuyaChart($cmd));
+    // parts of one lamp: the window of the color puts them together
+    $parts = array('work_mode' => 'mode', 'bright_value' => 'bright', 'temp_value' => 'temp');
+    if (isset($parts[$code]) && $number == '') {
+        $control['part'] = $parts[$code];
+    }
     if ($cmd['VALUE_TYPE'] == 'bool' || $cmd['TITLE'] == 'state') {
         return $control;
     }

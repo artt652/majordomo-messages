@@ -547,7 +547,34 @@
 	.tg-ya-row b { min-width: 48px; text-align: right; font-weight: 500; white-space: nowrap; }
 	.tg-ya-row select, .tg-ya-row input[type=text], .tg-ya-row input[type=number], .tg-ya-row input[type=password] { flex: 1.6; min-width: 0; height: 34px; border: 1px solid var(--tg-muted); border-radius: 10px; padding: 0 8px; font-size: 16px; background: transparent; color: inherit; }
 	.tg-ya-row select option { color: #000; }
-	.tg-ya-row input[type=color] { width: 56px; height: 34px; padding: 2px; border: 1px solid var(--tg-muted); border-radius: 10px; background: transparent; cursor: pointer; }
+	.tg-ya-color { width: 56px; height: 34px; padding: 0; border: 1px solid var(--tg-muted); border-radius: 10px; box-shadow: inset 0 0 0 3px var(--tg-panel); cursor: pointer; flex: none; }
+	/* window of the color: a wheel of hue and saturation, brightness, numbers; white light on the second tab */
+	.tg-cp { position: fixed; z-index: 60; }
+	.tg-cp .tg-dialog { width: 340px; }
+	.tg-cp-title { padding: 14px 18px 10px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+	.tg-cp-body { padding: 0 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+	.tg-cp-tabs { display: flex; gap: 6px; }
+	.tg-cp-tabs button { flex: 1; padding: 8px; border: 0; border-radius: 10px; background: var(--tg-input); color: var(--tg-text); font-size: 14px; cursor: pointer; }
+	.tg-cp-tabs button.tg-sel { background: var(--tg-accent); color: #fff; font-weight: 600; }
+	.tg-cp-pane { display: flex; flex-direction: column; gap: 12px; }
+	.tg-cp-pane[hidden] { display: none; }
+	.tg-cp-wheel { position: relative; flex: none; width: 220px; height: 220px; margin: 2px auto 0; border-radius: 50%; cursor: crosshair; touch-action: none;
+		background: radial-gradient(circle at center, #fff 0%, rgba(255,255,255,0) 68%), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+	.tg-cp-wheel i { position: absolute; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 1px 5px rgba(0,0,0,.5); transform: translate(-50%, -50%); pointer-events: none; }
+	.tg-cp input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; margin: 4px 0; border-radius: 8px; outline-offset: 3px; cursor: pointer; background: linear-gradient(to right, #000, #fff); }
+	.tg-cp input[type=range].tg-cp-warm { background: linear-gradient(to right, #ff9838, #ffd9a8, #fff, #cfe0ff, #a9c6ff); }
+	.tg-cp input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid #888; cursor: pointer; }
+	.tg-cp input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid #888; }
+	.tg-cp-row { display: flex; align-items: center; gap: 6px; }
+	.tg-cp-row > span { width: 38px; flex: none; font-size: 12px; color: var(--tg-muted); }
+	.tg-cp-row > i { width: 34px; height: 34px; margin-right: 4px; flex: none; border-radius: 10px; border: 1px solid var(--tg-muted); }
+	.tg-app .tg-cp .tg-cp-row input { flex: 1; min-width: 0; width: 0; height: 34px; padding: 0 4px; border: 1px solid var(--tg-muted); border-radius: 10px; background: transparent; color: inherit; font-size: 16px; text-align: center; -moz-appearance: textfield; }
+	.tg-cp-row input::-webkit-inner-spin-button { display: none; }
+	.tg-cp-set { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+	.tg-cp-set button { aspect-ratio: 1; padding: 0; border: 1px solid rgba(127,127,127,.5); border-radius: 8px; cursor: pointer; }
+	.tg-cp-white { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+	.tg-cp-white div { display: flex; justify-content: space-between; }
+	.tg-cp .tg-buttons { justify-content: flex-end; }
 	.tg-ya-buttons { flex-wrap: wrap; }
 	/* infrared remote */
 	.tg-rc { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 320px; margin: 10px auto 4px; }
@@ -1317,6 +1344,7 @@
 		yaView: '<#LANG_MESSAGES_YANDEX_VIEW#>', yaGroup: '<#LANG_MESSAGES_YANDEX_GROUP#>', yaByRoom: '<#LANG_MESSAGES_YANDEX_GROUP_ROOM#>', yaByType: '<#LANG_MESSAGES_YANDEX_GROUP_TYPE#>', yaByNone: '<#LANG_MESSAGES_YANDEX_GROUP_NONE#>', yaSort: '<#LANG_MESSAGES_YANDEX_SORT#>', yaSortName: '<#LANG_MESSAGES_YANDEX_SORT_NAME#>', yaSortOn: '<#LANG_MESSAGES_YANDEX_SORT_ON#>', yaSortOwn: '<#LANG_MESSAGES_YANDEX_SORT_OWN#>',
 		yaOrder: '<#LANG_MESSAGES_YANDEX_ORDER#>', yaOrderHelp: '<#LANG_MESSAGES_YANDEX_ORDER_HELP#>', yaOrderDone: '<#LANG_MESSAGES_YANDEX_ORDER_DONE#>', yaOrderReset: '<#LANG_MESSAGES_YANDEX_ORDER_RESET#>', yaOrderFailed: '<#LANG_MESSAGES_YANDEX_ORDER_FAILED#>', yaUp: '<#LANG_MESSAGES_YANDEX_UP#>', yaDown: '<#LANG_MESSAGES_YANDEX_DOWN#>',
 		yaNoHistory: '<#LANG_MESSAGES_YANDEX_NO_HISTORY#>', yaEmpty: '<#LANG_MESSAGES_YANDEX_EMPTY#>',
+		cpColor: '<#LANG_MESSAGES_COLOR_TAB#>', cpWhite: '<#LANG_MESSAGES_COLOR_WHITE#>', cpBright: '<#LANG_MESSAGES_COLOR_BRIGHT#>', cpDone: '<#LANG_MESSAGES_MUSIC_DONE#>',
 		yaMore: '<#LANG_MESSAGES_YANDEX_MORE#>', yaText: '<#LANG_MESSAGES_YANDEX_TEXT#>', yaSay: '<#LANG_MESSAGES_YANDEX_SAY#>', yaDo: '<#LANG_MESSAGES_YANDEX_DO#>',
 		yaOffline: '<#LANG_MESSAGES_YANDEX_OFFLINE#>', yaNoAuth: '<#LANG_MESSAGES_YANDEX_NO_AUTH#>', yaNoCycle: '<#LANG_MESSAGES_YANDEX_NO_CYCLE#>', yaFailed: '<#LANG_MESSAGES_YANDEX_FAILED#>', yaStation: '<#LANG_MESSAGES_YANDEX_STATION#>',
 		tuRemote: '<#LANG_MESSAGES_TUYA_REMOTE#>', tuVolume: '<#LANG_MESSAGES_TUYA_REMOTE_VOLUME#>', tuChannel: '<#LANG_MESSAGES_TUYA_REMOTE_CHANNEL#>', tuKeys: '<#LANG_MESSAGES_TUYA_KEYS#>', tuNoKeys: '<#LANG_MESSAGES_TUYA_NO_KEYS#>', tuNoAuth: '<#LANG_MESSAGES_TUYA_NO_AUTH#>', tuNoCycle: '<#LANG_MESSAGES_TUYA_NO_CYCLE#>', tuFailed: '<#LANG_MESSAGES_TUYA_FAILED#>', tuNoAnswer: '<#LANG_MESSAGES_TUYA_NO_ANSWER#>', tuNoHistory: '<#LANG_MESSAGES_TUYA_NO_HISTORY#>', tuRun: '<#LANG_MESSAGES_TUYA_RUN#>',
@@ -2154,6 +2182,7 @@
 		if (tmViewHistory) { tmViewHistory = false; tmViewerClose(); return; }
 		if (!tmHistory) return;
 		tmHistory = false;
+		if (tmYaColorWin) { tmYaColorClose(); tmPushChat(); return; }
 		// the settings of a tool are open: only the window on top is closed
 		if (tmToolCardOf) {
 			if (document.querySelector('.tg-ask')) tmAskClose(); else if (tmFwdModal.classList.contains('tg-show')) tmForwardClose(); else if (tmYaModal.classList.contains('tg-show')) tmYaChartClose(); else tmToolClose();
@@ -5580,11 +5609,13 @@
 				row.classList.add('tg-ya-buttons');
 				c.items.forEach(function (i) { row.appendChild(tmYaButton(i.title, function () { tmYaPost('set', c.id, i.value, c.command); })); });
 			} else if (c.type == 'color') {
-				var color = document.createElement('input');
-				color.type = 'color';
-				color.value = value || '#ffffff';
+				var color = tmEl('button', 'tg-ya-color'), lamp = tmYaLamp(d);
+				color.type = 'button';
+				color.style.background = tmYaLampWhite(lamp) ? tmYaWarm(lamp.temp) : value || '#ffffff';
+				waits.push(color.style.background);
+				color.title = c.name;
 				color.setAttribute('aria-label', c.name);
-				color.addEventListener('change', function () { color.blur(); send(color.value); });
+				color.addEventListener('click', function () { tmYaColorOpen(d.title, c, lamp); });
 				row.appendChild(color);
 			} else {
 				var select = document.createElement('select');
@@ -5602,8 +5633,8 @@
 			card.appendChild(row);
 		};
 		// the main ones are always shown, the rest are under the button
-		var rest = d.controls.filter(function (c) { return !c.top; });
-		d.controls.forEach(function (c) { if (c.top) control(c, true); });
+		var rest = d.controls.filter(function (c) { return !c.top && c.type != 'color'; });
+		d.controls.forEach(function (c) { if (c.top || c.type == 'color') control(c, true); });
 		if (rest.length) {
 			var keys = rest.every(function (c) { return c.keys; });
 			var more = tmEl('button', 'tg-ya-more', (keys ? (tmYaRemoteKeys(rest[0]).used > 3 ? tmText.tuRemote : tmText.tuKeys) : tmText.yaMore) + (tmYa.open[d.id] ? ' ▴' : ' ▾'));
@@ -5614,6 +5645,180 @@
 		}
 		card.tmSig = JSON.stringify([d, waits, !!tmYa.open[d.id]]);
 		return card;
+	}
+	// Window of the color, the same as in the Lovelace module
+	function tmYaLamp(d) {
+		var lamp = {};
+		d.controls.forEach(function (c) { if (c.part) lamp[c.part] = c; });
+		return lamp;
+	}
+	function tmYaLampWhite(lamp) { return !!lamp.mode && tmYaValue(lamp.mode.id, lamp.mode.value) == 'white'; }
+	// the tint of white light: warm - neutral - cold
+	function tmYaWarm(c) {
+		var v = c ? tmYaValue(c.id, c.value) : '', t = c && v !== '' && c.max > c.min ? Math.max(0, Math.min(1, (v - c.min) / (c.max - c.min))) : .5;
+		var a = t < .5 ? [255, 184, 107] : [207, 224, 255], k = Math.abs(t - .5) * 2;
+		return tmHexOf(a.map(function (x) { return 255 + (x - 255) * k; }));
+	}
+	function tmHexOf(rgb) { return '#' + rgb.map(function (v) { return ('0' + Math.max(0, Math.min(255, Math.round(v))).toString(16)).slice(-2); }).join(''); }
+	function tmHexTo(hex) { var n = parseInt(String(hex).replace('#', ''), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+	function tmHsvOf(rgb) {
+		var r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255, max = Math.max(r, g, b), d = max - Math.min(r, g, b), h = 0;
+		if (d) h = 60 * (max == r ? ((g - b) / d + 6) % 6 : (max == g ? (b - r) / d + 2 : (r - g) / d + 4));
+		return [h, max ? d / max : 0, max];
+	}
+	function tmHsvTo(hsv) {
+		return [5, 3, 1].map(function (n) { var k = (n + hsv[0] / 60) % 6; return 255 * (hsv[2] - hsv[2] * hsv[1] * Math.max(0, Math.min(k, 4 - k, 1))); });
+	}
+	var tmYaColorWin = null, tmYaColorSet = ['#ff5555', '#ffb454', '#ffe066', '#5fd08a', '#5ec8d8', '#6ea8ff', '#8b7cff', '#ff7ac0', '#ffffff', '#ff6d00', '#ff0000', '#00c853', '#2962ff', '#aa00ff', '#00bcd4', '#ffd600'];
+	function tmYaColorClose() { if (tmYaColorWin) tmYaColorWin.tmClose(); }
+	function tmYaColorOpen(title, c, lamp) {
+		tmYaColorClose();
+		var ya = tmYa, back = document.activeElement, el = tmYaColorWin = tmEl('div', 'tg-modal tg-show tg-cp'), box = tmEl('div', 'tg-dialog'), body = tmEl('div', 'tg-cp-body');
+		// one command at a time and only the last value of each: a lamp does not keep up with a finger
+		var jobs = [], busy = false, timer = 0;
+		function run() {
+			clearTimeout(timer);
+			if (busy || !jobs.length) return;
+			if (ya != tmYa) { jobs = []; return; }
+			var job = jobs.shift();
+			busy = true;
+			if (job.c == c && lamp.mode) ya.wait[lamp.mode.id] = {value: 'colour', until: Date.now() + 10000}; // the server changes the mode itself
+			tmYaPost('set', job.c.id, job.value, '', job.c.id).then(function (ok) { busy = false; if (!ok) jobs = []; run(); });
+		}
+		function push(control, value) {
+			jobs = jobs.filter(function (j) { return j.c != control; });
+			jobs.push({c: control, value: value});
+			clearTimeout(timer);
+			timer = setTimeout(run, 180);
+		}
+		el.tmClose = function () {
+			run();
+			el.remove();
+			tmYaColorWin = null;
+			if (back && back.isConnected) back.focus();
+		};
+		box.setAttribute('role', 'dialog');
+		box.setAttribute('aria-modal', 'true');
+		box.setAttribute('aria-label', title + ' · ' + c.name);
+		box.appendChild(tmEl('div', 'tg-cp-title', title));
+		box.appendChild(body);
+
+		var pane = tmEl('div', 'tg-cp-pane'), wheel = pane.appendChild(tmEl('div', 'tg-cp-wheel')), dot = wheel.appendChild(tmEl('i', '')), fields = {};
+		var start = tmYaValue(c.id, c.value), hsv = tmHsvOf(tmHexTo(/^#[0-9a-f]{6}$/i.test(start) ? start : '#ffffff'));
+		if (!hsv[2]) hsv[2] = 1;
+		var level = pane.appendChild(document.createElement('input'));
+		level.type = 'range';
+		level.min = 1;
+		level.max = 100;
+		level.setAttribute('aria-label', tmText.cpBright);
+		function row(name, keys) {
+			var r = pane.appendChild(tmEl('div', 'tg-cp-row'));
+			if (name) r.appendChild(tmEl('span', '', name));
+			keys.forEach(function (k) {
+				var i = r.appendChild(document.createElement('input'));
+				i.type = k[1] ? 'number' : 'text';
+				if (k[1]) { i.min = 0; i.max = k[1]; i.inputMode = 'numeric'; } else { i.maxLength = 7; i.spellcheck = false; i.autocomplete = 'off'; }
+				i.setAttribute('aria-label', k[0]);
+				i.addEventListener('input', function () { typed(k[0]); });
+				i.addEventListener('blur', function () { draw(); });
+				fields[k[0]] = i;
+			});
+			return r;
+		}
+		var show = tmEl('i', ''), first = row('', [['HEX']]);
+		first.insertBefore(show, first.firstChild);
+		row('RGB', [['R', 255], ['G', 255], ['B', 255]]);
+		row('HSV', [['H', 360], ['S', 100], ['V', 100]]);
+		var set = pane.appendChild(tmEl('div', 'tg-cp-set'));
+		tmYaColorSet.forEach(function (hex) {
+			var b = set.appendChild(tmEl('button', ''));
+			b.type = 'button';
+			b.style.background = hex;
+			b.title = hex;
+			b.setAttribute('aria-label', hex);
+			b.addEventListener('click', function () { hsv = tmHsvOf(tmHexTo(hex)); draw(true); });
+		});
+		function draw(send) {
+			var rgb = tmHsvTo(hsv), hex = tmHexOf(rgb), a = hsv[0] * Math.PI / 180;
+			dot.style.left = 50 + Math.sin(a) * hsv[1] * 50 + '%';
+			dot.style.top = 50 - Math.cos(a) * hsv[1] * 50 + '%';
+			level.value = Math.round(hsv[2] * 100);
+			level.style.background = 'linear-gradient(to right, #000, ' + tmHexOf(tmHsvTo([hsv[0], hsv[1], 1])) + ')';
+			show.style.background = hex;
+			var put = {HEX: hex.toUpperCase(), R: rgb[0], G: rgb[1], B: rgb[2], H: hsv[0], S: hsv[1] * 100, V: hsv[2] * 100};
+			Object.keys(put).forEach(function (k) { if (fields[k] != document.activeElement) fields[k].value = k == 'HEX' ? put[k] : Math.round(put[k]); });
+			if (send) push(c, hex);
+		}
+		function typed(key) {
+			if (key == 'HEX') {
+				if (!/^#?[0-9a-f]{6}$/i.test(fields.HEX.value.trim())) return;
+				hsv = tmHsvOf(tmHexTo(fields.HEX.value.trim()));
+			} else {
+				var of = function (k) { return Math.max(0, Math.min(+fields[k].max, parseFloat(fields[k].value) || 0)); };
+				if (fields[key].value === '') return;
+				hsv = 'RGB'.indexOf(key) >= 0 ? tmHsvOf([of('R'), of('G'), of('B')]) : [of('H') % 360, of('S') / 100, of('V') / 100];
+			}
+			draw(true);
+		}
+		function pick(e) {
+			var r = wheel.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+			hsv[0] = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360; // 0 on top, clockwise
+			hsv[1] = Math.min(1, Math.sqrt(x * x + y * y) / (r.width / 2));
+			draw(true);
+		}
+		wheel.addEventListener('pointerdown', function (e) {
+			if (e.button) return;
+			e.preventDefault();
+			if (document.activeElement && box.contains(document.activeElement)) document.activeElement.blur();
+			try { wheel.setPointerCapture(e.pointerId); } catch (x) {}
+			wheel.tmHeld = true;
+			pick(e);
+		});
+		wheel.addEventListener('pointermove', function (e) { if (wheel.tmHeld) pick(e); });
+		['pointerup', 'pointercancel'].forEach(function (n) { wheel.addEventListener(n, function () { wheel.tmHeld = false; }); });
+		level.addEventListener('input', function () { hsv[2] = level.value / 100; draw(true); });
+		draw();
+
+		if (lamp.bright || lamp.temp) {
+			var white = tmEl('div', 'tg-cp-pane'), tabs = body.appendChild(tmEl('div', 'tg-cp-tabs')), buttons = [];
+			[lamp.bright, lamp.temp].forEach(function (x) {
+				if (!x) return;
+				var line = white.appendChild(tmEl('label', 'tg-cp-white')), head = line.appendChild(tmEl('div', '')), value = tmYaValue(x.id, x.value), i = document.createElement('input');
+				var text = function (v) { return v === '' ? '—' : Math.round(v) + (x.unit ? ' ' + x.unit : ''); };
+				head.appendChild(tmEl('span', '', x.name));
+				var num = head.appendChild(tmEl('b', '', text(value)));
+				i.type = 'range';
+				i.min = x.min; i.max = x.max; i.step = x.step;
+				i.value = value === '' ? x.max : value;
+				if (x == lamp.temp) i.className = 'tg-cp-warm';
+				i.addEventListener('input', function () { num.textContent = text(i.value); push(x, i.value); });
+				line.appendChild(i);
+			});
+			var tab = function (n, send) {
+				pane.hidden = n == 1;
+				white.hidden = n == 0;
+				buttons.forEach(function (b, i) { b.classList.toggle('tg-sel', i == n); b.setAttribute('aria-pressed', i == n ? 'true' : 'false'); });
+				if (send && lamp.mode) push(lamp.mode, n ? 'white' : 'colour');
+			};
+			[tmText.cpColor, tmText.cpWhite].forEach(function (t, n) {
+				var b = tabs.appendChild(tmEl('button', '', t));
+				b.type = 'button';
+				b.addEventListener('click', function () { if (!b.classList.contains('tg-sel')) tab(n, true); });
+				buttons.push(b);
+			});
+			tab(tmYaLampWhite(lamp) ? 1 : 0);
+			body.appendChild(pane);
+			body.appendChild(white);
+		} else body.appendChild(pane);
+
+		var foot = box.appendChild(tmEl('div', 'tg-buttons')), done = foot.appendChild(tmEl('button', 'tg-btn', tmText.cpDone));
+		done.type = 'button';
+		done.addEventListener('click', tmYaColorClose);
+		el.addEventListener('click', function (e) { e.stopPropagation(); if (e.target == el) tmYaColorClose(); });
+		el.addEventListener('keydown', function (e) { if (e.key == 'Escape') { e.stopPropagation(); tmYaColorClose(); } });
+		el.appendChild(box);
+		tmApp.appendChild(el);
+		done.focus();
 	}
 	// History of a sensor or a switch: a step line, the value holds until the next record
 	var tmYaModal = document.getElementById('tm_ya_modal'), tmYaChart = {id: 0, hours: 24, data: null, seq: 0};
