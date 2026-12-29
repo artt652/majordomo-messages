@@ -1,6 +1,6 @@
 <?php
 /*
- * Devices of the Yandex smart home on the "Messages" page - from the yadevices module (artt652/majordomo-yadevices).
+ * Devices of the Yandex smart home on the "Messages" page - from the yadevices module (sergejey/majordomo-yadevices).
  * The module is used as it is: its tables are read, commands go through its own methods. The states are updated
  * by its cycle. No module or no devices - no "Yandex devices" chat.
  */

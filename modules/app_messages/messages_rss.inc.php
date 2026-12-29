@@ -1,6 +1,6 @@
 <?php
 /*
- * News on the "Messages" page - from the rss_channels module (artt652/majordomo-rss_channels).
+ * News on the "Messages" page - from the rss_channels module (sergejey/majordomo-rss_channels).
  * The module is used as it is: it loads the channels in its own cycle, here its tables are only read.
  * No module or no channels - no "RSS" chat.
  */

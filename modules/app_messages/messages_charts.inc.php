@@ -1,6 +1,6 @@
 <?php
 /*
- * Charts on the "Messages" page - from the charts module (artt652/majordomo-charts).
+ * Charts on the "Messages" page - from the charts module (sergejey/majordomo-charts).
  * The module is used as it is: its table, its page /module/charts.html and charts::getImageData() for the pictures.
  * No module or no charts - no "Charts" chat. Pictures are always drawn on this server (PHP GD),
  * nothing is sent to the Highcharts export server. A chart gets a picture after it was opened in its editor.

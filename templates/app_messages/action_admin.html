@@ -176,7 +176,7 @@
 </div>
 <div class="tab-pane" id="tab_music">
 [#if SAVED="music"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
-<p class="help-block">[#if MUSIC_ENABLED="1"#]<#LANG_MESSAGES_MUSIC_MODULE#> <a href="?(panel:{action=yamusic})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else MUSIC_ENABLED#]<#LANG_MESSAGES_MUSIC_NO_MODULE#> <a href="https://github.com/artt652/majordomo_yamusic" target="_blank">artt652/majordomo_yamusic</a>[#endif MUSIC_ENABLED#]</p>
+<p class="help-block">[#if MUSIC_ENABLED="1"#]<#LANG_MESSAGES_MUSIC_MODULE#> <a href="?(panel:{action=yamusic})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else MUSIC_ENABLED#]<#LANG_MESSAGES_MUSIC_NO_MODULE#> <a href="https://github.com/artt652/majordomo_yamusic/tree/master" target="_blank">artt652/majordomo_yamusic</a>[#endif MUSIC_ENABLED#]</p>
 [#if MUSIC_ENABLED="1"#]
 <form action="?" method="post" class="form-horizontal">
 <div class="form-group">
@@ -210,9 +210,9 @@
 </div>
 <div class="tab-pane" id="tab_charts">
 [#if SAVED="charts"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
-<p class="help-block">[#if CHARTS_ENABLED="1"#]<#LANG_MESSAGES_CHARTS_MODULE#> <a href="?(panel:{action=charts})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else CHARTS_ENABLED#]<#LANG_MESSAGES_CHARTS_NO_MODULE#> <a href="https://github.com/artt652/majordomo-charts" target="_blank">artt652/majordomo-charts</a>[#endif CHARTS_ENABLED#]</p>
+<p class="help-block">[#if CHARTS_ENABLED="1"#]<#LANG_MESSAGES_CHARTS_MODULE#> <a href="?(panel:{action=charts})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else CHARTS_ENABLED#]<#LANG_MESSAGES_CHARTS_NO_MODULE#> <a href="https://github.com/sergejey/majordomo-charts" target="_blank">sergejey/majordomo-charts</a>[#endif CHARTS_ENABLED#]</p>
 [#if CHARTS_ENABLED="1"#]
-[#if CHARTS_DRAW!="1"#]<div class="alert alert-warning"><#LANG_MESSAGES_CHARTS_NO_DRAW#> <a href="https://github.com/artt652/majordomo-charts" target="_blank">artt652/majordomo-charts</a></div>[#endif CHARTS_DRAW#]
+[#if CHARTS_DRAW!="1"#]<div class="alert alert-warning"><#LANG_MESSAGES_CHARTS_NO_DRAW#> <a href="https://github.com/sergejey/majordomo-charts" target="_blank">sergejey/majordomo-charts</a></div>[#endif CHARTS_DRAW#]
 <form action="?" method="post" class="form-horizontal">
 <div class="form-group">
 	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_CHARTS_ACCESS#>:</label>
@@ -236,7 +236,7 @@
 </div>
 <div class="tab-pane" id="tab_rss">
 [#if SAVED="rss"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
-<p class="help-block">[#if RSS_ENABLED="1"#]<#LANG_MESSAGES_RSS_MODULE#> <a href="?(panel:{action=rss_channels})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else RSS_ENABLED#]<#LANG_MESSAGES_RSS_NO_MODULE#> <a href="https://github.com/artt652/majordomo-rss_channels" target="_blank">artt652/majordomo-rss_channels</a>[#endif RSS_ENABLED#]</p>
+<p class="help-block">[#if RSS_ENABLED="1"#]<#LANG_MESSAGES_RSS_MODULE#> <a href="?(panel:{action=rss_channels})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else RSS_ENABLED#]<#LANG_MESSAGES_RSS_NO_MODULE#> <a href="https://github.com/sergejey/majordomo-rss_channels" target="_blank">sergejey/majordomo-rss_channels</a>[#endif RSS_ENABLED#]</p>
 [#if RSS_ENABLED="1"#]
 <form action="?" method="post" class="form-horizontal">
 <div class="form-group">
@@ -261,7 +261,7 @@
 </div>
 <div class="tab-pane" id="tab_yandex">
 [#if SAVED="yandex"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
-<p class="help-block">[#if YANDEX_ENABLED="1"#]<#LANG_MESSAGES_YANDEX_MODULE#> <a href="?(panel:{action=yadevices})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else YANDEX_ENABLED#]<#LANG_MESSAGES_YANDEX_NO_MODULE#> <a href="https://github.com/artt652/majordomo-yadevices" target="_blank">artt652/majordomo-yadevices</a>[#endif YANDEX_ENABLED#]</p>
+<p class="help-block">[#if YANDEX_ENABLED="1"#]<#LANG_MESSAGES_YANDEX_MODULE#> <a href="?(panel:{action=yadevices})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else YANDEX_ENABLED#]<#LANG_MESSAGES_YANDEX_NO_MODULE#> <a href="https://github.com/sergejey/majordomo-yadevices" target="_blank">sergejey/majordomo-yadevices</a>[#endif YANDEX_ENABLED#]</p>
 [#if YANDEX_ENABLED="1"#]
 <form action="?" method="post" class="form-horizontal">
 <div class="form-group">
@@ -286,7 +286,7 @@
 </div>
 <div class="tab-pane" id="tab_tuya">
 [#if SAVED="tuya"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
-<p class="help-block">[#if TUYA_ENABLED="1"#]<#LANG_MESSAGES_TUYA_MODULE#> <a href="?(panel:{action=tuya})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else TUYA_ENABLED#]<#LANG_MESSAGES_TUYA_NO_MODULE#> <a href="https://github.com/artt652/majordomo-tuya" target="_blank">artt652/majordomo-tuya</a>[#endif TUYA_ENABLED#]</p>
+<p class="help-block">[#if TUYA_ENABLED="1"#]<#LANG_MESSAGES_TUYA_MODULE#> <a href="?(panel:{action=tuya})"><#LANG_MESSAGES_CAMERAS_MODULE_LINK#></a>[#else TUYA_ENABLED#]<#LANG_MESSAGES_TUYA_NO_MODULE#> <a href="https://github.com/fandaymon/majordomo-tuya" target="_blank">fandaymon/majordomo-tuya</a>[#endif TUYA_ENABLED#]</p>
 [#if TUYA_ENABLED="1"#]
 <form action="?" method="post" class="form-horizontal">
 <div class="form-group">

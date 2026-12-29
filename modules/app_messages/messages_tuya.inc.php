@@ -1,6 +1,6 @@
 <?php
 /*
- * Tuya devices on the "Messages" page - from the tuya module (artt652/majordomo-tuya).
+ * Tuya devices on the "Messages" page - from the tuya module (fandaymon/majordomo-tuya).
  * The module is used as it is: its tables are read, commands go through its own methods, the states are updated
  * by its cycles. The page is common with the Yandex devices. Keys and addresses of the devices never leave the server.
  */
