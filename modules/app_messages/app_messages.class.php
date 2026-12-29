@@ -256,6 +256,7 @@ class app_messages extends module
         } elseif (gr('geo_save')) {
             $this->config['MESSAGES_GEO_ACCESS'] = messagesGeoAccess(array('MESSAGES_GEO_ACCESS' => gr('geo_access')));
             $this->config['MESSAGES_GEO_TILES'] = messagesGeoTilesClean(gr('geo_tiles'));
+            $this->config['MESSAGES_GEO_ZOOM'] = messagesGeoZoom(array('MESSAGES_GEO_ZOOM' => gr('geo_zoom')));
             $this->config['MESSAGES_GEO_YANDEX_KEY'] = messagesGeoYandexKey(array('MESSAGES_GEO_YANDEX_KEY' => gr('geo_yandex_key')));
             $this->config['MESSAGES_GEO_YANDEX_LIMIT'] = messagesGeoYandexLimit(array('MESSAGES_GEO_YANDEX_LIMIT' => gr('geo_yandex_limit')));
             $this->saveConfig();
@@ -310,6 +311,7 @@ class app_messages extends module
         $out['MQTT_TOPICS'] = $h(implode("\n", messagesMqttFilter($this->config)));
         $out['GEO_ACCESS'] = messagesGeoAccess($this->config);
         $out['GEO_MODULE'] = messagesGeoModule() ? 1 : 0;
+        $out['GEO_ZOOM_' . messagesGeoZoom($this->config)] = 1;
         $out['GEO_YANDEX_KEY'] = $h(messagesGeoYandexKey($this->config));
         $out['GEO_YANDEX_LIMIT'] = messagesGeoYandexLimit($this->config);
         $out['GEO_TILES'] = $h(messagesGeoTiles($this->config) == MESSAGES_GEO_TILES ? '' : messagesGeoTiles($this->config));

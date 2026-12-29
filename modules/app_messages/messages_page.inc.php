@@ -276,7 +276,8 @@ if ($lock != '') {
         $out[$k] = '{}';
     }
     $out['USER_NAME_JSON'] = $out['GEO_TILES_JSON'] = '""';
-    $out['GEO_YANDEX'] = 0;
+    $out['GEO_YANDEX'] = $out['GEO_ZOOM'] = 0;
+    $out['GEO_LOGO'] = 'en';
     $out['ME_USER_KEY'] = '';
     $out['USER_BY_KEY'] = 0;
     $out['WS_EXTERNAL_JSON'] = '""';
@@ -2164,6 +2165,8 @@ $out['USER_ONLY'] = ($me_name == '' && $user_id) ? 1 : 0;
 $out['USER_TITLE'] = $user_id ? htmlspecialchars($titles['user:' . $user_id], ENT_QUOTES, 'UTF-8') : '';
 $out['AVATARS_JSON'] = json_encode((object)$user_avatars, $flags);
 $out['GEO_TILES_JSON'] = json_encode(messagesGeoTiles($this->config), $flags);
+$out['GEO_ZOOM'] = messagesGeoZoom($this->config);
+$out['GEO_LOGO'] = defined('SETTINGS_SITE_LANGUAGE') && in_array(SETTINGS_SITE_LANGUAGE, array('ru', 'ua'), true) ? 'ru' : 'en';
 $out['GEO_YANDEX'] = $user_id && messagesGeoYandexKey($this->config) != '' ? 1 : 0;
 $out['TITLES_JSON'] = json_encode((object)$titles, $flags);
 $out['STATUS_JSON'] = json_encode((object)$statuses, $flags);

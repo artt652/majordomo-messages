@@ -538,6 +538,33 @@
 	<div class="col-sm-8 col-md-6">
 		<input type="text" name="geo_tiles" class="form-control" value="<#GEO_TILES#>" placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png">
 		<p class="help-block"><#LANG_MESSAGES_GEO_TILES_HELP#></p>
+		<details class="help-block">
+			<summary style="cursor: pointer; display: list-item"><#LANG_MESSAGES_GEO_TILES_YANDEX#></summary>
+			<ol style="padding-left: 20px; margin-top: 8px">
+				<li><#LANG_MESSAGES_GEO_TILES_YANDEX_1#> <a href="https://developer.tech.yandex.ru/" target="_blank" rel="noopener">developer.tech.yandex.ru</a></li>
+				<li><#LANG_MESSAGES_GEO_TILES_YANDEX_2#><br><code style="white-space: normal; word-break: break-all">https://tiles.api-maps.yandex.ru/v1/tiles/?x={x}&amp;y={y}&amp;z={z}&amp;lang=<#LANG_MESSAGES_GEO_TILES_YANDEX_LANG#>&amp;l=map&amp;scale=2&amp;projection=web_mercator&amp;maptype=future_map&amp;apikey=YOUR_API_KEY</code><br><a href="https://yandex.ru/maps-api/docs/tiles-api/request.html" target="_blank" rel="noopener"><#LANG_MESSAGES_GEO_TILES_YANDEX_FORMAT#></a></li>
+				<li><#LANG_MESSAGES_GEO_TILES_YANDEX_3#></li>
+				<li><#LANG_MESSAGES_GEO_TILES_YANDEX_4#></li>
+				<li><#LANG_MESSAGES_GEO_TILES_YANDEX_5#> <a href="https://yandex.ru/legal/maps_api/ru/" target="_blank" rel="noopener">yandex.ru/legal/maps_api</a></li>
+			</ol>
+		</details>
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_GEO_ZOOM#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="geo_zoom" class="form-control">
+			<option value="0"[#if GEO_ZOOM_0="1"#] selected[#endif GEO_ZOOM_0#]><#LANG_MESSAGES_GEO_ZOOM_AUTO#></option>
+			<option value="12"[#if GEO_ZOOM_12="1"#] selected[#endif GEO_ZOOM_12#]>12 — <#LANG_MESSAGES_GEO_ZOOM_CITY#></option>
+			<option value="13"[#if GEO_ZOOM_13="1"#] selected[#endif GEO_ZOOM_13#]>13</option>
+			<option value="14"[#if GEO_ZOOM_14="1"#] selected[#endif GEO_ZOOM_14#]>14 — <#LANG_MESSAGES_GEO_ZOOM_AREA#></option>
+			<option value="15"[#if GEO_ZOOM_15="1"#] selected[#endif GEO_ZOOM_15#]>15</option>
+			<option value="16"[#if GEO_ZOOM_16="1"#] selected[#endif GEO_ZOOM_16#]>16 — <#LANG_MESSAGES_GEO_ZOOM_STREETS#></option>
+			<option value="17"[#if GEO_ZOOM_17="1"#] selected[#endif GEO_ZOOM_17#]>17 — <#LANG_MESSAGES_GEO_ZOOM_HOUSES#></option>
+			<option value="18"[#if GEO_ZOOM_18="1"#] selected[#endif GEO_ZOOM_18#]>18 — <#LANG_MESSAGES_GEO_ZOOM_HOUSE#></option>
+			<option value="19"[#if GEO_ZOOM_19="1"#] selected[#endif GEO_ZOOM_19#]>19</option>
+		</select>
+		<p class="help-block"><#LANG_MESSAGES_GEO_ZOOM_HELP#></p>
 	</div>
 </div>
 <div class="form-group">

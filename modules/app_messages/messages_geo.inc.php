@@ -22,7 +22,27 @@ function messagesGeoAllowed($config, $user_id, $is_admin)
 function messagesGeoTilesClean($url)
 {
     $url = trim((string)$url);
-    return (preg_match('~^https?://[^\s"\'<>\\\\]+$~', $url) && strpos($url, '{z}') && strpos($url, '{x}') && strpos($url, '{y}')) ? $url : '';
+    if (!preg_match('~^https?://[^\s"\'<>\\\\]+$~', $url) || !strpos($url, '{z}') || !strpos($url, '{x}') || !strpos($url, '{y}') || strpos($url, 'YOUR_API_KEY')) {
+        return '';
+    }
+    // tiles of Yandex are of another projection unless asked: places would be drawn kilometers away
+    if (messagesGeoTilesYandex($url)) {
+        $url = preg_replace('~([?&])projection=[^&]*&?~', '$1', $url);
+        $url = rtrim($url, '?&') . (strpos($url, '?') ? '&' : '?') . 'projection=web_mercator';
+    }
+    return $url;
+}
+
+function messagesGeoTilesYandex($url)
+{
+    return (bool)preg_match('~^https?://tiles\.api-maps\.yandex\.~', $url);
+}
+
+// Zoom of the pictures of one place, 0 - each its own
+function messagesGeoZoom($config)
+{
+    $zoom = isset($config['MESSAGES_GEO_ZOOM']) ? (int)$config['MESSAGES_GEO_ZOOM'] : 0;
+    return $zoom >= 10 && $zoom <= 19 ? $zoom : 0;
 }
 
 function messagesGeoTiles($config)
@@ -280,13 +300,13 @@ function messagesGeoThin($track, $gap)
 }
 
 // Parameters of the picture: a way (up to 5 lines and 100 points in all, a paler line is an older one) or one place
-function messagesGeoYandexParams($track, $fade)
+function messagesGeoYandexParams($track, $fade, $zoom = 17)
 {
     $at = function ($p) {
         return sprintf('%.6F,%.6F', $p[2], $p[1]);
     };
     if (count($track) < 2) {
-        return array('ll' => $at($track[0]), 'z' => 16, 'pt' => $at($track[0]) . ',pm2rdm');
+        return array('ll' => $at($track[0]), 'z' => $zoom, 'pt' => $at($track[0]) . ',pm2rdm');
     }
     $lat = array_column($track, 1);
     $lon = array_column($track, 2);
@@ -328,7 +348,7 @@ function messagesGeoYandexPicture($config, $track, $fade, &$error)
         return '';
     }
     $site = defined('SETTINGS_SITE_LANGUAGE') ? SETTINGS_SITE_LANGUAGE : '';
-    $query = http_build_query(messagesGeoYandexParams($track, $fade) + array('size' => '650,450', 'lang' => $site == 'ru' ? 'ru_RU' : ($site == 'ua' ? 'uk_UA' : 'en_US'), 'apikey' => messagesGeoYandexKey($config)));
+    $query = http_build_query(messagesGeoYandexParams($track, $fade, messagesGeoZoom($config) ? messagesGeoZoom($config) : 17) + array('size' => '650,450', 'lang' => $site == 'ru' ? 'ru_RU' : ($site == 'ua' ? 'uk_UA' : 'en_US'), 'apikey' => messagesGeoYandexKey($config)));
     $ch = curl_init((defined('MESSAGES_GEO_YANDEX_URL') ? MESSAGES_GEO_YANDEX_URL : 'https://static-maps.yandex.ru/v1') . '?' . $query);
     curl_setopt_array($ch, array(CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 20));
     $picture = (string)curl_exec($ch);
