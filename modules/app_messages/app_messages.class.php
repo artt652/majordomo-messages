@@ -256,6 +256,8 @@ class app_messages extends module
         } elseif (gr('geo_save')) {
             $this->config['MESSAGES_GEO_ACCESS'] = messagesGeoAccess(array('MESSAGES_GEO_ACCESS' => gr('geo_access')));
             $this->config['MESSAGES_GEO_TILES'] = messagesGeoTilesClean(gr('geo_tiles'));
+            $this->config['MESSAGES_GEO_YANDEX_KEY'] = messagesGeoYandexKey(array('MESSAGES_GEO_YANDEX_KEY' => gr('geo_yandex_key')));
+            $this->config['MESSAGES_GEO_YANDEX_LIMIT'] = messagesGeoYandexLimit(array('MESSAGES_GEO_YANDEX_LIMIT' => gr('geo_yandex_limit')));
             $this->saveConfig();
             $out['SAVED'] = 'geo';
         } elseif (gr('reader_save')) {
@@ -308,6 +310,8 @@ class app_messages extends module
         $out['MQTT_TOPICS'] = $h(implode("\n", messagesMqttFilter($this->config)));
         $out['GEO_ACCESS'] = messagesGeoAccess($this->config);
         $out['GEO_MODULE'] = messagesGeoModule() ? 1 : 0;
+        $out['GEO_YANDEX_KEY'] = $h(messagesGeoYandexKey($this->config));
+        $out['GEO_YANDEX_LIMIT'] = messagesGeoYandexLimit($this->config);
         $out['GEO_TILES'] = $h(messagesGeoTiles($this->config) == MESSAGES_GEO_TILES ? '' : messagesGeoTiles($this->config));
         $out['RSS_ACCESS'] = messagesRssAccess($this->config);
         $out['READER_ENABLED'] = messagesReaderEngines() ? 1 : 0;

@@ -541,6 +541,18 @@
 	</div>
 </div>
 <div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_GEO_YANDEX_KEY#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<input type="text" name="geo_yandex_key" class="form-control" value="<#GEO_YANDEX_KEY#>" autocomplete="off" spellcheck="false">
+		<p class="help-block"><#LANG_MESSAGES_GEO_YANDEX_HELP#> <a href="https://developer.tech.yandex.ru/" target="_blank" rel="noopener">developer.tech.yandex.ru</a></p>
+		<p class="help-block"><#LANG_MESSAGES_GEO_YANDEX_TERMS#> <a href="https://yandex.ru/legal/maps_api/ru/" target="_blank" rel="noopener">yandex.ru/legal/maps_api</a></p>
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_GEO_YANDEX_LIMIT#>:</label>
+	<div class="col-sm-8 col-md-6"><input type="number" min="1" name="geo_yandex_limit" class="form-control" value="<#GEO_YANDEX_LIMIT#>"></div>
+</div>
+<div class="form-group">
 	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button></div>
 </div>
 <input type="hidden" name="geo_save" value="1">

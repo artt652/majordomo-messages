@@ -213,6 +213,134 @@ function messagesGeoTrack($user_id)
     return $track;
 }
 
+// Pictures of Yandex Maps (Static API): the key is of the owner of the site, '' - off
+function messagesGeoYandexKey($config)
+{
+    $key = isset($config['MESSAGES_GEO_YANDEX_KEY']) ? trim((string)$config['MESSAGES_GEO_YANDEX_KEY']) : '';
+    return preg_match('/^[\w-]{10,100}$/', $key) ? $key : '';
+}
+
+// Requests a day: 100 are free
+function messagesGeoYandexLimit($config)
+{
+    return isset($config['MESSAGES_GEO_YANDEX_LIMIT']) && (int)$config['MESSAGES_GEO_YANDEX_LIMIT'] > 0 ? (int)$config['MESSAGES_GEO_YANDEX_LIMIT'] : 100;
+}
+
+// Counts one more request, false - the limit of the day is over
+function messagesGeoYandexCount($limit)
+{
+    $file = fopen(ROOT . 'cms/cached/app_messages_geo_yandex', 'c+');
+    if (!$file) {
+        return true;
+    }
+    flock($file, LOCK_EX);
+    $was = explode(' ', (string)fgets($file));
+    $count = $was[0] == date('Y-m-d') && isset($was[1]) ? (int)$was[1] : 0;
+    if ($count < $limit) {
+        ftruncate($file, 0);
+        rewind($file);
+        fwrite($file, date('Y-m-d') . ' ' . ($count + 1));
+    }
+    fclose($file);
+    return $count < $limit;
+}
+
+// The same line of fewer points (Douglas-Peucker): what is closer to it than $gap degrees is left out
+function messagesGeoThin($track, $gap)
+{
+    $last = count($track) - 1;
+    $wide = cos($track[0][1] * M_PI / 180);
+    $keep = array(0 => true, $last => true);
+    $parts = array(array(0, $last));
+    while ($parts) {
+        list($a, $b) = array_pop($parts);
+        $dx = ($track[$b][2] - $track[$a][2]) * $wide;
+        $dy = $track[$b][1] - $track[$a][1];
+        $length = $dx * $dx + $dy * $dy;
+        $far = $gap;
+        $at = 0;
+        for ($i = $a + 1; $i < $b; $i++) {
+            $x = ($track[$i][2] - $track[$a][2]) * $wide;
+            $y = $track[$i][1] - $track[$a][1];
+            $k = $length > 0 ? max(0, min(1, ($x * $dx + $y * $dy) / $length)) : 0;
+            $way = sqrt(pow($x - $k * $dx, 2) + pow($y - $k * $dy, 2));
+            if ($way > $far) {
+                $far = $way;
+                $at = $i;
+            }
+        }
+        if ($at) {
+            $keep[$at] = true;
+            $parts[] = array($a, $at);
+            $parts[] = array($at, $b);
+        }
+    }
+    ksort($keep);
+    return array_values(array_intersect_key($track, $keep));
+}
+
+// Parameters of the picture: a way (up to 5 lines and 100 points in all, a paler line is an older one) or one place
+function messagesGeoYandexParams($track, $fade)
+{
+    $at = function ($p) {
+        return sprintf('%.6F,%.6F', $p[2], $p[1]);
+    };
+    if (count($track) < 2) {
+        return array('ll' => $at($track[0]), 'z' => 16, 'pt' => $at($track[0]) . ',pm2rdm');
+    }
+    $lat = array_column($track, 1);
+    $lon = array_column($track, 2);
+    $high = max(0.0015, (max($lat) - min($lat)) * 0.15);
+    $wide = max(0.003, (max($lon) - min($lon)) * 0.15);
+    $thin = $track;
+    for ($gap = 0.00002; count($thin) > 96; $gap *= 1.5) {
+        $thin = messagesGeoThin($track, $gap);
+    }
+    $lines = array();
+    $was = -1;
+    $from = $thin[0][0];
+    $span = max(1, $thin[count($thin) - 1][0] - $from);
+    foreach ($thin as $i => $p) {
+        if (!$i) {
+            continue;
+        }
+        $part = $fade ? min(3, (int)floor(($p[0] - $from) / $span * 4)) : 3;
+        if ($part != $was) {
+            $colors = array('55', '88', 'BB', 'FF');
+            $lines[] = 'c:E53935' . $colors[$part] . ',w:5,' . $at($thin[$i - 1]);
+        }
+        $was = $part;
+        $lines[count($lines) - 1] .= ',' . $at($p);
+    }
+    return array(
+        'bbox' => sprintf('%.6F,%.6F~%.6F,%.6F', min($lon) - $wide, min($lat) - $high, max($lon) + $wide, max($lat) + $high),
+        'pl' => implode('~', $lines),
+        'pt' => $at($track[0]) . ',pm2am~' . $at($track[count($track) - 1]) . ',pm2bm',
+    );
+}
+
+// The picture as Yandex gives it, with its logo. $error: key, limit, silent, map
+function messagesGeoYandexPicture($config, $track, $fade, &$error)
+{
+    $error = '';
+    if (!messagesGeoYandexCount(messagesGeoYandexLimit($config))) {
+        $error = 'limit';
+        return '';
+    }
+    $site = defined('SETTINGS_SITE_LANGUAGE') ? SETTINGS_SITE_LANGUAGE : '';
+    $query = http_build_query(messagesGeoYandexParams($track, $fade) + array('size' => '650,450', 'lang' => $site == 'ru' ? 'ru_RU' : ($site == 'ua' ? 'uk_UA' : 'en_US'), 'apikey' => messagesGeoYandexKey($config)));
+    $ch = curl_init((defined('MESSAGES_GEO_YANDEX_URL') ? MESSAGES_GEO_YANDEX_URL : 'https://static-maps.yandex.ru/v1') . '?' . $query);
+    curl_setopt_array($ch, array(CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 20));
+    $picture = (string)curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    if ($code == 200 && strncmp($picture, "\x89PNG", 4) === 0) {
+        return $picture;
+    }
+    $error = $code == 403 ? 'key' : ($code == 429 ? 'limit' : ($code ? 'map' : 'silent'));
+    DebMes('Yandex Static API: ' . $code . ' ' . ($code ? trim(strip_tags(substr($picture, 0, 300))) : curl_error($ch)), 'app_messages');
+    return '';
+}
+
 // Everything this module keeps about the user; the log of the GPS module written by the app too
 function messagesGeoForget($user_id)
 {

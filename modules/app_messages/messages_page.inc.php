@@ -276,6 +276,7 @@ if ($lock != '') {
         $out[$k] = '{}';
     }
     $out['USER_NAME_JSON'] = $out['GEO_TILES_JSON'] = '""';
+    $out['GEO_YANDEX'] = 0;
     $out['ME_USER_KEY'] = '';
     $out['USER_BY_KEY'] = 0;
     $out['WS_EXTERNAL_JSON'] = '""';
@@ -1266,7 +1267,7 @@ if (gr('mode') == 'keenetic' || gr('mode') == 'keenetic_do' || gr('mode') == 'ke
     $json_out($error == '' ? array('ok' => 1) : array('ok' => 0, 'error' => $error));
 }
 // Positions of the users: the list, the way of one of them, a mark and deleting the marks
-if (in_array(gr('mode'), array('geo', 'geo_track', 'geo_mark', 'geo_forget'), true)) {
+if (in_array(gr('mode'), array('geo', 'geo_track', 'geo_yandex', 'geo_mark', 'geo_forget'), true)) {
     if (!$geo_on) {
         $json_out(array('ok' => 0, 'error' => 'no_access'));
     }
@@ -1280,6 +1281,27 @@ if (in_array(gr('mode'), array('geo', 'geo_track', 'geo_mark', 'geo_forget'), tr
         $json_out(array('ok' => 0, 'error' => 'no_access'));
     }
     $finish_session();
+    // only the own place or way: the terms of Yandex do not allow to watch other people with its maps
+    if (gr('mode') == 'geo_yandex') {
+        $error = 'key';
+        $lat = (float)gr('lat');
+        $lon = (float)gr('lon');
+        $track = gr('way', 'int') ? messagesGeoTrack($user_id) : (abs($lat) <= 85 && abs($lon) <= 180 && ($lat || $lon) ? array(array(0, $lat, $lon)) : array());
+        if (!$track) {
+            $error = 'map';
+        }
+        $picture = $track && messagesGeoYandexKey($this->config) != '' ? messagesGeoYandexPicture($this->config, $track, gr('fade', 'int'), $error) : '';
+        if ($picture == '') {
+            $json_out(array('ok' => 0, 'error' => $error));
+        }
+        while (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
+        header('Content-Type: image/png');
+        header('Cache-Control: no-store');
+        echo $picture;
+        exit;
+    }
     if (gr('mode') == 'geo_forget') {
         messagesGeoForget($user_id);
         $json_out(array('ok' => 1));
@@ -2142,6 +2164,7 @@ $out['USER_ONLY'] = ($me_name == '' && $user_id) ? 1 : 0;
 $out['USER_TITLE'] = $user_id ? htmlspecialchars($titles['user:' . $user_id], ENT_QUOTES, 'UTF-8') : '';
 $out['AVATARS_JSON'] = json_encode((object)$user_avatars, $flags);
 $out['GEO_TILES_JSON'] = json_encode(messagesGeoTiles($this->config), $flags);
+$out['GEO_YANDEX'] = $user_id && messagesGeoYandexKey($this->config) != '' ? 1 : 0;
 $out['TITLES_JSON'] = json_encode((object)$titles, $flags);
 $out['STATUS_JSON'] = json_encode((object)$statuses, $flags);
 $out['COLORS_JSON'] = json_encode((object)$colors, $flags);
