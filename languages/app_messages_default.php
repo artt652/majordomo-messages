@@ -1223,6 +1223,7 @@ $dictionary = array(
 	'MESSAGES_NET_STALL_RESET'          => 'the connection was reset',
 	'MESSAGES_NET_STALL_CUT'            => 'the connection was closed halfway',
 	'MESSAGES_NET_STALL_YES'            => 'Looks like filtering by the provider (DPI): the stream froze twice after the first kilobytes.',
+	'MESSAGES_NET_STALL_EARLY'          => 'The connection passes, but the answer hardly comes or does not come at all, twice in a row: it may be a stricter filter, mobile networks have such. To be sure, check the same link over WiFi and with a VPN.',
 	'MESSAGES_NET_STALL_OTHER'          => 'The stream froze twice, but not after 16–24 KB: rather a fault of the network or the server.',
 	'MESSAGES_NET_STALL_TORN'           => 'The connection broke twice after the first kilobytes: it may be a filter or the server itself.',
 	'MESSAGES_NET_STALL_TLS'            => 'The connection is made, but TLS does not pass: the site may be blocked by its name.',
