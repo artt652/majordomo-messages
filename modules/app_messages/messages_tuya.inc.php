@@ -336,6 +336,20 @@ function messagesTuyaIrService($cmd)
     return isset($remotes[$cmd['DEVICE_ID']]) && $cmd['TITLE'] != 'online' && !preg_match('/temperature|humidity|battery/', (string)$cmd['ALIAS']);
 }
 
+// Allowed words of a data point. The cloud may describe a lamp as a white one only: what it has and does says more
+function messagesTuyaRange($cmd, $range, $colors)
+{
+    if ($cmd['VALUE_TYPE'] == 'enum' && messagesTuyaWritable($cmd)) {
+        if (preg_match('/^work_mode(_v2)?$/', (string)$cmd['ALIAS']) && isset($colors[$cmd['DEVICE_ID']])) {
+            $range = array_merge(count($range) && !in_array('white', $range, true) ? array() : array('white'), array('colour'), $range);
+        }
+        if (count($range) && preg_match('/^[a-z][\w.\-]*$/i', (string)$cmd['VALUE'])) {
+            $range[] = (string)$cmd['VALUE'];
+        }
+    }
+    return array_values(array_unique($range));
+}
+
 // Data points with their values and allowed words, $where - SQL
 function messagesTuyaCommands($where = '1')
 {
@@ -346,11 +360,12 @@ function messagesTuyaCommands($where = '1')
             $ranges[$row['COMMAND_ID']][] = (string)$row['RANGE_DESCRIPTION'];
         }
     }
+    $colors = array_flip(array_column(SQLSelect("SELECT DISTINCT DEVICE_ID FROM tucommands WHERE (ALIAS LIKE 'colour\\_data%' OR COLOR_CONVERT=1) AND MODE LIKE '%w%'"), 'DEVICE_ID'));
     foreach (SQLSelect("SELECT c.*, v.VALUE FROM tucommands c LEFT JOIN tuvalues v ON v.ID=c.ID WHERE $where ORDER BY c.DEVICE_ID, c.TITLE+0, c.TITLE, c.ID") as $row) {
         if (messagesTuyaIrService($row)) {
             continue;
         }
-        $row['RANGE'] = isset($ranges[$row['ID']]) ? array_values(array_unique($ranges[$row['ID']])) : array();
+        $row['RANGE'] = messagesTuyaRange($row, isset($ranges[$row['ID']]) ? $ranges[$row['ID']] : array(), $colors);
         $list[] = $row;
     }
     return $list;
@@ -510,7 +525,7 @@ function messagesTuyaSet($id, $value, $command = '')
     if ($control['type'] == 'color') {
         // a lamp shows the color only in the color mode
         foreach (messagesTuyaCommands('c.DEVICE_ID=' . (int)$device['ID']) as $row) {
-            if ($row['ALIAS'] == 'work_mode' && $row['VALUE'] != 'colour' && in_array('colour', $row['RANGE'], true) && messagesTuyaWritable($row)) {
+            if (preg_match('/^work_mode(_v2)?$/', (string)$row['ALIAS']) && $row['VALUE'] != 'colour' && in_array('colour', $row['RANGE'], true) && messagesTuyaWritable($row)) {
                 $error = messagesTuyaSend($device, $row, 'colour');
             }
         }
