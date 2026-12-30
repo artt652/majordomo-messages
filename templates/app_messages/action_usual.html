@@ -2177,26 +2177,48 @@
 			tmOpen('');
 		}
 	}
-	window.addEventListener('popstate', function () {
-		// открыт просмотр картинки или видео — «Назад» закрывает только его
-		if (tmViewHistory) { tmViewHistory = false; tmViewerClose(); return; }
-		if (!tmHistory) return;
-		tmHistory = false;
-		if (tmYaColorWin) { tmYaColorClose(); tmPushChat(); return; }
+	// The last step of the history may be not ours: the page around the frame and frames inside of a chat add their own.
+	// So the buttons close everything themselves and only then take our step back; in a frame it stays for the next chat
+	var tmFramed = window.parent !== window, tmPopping = false;
+	function tmPop(key, tries) {
+		var step = window.history && history.state;
+		if (tmFramed || !tries || !step || !step[key] || (key == 'tmView' ? tmViewHistory : tmHistory)) return;
+		tmPopping = true;
+		history.back();
+		setTimeout(function () { tmPopping = false; tmPop(key, tries - 1); }, 400);
+	}
+	// Close what is on top; true - it was the chat itself
+	function tmBackStep() {
+		if (tmYaColorWin) { tmYaColorClose(); return false; }
 		// the settings of a tool are open: only the window on top is closed
 		if (tmToolCardOf) {
 			if (document.querySelector('.tg-ask')) tmAskClose(); else if (tmFwdModal.classList.contains('tg-show')) tmForwardClose(); else if (tmYaModal.classList.contains('tg-show')) tmYaChartClose(); else tmToolClose();
-			tmPushChat();
-			return;
+			return false;
 		}
 		tmAskClose();
 		tmInfoClose();
 		tmGroupClose();
 		tmForwardClose();
 		tmCloseChat();
+		return true;
+	}
+	window.addEventListener('popstate', function () {
+		if (tmPopping) { tmPopping = false; return; }
+		// открыт просмотр картинки или видео — «Назад» закрывает только его
+		if (tmViewHistory) {
+			tmViewHistory = false;
+			if (tmViewerEl.classList.contains('tg-show')) tmViewerClose(); else history.back(); // the step was left by a closed one
+			return;
+		}
+		if (!tmHistory) return;
+		tmHistory = false;
+		if (!tmCurrent || (tmNarrow() && !tmApp.classList.contains('tg-open'))) { history.back(); return; }
+		if (!tmBackStep()) tmPushChat();
 	});
 	document.getElementById('tm_back').addEventListener('click', function () {
-		if (tmHistory) history.back(); else tmCloseChat();
+		if (!tmBackStep() || tmFramed) return;
+		tmHistory = false;
+		tmPop('tmChat', 5);
 	});
 
 	// вложения: меню 📎, выбранные файлы — «фишками» над полем ввода
@@ -3544,10 +3566,10 @@
 				// появится чуть позже (вебсокет; без него — проверить ещё пару раз). Не ушло — строка под полем ввода
 				tmForwardClose();
 				// чат — после закрытия окна камеры («Назад» в истории браузера срабатывает не сразу)
-				if (tmViewHistory) {
+				var later = tmViewHistory && !tmFramed;
+				if (later) {
 					window.addEventListener('popstate', function opened() { window.removeEventListener('popstate', opened); tmOpen(key); });
 				}
-				var later = tmViewHistory;
 				tmViewerDone();
 				if (!later) tmOpen(key);
 				tmGroupPost({mode: 'cam_show', name: cam.name, chat: key, duration: duration}, function (res) {
@@ -11766,7 +11788,10 @@
 	}
 	// закрыть кнопкой: запись истории просмотра — убрать («Назад» потом не откроет его снова)
 	function tmViewerDone() {
-		if (tmViewHistory) history.back(); else tmViewerClose();
+		tmViewerClose();
+		if (tmFramed || !tmViewHistory) return;
+		tmViewHistory = false;
+		tmPop('tmView', 5);
 	}
 	document.getElementById('tm_viewer_close').addEventListener('click', tmViewerDone);
 	// Escape closes the viewer.js menu first
@@ -12107,7 +12132,7 @@
 		function receive(type) {
 			if (type != 'back_button_pressed') return;
 			if (tmCam.el.classList.contains('tg-show')) { tmCamClose(); return; }
-			if (tmViewerEl.classList.contains('tg-show')) { if (tmViewHistory) history.back(); else tmViewerClose(); return; }
+			if (tmViewerEl.classList.contains('tg-show')) { tmViewerDone(); return; }
 			document.getElementById('tm_back').click();
 		}
 		window.Telegram = window.Telegram || {};
