@@ -836,16 +836,24 @@ function messagesTelegramMedia($user, $history_id, $key, $type, $path, $file_nam
             messagesTelegramMap($user, $res, $key, $history_id);
             return $res;
         }
-        // browsers record voice as Opus in WebM, Telegram plays only OGG: repack without recoding, if ffmpeg is there
-        if ($type == 'audio' && $ext == 'webm' && defined('PATH_TO_FFMPEG') && function_exists('exec')) {
+        // browsers record voice as Opus in WebM, Telegram plays only OGG: repack without recoding
+        if ($type == 'audio' && $ext == 'webm') {
             $temp = $local . '.tg.ogg';
-            @exec(PATH_TO_FFMPEG . ' -y -v error -i ' . escapeshellarg($local) . ' -vn -c:a copy ' . escapeshellarg($temp) . ' 2>&1', $output, $code);
-            if ($code == 0 && is_file($temp) && filesize($temp) > 0) {
+            $seconds = messagesOpusOgg($local, $temp);
+            if (!$seconds && function_exists('exec')) {
+                @exec(messagesReaderFfmpeg() . ' -y -v error -i ' . escapeshellarg($local) . ' -vn -c:a libopus -b:a 32k ' . escapeshellarg($temp) . ' 2>&1', $output, $code);
+            }
+            if (is_file($temp) && filesize($temp) > 0) {
                 $local = $temp;
                 $ext = 'ogg';
+                if ($seconds) {
+                    $params['duration'] = $seconds;
+                }
+            } else {
+                DebMes('Telegram: the voice stays in WebM: ' . basename($local), 'app_messages');
             }
         }
-        $name = ($type == 'document' && $file_name != '') ? $file_name : basename($local);
+        $name = ($type == 'document' && $file_name != '') ? $file_name : str_replace('.webm.tg.ogg', '.ogg', basename($local));
         $file = new CURLFile($local, '', $name);
     }
     if ($type == 'audio') {

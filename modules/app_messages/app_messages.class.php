@@ -34,6 +34,7 @@ include_once(DIR_MODULES . 'app_messages/messages_app.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_push.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_pins.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_outbox.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_opus.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_telegram.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reactions.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_stickers.inc.php');
