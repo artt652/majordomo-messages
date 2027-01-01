@@ -1291,6 +1291,8 @@ EOD;
                 setGlobal($cycle . 'Control', 'restart'); // they have the old code
             }
         }
+        // stickers of the common chat had their emoji as a text, the core shows it as a caption
+        SQLExec("UPDATE shouts SET MESSAGE='' WHERE MESSAGE!='' AND IMAGE LIKE '%" . MESSAGES_STICKERS_DIR . "/%'");
         $this->migrateTables();
         // ключ доступа к странице — каждому терминалу
         messagesTokenEnsureAll();

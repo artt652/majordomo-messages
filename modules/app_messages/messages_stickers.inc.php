@@ -170,6 +170,18 @@ function messagesStickerReceived($sticker)
 }
 
 // A sticker of an installed set by ID: array('image', 'emoji') or array()
+// Emoji of a sticker by its file. The common chat keeps stickers without a text: the core would show it as a caption
+function messagesStickerEmoji($file)
+{
+    static $known = array();
+    $file = ltrim((string)$file, '/');
+    if (!isset($known[$file])) {
+        $row = messagesStickersReady() ? SQLSelectOne("SELECT EMOJI FROM messages_stickers WHERE FILE='" . DBSafe($file) . "' LIMIT 1") : array();
+        $known[$file] = !empty($row['EMOJI']) ? (string)json_decode($row['EMOJI'], true) : '';
+    }
+    return $known[$file];
+}
+
 function messagesStickerGet($id)
 {
     $row = messagesStickersReady() ? SQLSelectOne("SELECT * FROM messages_stickers WHERE ID=" . (int)$id . " AND SET_ID>0 AND FILE!=''") : array();

@@ -995,7 +995,7 @@ function messagesTelegramUpdate($update)
             messagesTelegramFail($message, 'MESSAGES_TG_HOUSE_TEXT');
             return;
         }
-        $clean = messagesShoutText(htmlspecialchars($text));
+        $clean = isset($media['image']) && messagesIsSticker($media['image']) ? '' : messagesShoutText(htmlspecialchars($text));
         if (count($media) || $chat['type'] == 'shoutroom') {
             // a photo and a message in a room are not commands
             $shout = array('MESSAGE' => $clean, 'IMAGE' => isset($media['image']) ? $media['image'] : '', 'ADDED' => date('Y-m-d H:i:s'),

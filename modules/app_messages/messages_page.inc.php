@@ -833,7 +833,7 @@ $send_to_shouts = function ($chat, $text, $image = '', $command = true) use ($us
     if (($text == '' && $image == '') || !$user_id) {
         return 0;
     }
-    $html = messagesShoutText(htmlspecialchars($text));
+    $html = messagesIsSticker($image) ? '' : messagesShoutText(htmlspecialchars($text));
     $source = 'terminal' . ($me_name != '' ? $me['ID'] : '');
     // $command = false: a record only, the house does not take the text as a command
     if ($image != '' || !$command) {
@@ -1663,6 +1663,7 @@ if (gr('mode') == 'forward' && $can_write) {
             if ($image != '' && strpos($image, ROOT) === 0) {
                 $image = substr($image, strlen(ROOT));
             }
+            $text = ($text == '' && messagesIsSticker($image)) ? messagesStickerEmoji($image) : $text;
             $src = array('text' => $text, 'media' => array('image' => ($image != '' && file_exists(ROOT . ltrim($image, '/'))) ? $image : ''), 'from' => $author, 'from_id' => $author_id);
         }
     } else {
@@ -1973,6 +1974,7 @@ $build_shouts = function ($rows, $chat_key) use ($me, $user_id, $all_terminals, 
                 $gone[] = 'image';
             }
         }
+        $sticker = $image != '' && messagesIsSticker(str_replace(ROOT, '', $row['IMAGE']));
         $ts = strtotime($row['ADDED']);
         $out_rows[] = array(
             'id' => (int)$row['ID'],
@@ -1983,9 +1985,9 @@ $build_shouts = function ($rows, $chat_key) use ($me, $user_id, $all_terminals, 
             'other' => '',
             'other_title' => $author,
             'color' => $color,
-            'text' => $text,
+            'text' => ($text == '' && $sticker) ? messagesStickerEmoji(str_replace(ROOT, '', $row['IMAGE'])) : $text,
             'image' => $image,
-            'sticker' => ($image != '' && messagesIsSticker(str_replace(ROOT, '', $row['IMAGE']))) ? 1 : 0,
+            'sticker' => $sticker ? 1 : 0,
             'image_size' => ($image != '') ? $image_size($row['IMAGE']) : array(),
             'sound' => '', 'video' => '', 'file' => '', 'file_name' => '', 'gone' => $gone, 'forwarded' => '', 'kind' => 'shout',
             'time' => date('d.m H:i', $ts),
