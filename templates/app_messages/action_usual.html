@@ -577,13 +577,28 @@
 	.tg-dv-main { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 10px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
 		touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform .1s; }
 	.tg-dv-main:active { transform: scale(.97); }
-	.tg-dv-main:focus-visible { outline: 2px solid var(--tg-accent); outline-offset: -3px; }
+	.tg-dv-key { position: relative; flex: none; align-self: stretch; display: grid; place-items: center; padding: 0 6px 0 10px; border: 0; border-radius: inherit; background: none; color: inherit; cursor: pointer;
+		touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .1s; }
+	.tg-dv-key:active { transform: scale(.9); }
+	.tg-dv-key + .tg-dv-main { padding-left: 4px; }
+	@media (hover: hover) { .tg-dv-key:hover .tg-dv-pic { filter: brightness(1.08); } }
+	/* names and captions are buttons or labels here, not a text to copy */
+	.tg-dvs, .tg-dv-win { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+	.tg-dvs input, .tg-dv-win input { -webkit-user-select: text; user-select: text; }
+	.tg-dv-key:focus-visible, .tg-dv-main:focus-visible { outline: 2px solid var(--tg-accent); outline-offset: -3px; }
 	.tg-dv-fill { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(51, 144, 236, .14); pointer-events: none; }
 	.tg-dv-sun { background: rgba(255, 206, 84, .28); }
 	.tg-dark .tg-dv-sun { background: rgba(255, 206, 84, .16); }
 	.tg-dv-pic { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #cfe6fb; color: #175b9e; }
 	.tg-dv-pic.tg-dv-off { background: rgba(120, 135, 145, .2); color: var(--dv-note, var(--tg-muted)); }
 	.tg-dv-pic.tg-dv-light { background: #ffd766; color: #6b4a00; }
+	/* the color of the lamp, see tmYaGlow() */
+	.tg-dv-pic.tg-dv-glow { background: var(--lamp); color: var(--lamp-ink); box-shadow: inset 0 0 0 2px rgb(var(--lamp-low)); }
+	.tg-dark .tg-dv-pic.tg-dv-glow { box-shadow: inset 0 0 0 2px rgb(var(--lamp-high)); }
+	.tg-dv-fill.tg-dv-glow { background: rgba(var(--lamp-low), .22); }
+	.tg-dark .tg-dv-fill.tg-dv-glow { background: rgba(var(--lamp-high), .14); }
+	.tg-dark .tg-dv:not(.tg-dv-dim) { --dv-note: #d8e0e7; }
+	.tg-dv-row .tg-dv-key + .tg-dv-main { margin-left: -6px; }
 	.tg-dv-pic.tg-dv-warm { background: #ffe3d1; color: #b4460c; }
 	.tg-dv-pic.tg-dv-warn { background: #ffe9b8; color: #7a5200; }
 	.tg-dv-pic.tg-dv-bad { background: #ffd9d4; color: #a3210f; }
@@ -596,7 +611,9 @@
 	.tg-dv-text b { font-size: 15px; font-weight: 600; line-height: 1.3; }
 	.tg-dv-text span { font-size: 13px; line-height: 1.3; color: var(--dv-note, var(--tg-muted)); }
 	.tg-dv .tg-dv-text span.tg-dv-red, .tg-dv-row .tg-dv-text span.tg-dv-red { color: var(--dv-red); }
-	.tg-dv-mini { height: auto; min-height: 84px; align-items: stretch; }
+	.tg-dv-mini { height: auto; min-height: 84px; flex-direction: column; align-items: stretch; }
+	.tg-dv-mini .tg-dv-key { padding: 8px 4px 2px; }
+	.tg-dv-mini .tg-dv-key + .tg-dv-main { padding: 3px 4px 8px; justify-content: flex-start; }
 	.tg-dv-mini .tg-dv-main { flex-direction: column; justify-content: center; gap: 5px; padding: 8px 4px; text-align: center; }
 	.tg-dv-mini .tg-dv-text { flex: none; max-width: 100%; }
 	.tg-dv-mini .tg-dv-text b { font-size: 13px; font-weight: 500; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -1486,7 +1503,7 @@
 		yaAll: '<#LANG_MESSAGES_RSS_ALL#>', yaNoRoom: '<#LANG_MESSAGES_YANDEX_NO_ROOM#>', yaSub: '<#LANG_MESSAGES_YANDEX_SUB#>', yaOn: '<#LANG_MESSAGES_YANDEX_ON#>', yaOff: '<#LANG_MESSAGES_YANDEX_OFF#>',
 		yaChart: '<#LANG_MESSAGES_YANDEX_CHART#>', yaDay: '<#LANG_MESSAGES_YANDEX_DAY#>', yaWeek: '<#LANG_MESSAGES_YANDEX_WEEK#>', yaMonth: '<#LANG_MESSAGES_YANDEX_MONTH#>', yaDays3: '<#LANG_MESSAGES_YANDEX_DAYS_3#>', yaWeeks2: '<#LANG_MESSAGES_YANDEX_WEEKS_2#>', yaMin: '<#LANG_MESSAGES_YANDEX_MIN#>', yaMax: '<#LANG_MESSAGES_YANDEX_MAX#>', yaTimes: '<#LANG_MESSAGES_YANDEX_TIMES#>', yaHour: '<#LANG_MESSAGES_YANDEX_HOUR#>', yaMinute: '<#LANG_MESSAGES_YANDEX_MINUTE#>', yaPicture: '<#LANG_MESSAGES_YANDEX_PICTURE#>', yaTable: '<#LANG_MESSAGES_YANDEX_TABLE#>',
 		yaView: '<#LANG_MESSAGES_YANDEX_VIEW#>', yaGroup: '<#LANG_MESSAGES_YANDEX_GROUP#>', yaByRoom: '<#LANG_MESSAGES_YANDEX_GROUP_ROOM#>', yaByType: '<#LANG_MESSAGES_YANDEX_GROUP_TYPE#>', yaByNone: '<#LANG_MESSAGES_YANDEX_GROUP_NONE#>', yaSort: '<#LANG_MESSAGES_YANDEX_SORT#>', yaSortName: '<#LANG_MESSAGES_YANDEX_SORT_NAME#>', yaSortOn: '<#LANG_MESSAGES_YANDEX_SORT_ON#>', yaSortOwn: '<#LANG_MESSAGES_YANDEX_SORT_OWN#>',
-		yaLayout: '<#LANG_MESSAGES_YANDEX_LAYOUT#>', yaTiles: '<#LANG_MESSAGES_YANDEX_LAYOUT_TILES#>', yaRows: '<#LANG_MESSAGES_YANDEX_LAYOUT_ROWS#>', yaTip: '<#LANG_MESSAGES_YANDEX_TIP#>', yaGot: '<#LANG_MESSAGES_YANDEX_TIP_DONE#>', yaAttention: '<#LANG_MESSAGES_YANDEX_ATTENTION#>', yaFav: '<#LANG_MESSAGES_YANDEX_FAVOURITES#>', yaFavAdd: '<#LANG_MESSAGES_YANDEX_FAVOURITE_ADD#>', yaFavDel: '<#LANG_MESSAGES_YANDEX_FAVOURITE_DEL#>', yaCardView: '<#LANG_MESSAGES_YANDEX_CARD#>', yaCardReset: '<#LANG_MESSAGES_YANDEX_CARD_RESET#>', yaSize: '<#LANG_MESSAGES_YANDEX_SIZE#>', yaSizeTile: '<#LANG_MESSAGES_YANDEX_SIZE_TILE#>', yaSizeWide: '<#LANG_MESSAGES_YANDEX_SIZE_WIDE#>', yaSizeFull: '<#LANG_MESSAGES_YANDEX_SIZE_FULL#>', yaIcon: '<#LANG_MESSAGES_YANDEX_ICON#>', yaIconAuto: '<#LANG_MESSAGES_YANDEX_ICON_AUTO#>', yaShow: '<#LANG_MESSAGES_YANDEX_SHOW#>', yaShowHelp: '<#LANG_MESSAGES_YANDEX_SHOW_HELP#>', yaGraph: '<#LANG_MESSAGES_YANDEX_GRAPH#>', yaNoGraph: '<#LANG_MESSAGES_YANDEX_GRAPH_NONE#>', yaActs: '<#LANG_MESSAGES_YANDEX_ACTIONS#>', yaTap: '<#LANG_MESSAGES_YANDEX_TAP#>', yaTapFlip: '<#LANG_MESSAGES_YANDEX_TAP_SWITCH#>', yaTapOpen: '<#LANG_MESSAGES_YANDEX_TAP_OPEN#>', yaAsk: '<#LANG_MESSAGES_YANDEX_ASK#>', yaAskOff: '<#LANG_MESSAGES_YANDEX_ASK_TEXT#>', yaAskYes: '<#LANG_MESSAGES_YANDEX_ASK_YES#>', yaWatch: '<#LANG_MESSAGES_YANDEX_WATCH#>', yaHide: '<#LANG_MESSAGES_YANDEX_HIDE#>', yaUnhide: '<#LANG_MESSAGES_YANDEX_UNHIDE#>', yaHidden: '<#LANG_MESSAGES_YANDEX_HIDDEN#>', yaIsOn: '<#LANG_MESSAGES_YANDEX_IS_ON#>', yaIsOff: '<#LANG_MESSAGES_YANDEX_IS_OFF#>', yaIdle: '<#LANG_MESSAGES_YANDEX_IDLE#>', yaLess: '<#LANG_MESSAGES_YANDEX_LESS#>', yaGreater: '<#LANG_MESSAGES_YANDEX_GREATER#>', yaRest: '<#LANG_MESSAGES_YANDEX_REST#>', yaStarted: '<#LANG_MESSAGES_YANDEX_STARTED#>', yaClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>',
+		yaLayout: '<#LANG_MESSAGES_YANDEX_LAYOUT#>', yaTiles: '<#LANG_MESSAGES_YANDEX_LAYOUT_TILES#>', yaRows: '<#LANG_MESSAGES_YANDEX_LAYOUT_ROWS#>', yaTip: '<#LANG_MESSAGES_YANDEX_TIP#>', yaGot: '<#LANG_MESSAGES_YANDEX_TIP_DONE#>', yaAttention: '<#LANG_MESSAGES_YANDEX_ATTENTION#>', yaFav: '<#LANG_MESSAGES_YANDEX_FAVOURITES#>', yaFavAdd: '<#LANG_MESSAGES_YANDEX_FAVOURITE_ADD#>', yaFavDel: '<#LANG_MESSAGES_YANDEX_FAVOURITE_DEL#>', yaCardView: '<#LANG_MESSAGES_YANDEX_CARD#>', yaCardReset: '<#LANG_MESSAGES_YANDEX_CARD_RESET#>', yaSize: '<#LANG_MESSAGES_YANDEX_SIZE#>', yaSizeTile: '<#LANG_MESSAGES_YANDEX_SIZE_TILE#>', yaSizeWide: '<#LANG_MESSAGES_YANDEX_SIZE_WIDE#>', yaSizeFull: '<#LANG_MESSAGES_YANDEX_SIZE_FULL#>', yaIcon: '<#LANG_MESSAGES_YANDEX_ICON#>', yaIconAuto: '<#LANG_MESSAGES_YANDEX_ICON_AUTO#>', yaShow: '<#LANG_MESSAGES_YANDEX_SHOW#>', yaShowHelp: '<#LANG_MESSAGES_YANDEX_SHOW_HELP#>', yaGraph: '<#LANG_MESSAGES_YANDEX_GRAPH#>', yaNoGraph: '<#LANG_MESSAGES_YANDEX_GRAPH_NONE#>', yaActs: '<#LANG_MESSAGES_YANDEX_ACTIONS#>', yaSwitch: '<#LANG_MESSAGES_YANDEX_SWITCH#>', yaTap: '<#LANG_MESSAGES_YANDEX_TAP#>', yaTapFlip: '<#LANG_MESSAGES_YANDEX_TAP_SWITCH#>', yaTapOpen: '<#LANG_MESSAGES_YANDEX_TAP_OPEN#>', yaAsk: '<#LANG_MESSAGES_YANDEX_ASK#>', yaAskOff: '<#LANG_MESSAGES_YANDEX_ASK_TEXT#>', yaAskYes: '<#LANG_MESSAGES_YANDEX_ASK_YES#>', yaWatch: '<#LANG_MESSAGES_YANDEX_WATCH#>', yaHide: '<#LANG_MESSAGES_YANDEX_HIDE#>', yaUnhide: '<#LANG_MESSAGES_YANDEX_UNHIDE#>', yaHidden: '<#LANG_MESSAGES_YANDEX_HIDDEN#>', yaIsOn: '<#LANG_MESSAGES_YANDEX_IS_ON#>', yaIsOff: '<#LANG_MESSAGES_YANDEX_IS_OFF#>', yaIdle: '<#LANG_MESSAGES_YANDEX_IDLE#>', yaLess: '<#LANG_MESSAGES_YANDEX_LESS#>', yaGreater: '<#LANG_MESSAGES_YANDEX_GREATER#>', yaRest: '<#LANG_MESSAGES_YANDEX_REST#>', yaStarted: '<#LANG_MESSAGES_YANDEX_STARTED#>', yaClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>',
 		yaOrder: '<#LANG_MESSAGES_YANDEX_ORDER#>', yaOrderHelp: '<#LANG_MESSAGES_YANDEX_ORDER_HELP#>', yaOrderDone: '<#LANG_MESSAGES_YANDEX_ORDER_DONE#>', yaOrderReset: '<#LANG_MESSAGES_YANDEX_ORDER_RESET#>', yaOrderFailed: '<#LANG_MESSAGES_YANDEX_ORDER_FAILED#>', yaUp: '<#LANG_MESSAGES_YANDEX_UP#>', yaDown: '<#LANG_MESSAGES_YANDEX_DOWN#>',
 		yaNoHistory: '<#LANG_MESSAGES_YANDEX_NO_HISTORY#>', yaEmpty: '<#LANG_MESSAGES_YANDEX_EMPTY#>',
 		spBtn: '<#LANG_MESSAGES_SPEECH_BTN#>', spTitle: '<#LANG_MESSAGES_SPEECH_TITLE#>', spWait: '<#LANG_MESSAGES_SPEECH_WAIT#>', spNone: '<#LANG_MESSAGES_SPEECH_NONE#>', spBusy: '<#LANG_MESSAGES_SPEECH_BUSY#>', spLong: '<#LANG_MESSAGES_SPEECH_LONG#>', spFail: '<#LANG_MESSAGES_SPEECH_FAIL#>', spSay: '<#LANG_MESSAGES_SPEECH_SAY#>',
@@ -5571,7 +5588,7 @@
 		if (tmYa && tmYa.kind == kind && list.querySelector('.tg-ya')) return;
 		tmYa = tmYaKinds[kind];
 		list.innerHTML = '';
-		list.appendChild(tmEl('div', 'tg-rss tg-ya'));
+		list.appendChild(tmEl('div', 'tg-rss tg-ya tg-dvs'));
 		tmYa.sig = '';
 		tmYa.edit = tmYa.setup = false;
 		tmYa.rank = null;
@@ -5919,10 +5936,10 @@
 		}
 		tmYa.shown = tmYa.room;
 		if (tmYa.setup) tmYaSetup(box);
-		if (tmYa.view.layout == 'tiles' && !tmStore('ya_tip')) {
+		if (tmYa.view.layout == 'tiles' && !tmStore('ya_tip2')) {
 			var tip = tmEl('div', 'tg-ya-note tg-ya-bar');
 			tip.appendChild(tmEl('span', '', tmText.yaTip));
-			tip.appendChild(tmYaButton(tmText.yaGot, function () { tmStore('ya_tip', '1'); tip.remove(); }));
+			tip.appendChild(tmYaButton(tmText.yaGot, function () { tmStore('ya_tip2', '1'); tip.remove(); }));
 			box.appendChild(tip);
 		}
 		tmYaBoard(box, groups, show);
@@ -6256,11 +6273,47 @@
 		var keys = d.controls.filter(function (c) { return c.type == 'buttons'; })[0];
 		return d.run || d.controls.length ? (keys && keys.keys ? (tmYaRemoteKeys(keys).used > 3 ? tmText.tuRemote : tmText.tuKeys) : '') : tmText.yaEmpty;
 	}
+	// The color the lamp shines with, '' - unknown (a scene) or the lamp has only brightness
+	function tmYaShine(d) {
+		if (d.type != 'light') return '';
+		var lamp = tmYaLamp(d), tint = function (t) {
+			var stops = [[255, 176, 92], [255, 232, 196], [212, 229, 255]], n = t < .5 ? 0 : 1, k = (Math.max(0, Math.min(1, t)) - n * .5) * 2;
+			return tmHexOf(stops[n].map(function (x, i) { return x + (stops[n + 1][i] - x) * k; }));
+		};
+		lamp.color = d.controls.filter(function (c) { return c.type == 'color'; })[0];
+		if (lamp.color || lamp.temp) { // Tuya
+			var mode = lamp.mode ? tmYaValue(lamp.mode.id, lamp.mode.value) : (lamp.color ? 'colour' : 'white');
+			if (mode == 'white') {
+				var t = lamp.temp ? tmYaValue(lamp.temp.id, lamp.temp.value) : '';
+				return t === '' || !(lamp.temp.max > lamp.temp.min) ? '' : tint((t - lamp.temp.min) / (lamp.temp.max - lamp.temp.min));
+			}
+			var color = mode == 'colour' && lamp.color ? tmYaValue(lamp.color.id, lamp.color.value) : '';
+			return /^#[0-9a-f]{6}$/i.test(color) ? tmYaBright(color) : '';
+		}
+		var k = d.controls.filter(function (c) { return c.key == 'temperature_k' && tmYa.wait[c.id]; })[0], glow = d.glow || {};
+		if (k || glow.k) return tint(((k ? tmYaValue(k.id, k.value) : glow.k) - 2700) / 3800);
+		return glow.hex ? tmYaBright(glow.hex) : '';
+	}
+	// brightness is shown by the filling, a dim lamp is not black
+	function tmYaBright(hex) { var hsv = tmHsvOf(tmHexTo(hex)); return hsv[2] ? tmHexOf(tmHsvTo([hsv[0], hsv[1], 1])) : ''; }
+	// Any color has to be seen on a white tile and on a dark one: a darker edge for the light theme, a lighter one for the dark theme
+	function tmYaGlow(el, d) {
+		var hex = tmYaShine(d);
+		if (!hex) return;
+		var rgb = tmHexTo(hex), lin = rgb.map(function (v) { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+		var light = lin[0] * .2126 + lin[1] * .7152 + lin[2] * .0722;
+		el.style.setProperty('--lamp', hex);
+		el.style.setProperty('--lamp-ink', light > .2 ? '#1b1407' : '#ffffff');
+		el.style.setProperty('--lamp-low', rgb.map(function (v) { return Math.round(v * (light > .5 ? .62 : .8)); }).join(', '));
+		el.style.setProperty('--lamp-high', rgb.map(function (v) { return Math.round(v + (255 - v) * (light > .5 ? .1 : .45)); }).join(', '));
+		el.classList.add('tg-dv-glow');
+	}
 	function tmYaPic(d, now) {
 		var icon = tmYaCfg(d).icon, pic;
 		if (!tmDvIcons[icon]) icon = tmYaIconAuto(d);
 		var tone = !d.online ? 'off' : (now.bad ? 'bad' : (now.alerts.length ? 'warn' : (now.on === false ? 'off' : (d.type == 'light' ? 'light' : (icon == 'temp' || icon == 'flame' ? 'warm' : 'on')))));
 		pic = tmEl('span', 'tg-dv-pic tg-dv-' + tone);
+		if (tone == 'light') tmYaGlow(pic, d);
 		pic.innerHTML = tmDvSvg(tmDvIcons[icon]);
 		return pic;
 	}
@@ -6273,11 +6326,6 @@
 			var go = function () { tmYaPost('set', d.on.id, now.on ? 0 : 1, '', d.on.id); };
 			if (now.on && tmYaCfg(d).ask) tmAsk(tmText.yaAskOff.replace('%s', function () { return d.title; }), tmText.yaAskYes, go); else go();
 		}
-	}
-	function tmYaTap(id) {
-		var d = tmYaBy(id);
-		if (!d) return;
-		if (!tmYaNow(d).can || tmYaCfg(d).tap == 'open') tmYaSheetOpen(id); else tmYaFlip(id);
 	}
 	// Fast presses of - and + make one command with the last value
 	var tmYaSteps = {};
@@ -6309,7 +6357,8 @@
 		});
 		return box;
 	}
-	// A tap does the main thing, a long one (or the right button, or the menu key) opens the device. The pressed one is not drawn anew
+	// The icon switches, the rest of the card opens the device; so does a long tap, the right button and the menu key.
+	// The pressed one is not drawn anew
 	var tmYaPressed = null;
 	function tmYaHold(b, id, tap) {
 		var timer = 0, held = false, x = 0, y = 0;
@@ -6321,22 +6370,31 @@
 		b.addEventListener('contextmenu', function (e) { e.preventDefault(); if (!held) open(); });
 		b.addEventListener('click', function () { tmYaPressed = null; if (held) { held = false; return; } tap(id); });
 	}
-	function tmYaMainButton(d, now, cls, tap) {
-		var b = tmEl('button', cls), text = tmEl('span', 'tg-dv-text'), line = tmYaLine(d, now);
+	function tmYaFace(el, d, now) {
+		var b = tmEl('button', 'tg-dv-main'), text = tmEl('span', 'tg-dv-text'), line = tmYaLine(d, now), pic = tmYaPic(d, now);
 		b.type = 'button';
-		b.appendChild(tmYaPic(d, now));
+		if (now.can && tmYaCfg(d).tap != 'open') {
+			var key = tmEl('button', 'tg-dv-key');
+			key.type = 'button';
+			key.setAttribute('aria-label', (now.can == 'run' ? tmText.tuRun : tmText.yaSwitch) + ': ' + d.title);
+			if (now.on !== null) key.setAttribute('aria-pressed', now.on ? 'true' : 'false');
+			key.appendChild(pic);
+			tmYaHold(key, d.id, tmYaFlip);
+			el.appendChild(key);
+		} else b.appendChild(pic);
 		text.appendChild(tmEl('b', '', d.title));
 		if (line) text.appendChild(tmEl('span', now.alerts.length && d.online && !(tmYaCfg(d).show || []).length ? 'tg-dv-red' : '', line));
 		b.appendChild(text);
 		b.setAttribute('aria-label', d.title + (line ? ', ' + line : ''));
-		if (tap == tmYaTap && now.on !== null && now.can && tmYaCfg(d).tap != 'open') b.setAttribute('aria-pressed', now.on ? 'true' : 'false');
-		tmYaHold(b, d.id, tap);
-		return b;
+		b.setAttribute('aria-haspopup', 'dialog');
+		tmYaHold(b, d.id, tmYaSheetOpen);
+		el.appendChild(b);
 	}
 	function tmYaFill(el, d, now) {
 		if (now.level === null || !now.on || !d.online) return;
 		var fill = tmEl('i', 'tg-dv-fill' + (d.type == 'light' ? ' tg-dv-sun' : ''));
 		fill.style.width = Math.round(now.level) + '%';
+		if (d.type == 'light') tmYaGlow(fill, d);
 		el.insertBefore(fill, el.firstChild);
 	}
 	function tmYaSize(d, now) { return tmYaCfg(d).size || (d.type == 'climate' && now.main && /^temp/.test(now.main.key) ? 'wide' : 'tile'); }
@@ -6348,7 +6406,7 @@
 			return card;
 		}
 		var el = tmEl('div', 'tg-dv' + (size == 'wide' ? ' tg-dv-wide' : '') + (now.on === false || !d.online ? ' tg-dv-dim' : ''));
-		el.appendChild(tmYaMainButton(d, now, 'tg-dv-main', tmYaTap));
+		tmYaFace(el, d, now);
 		tmYaFill(el, d, now);
 		if (size == 'wide') {
 			var read = cfg.graph && tmYaReads(d).filter(function (r) { return r.key == cfg.graph && r.chart; })[0];
@@ -6364,14 +6422,14 @@
 	// scenes and favourites: four in a line
 	function tmYaMini(d) {
 		var now = tmYaNow(d), el = tmEl('div', 'tg-dv tg-dv-mini' + (now.on === false || !d.online ? ' tg-dv-dim' : ''));
-		el.appendChild(tmYaMainButton(d, now, 'tg-dv-main', tmYaTap));
+		tmYaFace(el, d, now);
 		if (now.can && d.online && !now.alerts.length) el.querySelector('.tg-dv-text').classList.add('tg-dv-short');
 		tmYaFill(el, d, now);
 		return el;
 	}
 	function tmYaRow(d) {
 		var now = tmYaNow(d), el = tmEl('div', 'tg-dv-row' + (d.online ? '' : ' tg-dv-gone'));
-		el.appendChild(tmYaMainButton(d, now, 'tg-dv-main', tmYaSheetOpen));
+		tmYaFace(el, d, now);
 		if (now.can == 'run') el.appendChild(tmYaButton(tmText.tuRun, function () { tmYaFlip(d.id); }));
 		else if (d.type == 'climate' && now.main) el.appendChild(tmYaStepper(d, now.main));
 		else if (now.can == 'on') el.appendChild(tmYaSwitch(now.on, d.title, function () { tmYaFlip(d.id); }));

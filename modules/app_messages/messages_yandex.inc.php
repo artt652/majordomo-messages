@@ -362,13 +362,60 @@ function messagesYandexCloud($station)
     return (int)$station['TTS'] == 2 || $station['IP'] == '' || $station['DEVICE_TOKEN'] == '';
 }
 
+// What the lamp shines with: kelvins or a color. Yandex names only the current mode, so it is the one updated last
+function messagesYandexGlow($caps)
+{
+    $last = array();
+    foreach ($caps as $cap) {
+        if (strpos($cap['TITLE'], 'devices.capabilities.color_setting.') === 0 && (string)$cap['VALUE'] !== ''
+            && (!count($last) || (string)$cap['UPDATED'] > (string)$last['UPDATED'])) {
+            $last = $cap;
+        }
+    }
+    if (!count($last)) {
+        return array();
+    }
+    $value = (string)$last['VALUE'];
+    $mode = substr($last['TITLE'], 35);
+    if ($mode == 'temperature_k') {
+        return $value > 0 ? array('k' => (int)$value) : array();
+    }
+    if ($mode == 'rgb') {
+        return is_numeric($value) ? array('hex' => sprintf('#%06x', (int)$value & 0xffffff)) : array();
+    }
+    if ($mode == 'hsv') {
+        $hsv = explode(',', $value);
+        return count($hsv) == 3 ? array('hex' => messagesYandexHsv($hsv[0], $hsv[1])) : array();
+    }
+    if ($mode != 'color') {
+        return array();
+    }
+    $white = array('fiery_white' => 1500, 'soft_white' => 2700, 'warm_white' => 3400, 'white' => 4500, 'daylight' => 5600, 'cold_white' => 6500, 'misty_white' => 7500, 'heavenly_white' => 9000);
+    $colors = array('red' => array(0, 90), 'coral' => array(10, 70), 'orange' => array(27, 90), 'yellow' => array(50, 85), 'lime' => array(75, 85), 'green' => array(120, 75), 'emerald' => array(155, 80),
+        'turquoise' => array(175, 75), 'cyan' => array(190, 70), 'blue' => array(225, 80), 'moonlight' => array(231, 20), 'lavender' => array(255, 45), 'violet' => array(270, 75), 'purple' => array(290, 75),
+        'orchid' => array(305, 60), 'raspberry' => array(340, 75), 'mauve' => array(330, 40));
+    return isset($white[$value]) ? array('k' => $white[$value]) : (isset($colors[$value]) ? array('hex' => messagesYandexHsv($colors[$value][0], $colors[$value][1])) : array());
+}
+
+// Brightness is a control of its own, the color is always full
+function messagesYandexHsv($h, $s)
+{
+    $s = max(0, min(100, (float)$s)) / 100;
+    $hex = '#';
+    foreach (array(5, 3, 1) as $n) {
+        $k = fmod($n + fmod(max(0, (float)$h), 360) / 60, 6);
+        $hex .= sprintf('%02x', round(255 * (1 - $s * max(0, min($k, 4 - $k, 1)))));
+    }
+    return $hex;
+}
+
 function messagesYandexDevices()
 {
     $stations = $caps = $list = array();
     foreach (SQLSelect("SELECT * FROM yastations") as $row) {
         $stations[$row['IOT_ID']] = $row;
     }
-    foreach (SQLSelect("SELECT ID, YADEVICE_ID, TITLE, VALUE, READONLY, ALLOWPARAMS FROM yadevices_capabilities ORDER BY ID") as $row) {
+    foreach (SQLSelect("SELECT ID, YADEVICE_ID, TITLE, VALUE, READONLY, ALLOWPARAMS, UPDATED FROM yadevices_capabilities ORDER BY ID") as $row) {
         $caps[$row['YADEVICE_ID']][] = $row;
     }
     $devices = SQLSelect("SELECT * FROM yadevices ORDER BY HOUSE, ROOM='', ROOM, TITLE, ID");
@@ -399,6 +446,9 @@ function messagesYandexDevices()
             } elseif ($info = messagesYandexInfo($cap)) {
                 $device['sensors'][] = $info + array('chart' => messagesYandexHasChart($cap));
             }
+        }
+        if ($glow = messagesYandexGlow(isset($caps[$row['ID']]) ? $caps[$row['ID']] : array())) {
+            $device['glow'] = $glow;
         }
         if (!empty($station)) {
             $device['station'] = messagesYandexStation($station);
