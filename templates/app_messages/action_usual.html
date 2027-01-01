@@ -1203,6 +1203,7 @@
 				<button type="button" class="tg-icon" id="tm_chat_menu_btn" title="<#LANG_MESSAGES_MENU#>"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button>
 				<!-- меню чата (⋮): очистить историю — у себя; из панели управления — ещё у всех участников -->
 				<div class="tg-pop" id="tm_chat_menu">
+					<button type="button" id="tm_ya_view"><#LANG_MESSAGES_YANDEX_VIEW#></button>
 					<button type="button" id="tm_pin"></button>
 					<button type="button" id="tm_mute"></button>
 					<button type="button" id="tm_tool_settings"><#LANG_MESSAGES_SETTINGS#></button>
@@ -2453,7 +2454,8 @@
 		document.getElementById('tm_edit_group').style.display = (chat.type == 'group' && tmWho()) ? '' : 'none';
 		// меню ⋮ — у чатов терминалов (общий чат MajorDoMo и его комнаты ведёт ядро)
 		var clears = !tmShoutChat(key) && !tmToolChat(chat) && tmWho();
-		document.getElementById('tm_chat_menu_btn').style.display = (clears || tmCanPin || tmMutable(key) || tmToolSet(chat)) ? '' : 'none';
+		document.getElementById('tm_chat_menu_btn').style.display = (clears || tmCanPin || tmMutable(key) || tmToolSet(chat) || tmYaKinds[key]) ? '' : 'none';
+		document.getElementById('tm_ya_view').style.display = tmYaKinds[key] ? '' : 'none';
 		document.getElementById('tm_tool_settings').style.display = tmToolSet(chat) ? '' : 'none';
 		['tm_clear_history', 'tm_clear_history_all'].forEach(function (id) {
 			if (document.getElementById(id)) document.getElementById(id).style.display = clears && (id == 'tm_clear_history' || chat.type != 'saved') ? '' : 'none';
@@ -3779,6 +3781,16 @@
 		document.getElementById('tm_pin').textContent = tmPinText(tmCurrent);
 		document.getElementById('tm_mute').textContent = tmMuteText(tmCurrent);
 		tmChatMenu.classList.toggle('tg-show');
+	});
+	document.getElementById('tm_ya_view').addEventListener('click', function () {
+		tmChatMenu.classList.remove('tg-show');
+		if (!tmYa || tmYa.kind != tmCurrent) return;
+		tmYa.setup = true;
+		if (tmYa.edit) { tmYa.edit = false; tmYa.sig = ''; }
+		tmYaDraw();
+		document.getElementById('tm_list').scrollTop = 0;
+		var first = document.querySelector('#tm_list .tg-ya select');
+		if (first) first.focus({preventScroll: true});
 	});
 	document.getElementById('tm_tool_settings').addEventListener('click', function () { tmChatMenu.classList.remove('tg-show'); tmToolOpen(tmChat(tmCurrent)); });
 	document.getElementById('tm_pin').addEventListener('click', function () { tmChatMenu.classList.remove('tg-show'); tmPin(tmCurrent); });
@@ -5508,7 +5520,7 @@
 		list.innerHTML = '';
 		list.appendChild(tmEl('div', 'tg-rss tg-ya'));
 		tmYa.sig = '';
-		tmYa.edit = false;
+		tmYa.edit = tmYa.setup = false;
 		tmYa.rank = null;
 		tmYa.reload = true;
 		if (tmYa.devices) tmYaDraw();
@@ -5633,7 +5645,11 @@
 		tmGroupPost({mode: tmYa.kind + '_view', data: JSON.stringify(tmYa.view)}, function (res) { if (!res.ok) fail(); }, fail);
 	}
 	function tmYaSetup(box) {
-		var card = tmEl('div', 'tg-ya-card');
+		var card = tmEl('div', 'tg-ya-card'), head = tmEl('div', 'tg-ya-head'), name = tmEl('div', 'tg-ya-name');
+		name.appendChild(tmEl('div', '', tmText.yaView));
+		head.appendChild(name);
+		head.appendChild(tmYaButton(tmText.yaOrderDone, function () { tmYa.setup = false; tmYaDraw(); }));
+		card.appendChild(head);
 		[['layout', tmText.yaLayout, [['tiles', tmText.yaTiles], ['rows', tmText.yaRows]]],
 			['group', tmText.yaGroup, [['room', tmText.yaByRoom], ['type', tmText.yaByType], ['none', tmText.yaByNone]]],
 			['sort', tmText.yaSort, [['name', tmText.yaSortName], ['on', tmText.yaSortOn], ['own', tmText.yaSortOwn]]]].forEach(function (f) {
@@ -5843,17 +5859,11 @@
 			b.addEventListener('click', function () { tmYa.room = r.key; tmYa.rank = null; tmStore(kept, r.key); tmYaDraw(); document.getElementById('tm_list').scrollTop = 0; });
 			chips.appendChild(b);
 		});
-		if (groups.length > 1) tabs.appendChild(chips);
-		var setup = tmEl('button', '', '⇅');
-		setup.appendChild(tmEl('span', '', ' ' + tmText.yaView));
-		setup.title = tmText.yaView;
-		setup.type = 'button';
-		setup.style.color = 'var(--tg-accent)';
-		setup.setAttribute('aria-expanded', tmYa.setup ? 'true' : 'false');
-		setup.addEventListener('click', function () { tmYa.setup = !tmYa.setup; tmYaDraw(); });
-		tabs.appendChild(setup);
-		box.appendChild(tabs);
-		tmChips(chips, left, center, drawn);
+		if (groups.length > 1) {
+			tabs.appendChild(chips);
+			box.appendChild(tabs);
+			tmChips(chips, left, center, drawn);
+		}
 		tmYa.shown = tmYa.room;
 		if (tmYa.setup) tmYaSetup(box);
 		if (tmYa.view.layout == 'tiles' && !tmStore('ya_tip')) {

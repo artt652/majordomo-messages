@@ -1462,7 +1462,7 @@ $dictionary = array(
 	'MESSAGES_YANDEX_UNHIDE'             => 'Показати пристрій',
 	'MESSAGES_YANDEX_UP'                 => 'Вище',
 	'MESSAGES_YANDEX_VALUES'             => 'auto=авто;low=низька;medium=середня;high=висока;turbo=турбо;quiet=тихий;normal=звичайний;max=максимум;min=мінімум;eco=еко;cool=охолодження;heat=обігрів;dry=осушення;fan_only=вентилятор;preheat=попередній нагрів;express=експрес;opened=відкрито;closed=закрито;detected=є;not_detected=немає;leak=є;water_leak.dry=немає;click=натискання;double_click=подвійне натискання;long_press=довге натискання;soft_white=м’який білий;warm_white=теплий білий;white=білий;daylight=денний білий;cold_white=холодний білий;misty_white=туманний білий;red=червоний;coral=кораловий;orange=помаранчевий;yellow=жовтий;lime=салатовий;green=зелений;emerald=смарагдовий;turquoise=бірюзовий;cyan=блакитний;blue=синій;moonlight=місячний;lavender=лавандовий;violet=бузковий;purple=фіолетовий;orchid=орхідея;raspberry=малиновий;mauve=ліловий;battery_level.low=низький;battery_level.normal=норма;water_level.low=мало;water_level.normal=норма;food_level.low=мало;food_level.normal=норма',
-	'MESSAGES_YANDEX_VIEW'               => 'Вигляд',
+	'MESSAGES_YANDEX_VIEW'               => 'Вигляд і порядок',
 	'MESSAGES_YANDEX_WATCH'              => 'Показувати в «Потребує уваги»',
 	'MESSAGES_YANDEX_WEEK'               => 'Тиждень',
 	'MESSAGES_YANDEX_WEEKS_2'            => '2 тижні',

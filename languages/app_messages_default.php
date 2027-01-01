@@ -1462,7 +1462,7 @@ $dictionary = array(
 	'MESSAGES_YANDEX_UNHIDE'             => 'Show the device',
 	'MESSAGES_YANDEX_UP'                 => 'Up',
 	'MESSAGES_YANDEX_VALUES'             => 'auto=auto;low=low;medium=medium;high=high;turbo=turbo;quiet=quiet;normal=normal;max=maximum;min=minimum;eco=eco;cool=cooling;heat=heating;dry=drying;fan_only=fan only;preheat=preheat;express=express;opened=open;closed=closed;detected=yes;not_detected=no;leak=yes;water_leak.dry=no;click=click;double_click=double click;long_press=long press;soft_white=soft white;warm_white=warm white;white=white;daylight=daylight;cold_white=cold white;misty_white=misty white;red=red;coral=coral;orange=orange;yellow=yellow;lime=lime;green=green;emerald=emerald;turquoise=turquoise;cyan=cyan;blue=blue;moonlight=moonlight;lavender=lavender;violet=violet;purple=purple;orchid=orchid;raspberry=raspberry;mauve=mauve',
-	'MESSAGES_YANDEX_VIEW'               => 'View',
+	'MESSAGES_YANDEX_VIEW'               => 'View and order',
 	'MESSAGES_YANDEX_WATCH'              => 'Show in “Needs attention”',
 	'MESSAGES_YANDEX_WEEK'               => 'Week',
 	'MESSAGES_YANDEX_WEEKS_2'            => '2 weeks',
