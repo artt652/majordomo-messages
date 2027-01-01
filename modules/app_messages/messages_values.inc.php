@@ -52,6 +52,52 @@ function messagesValuesModel($agent)
     return preg_match('/Android [\d.]+; ([^;)]+?)(?: Build|;|\))/', (string)$agent, $m) && strlen($m[1]) > 1 ? messagesValuesText($m[1], 60) : '';
 }
 
+// Names and units of what Bluetooth sensors measure: array(kind => array(name, unit))
+function messagesValuesKinds()
+{
+    static $kinds = null;
+    if ($kinds === null) {
+        $kinds = array();
+        foreach (explode(';', messagesLang('MESSAGES_BT_NAMES')) as $item) {
+            $parts = preg_split('/[=|]/', $item);
+            $kinds[$parts[0]] = array(isset($parts[1]) ? $parts[1] : $parts[0], isset($parts[2]) ? $parts[2] : '');
+        }
+    }
+    return $kinds;
+}
+
+// A reading of a person comes as "scales/weight/Name". It belongs to the person, whatever scales it is from: -> array(key "@Name/weight", title, unit) or array()
+function messagesValuesPerson($key)
+{
+    if (!preg_match('/^[^\/@][^\/]*\/([^\/]+)\/([^\/]+)$/', $key, $m)) {
+        return array();
+    }
+    $kinds = messagesValuesKinds();
+    $kind = isset($kinds[$m[1]]) ? $kinds[$m[1]] : array($m[1], '');
+    return array('@' . $m[2] . '/' . $m[1], $m[2] . ' · ' . $kind[0], $kind[1]);
+}
+
+// Readings of people kept under their scales by the versions before; the links stay
+function messagesValuesPeople()
+{
+    foreach (SQLSelect("SELECT * FROM messages_values WHERE TOOL='bluetooth' AND VKEY LIKE '%/%/%' ORDER BY LINKED_OBJECT='', UPDATED DESC") as $row) {
+        $person = messagesValuesPerson($row['VKEY']);
+        if (!$person) {
+            continue;
+        }
+        $same = SQLSelectOne("SELECT ID, LINKED_OBJECT FROM messages_values WHERE TOOL='bluetooth' AND DEVICE='" . DBSafe($row['DEVICE']) . "' AND VKEY='" . DBSafe($person[0]) . "'");
+        if (!empty($same['ID'])) {
+            $old = $row['LINKED_OBJECT'] != '' && $same['LINKED_OBJECT'] == '' ? $same['ID'] : $row['ID'];
+            SQLExec("DELETE FROM messages_values WHERE ID=" . (int)$old);
+            if ($old == $row['ID']) {
+                continue;
+            }
+        }
+        $rec = array('ID' => $row['ID'], 'VKEY' => $person[0], 'TITLE' => $person[1], 'UNIT' => $person[2]);
+        SQLUpdate('messages_values', $rec);
+    }
+}
+
 // $rows: [{tool, k, n - title, e - unit, v, s - 1: the same for all devices}, ...]; -> what to write: array(property => value),
 // $same: properties that get the value they already have
 function messagesValuesSave($device, $source, $rows, &$same = array())
@@ -61,6 +107,7 @@ function messagesValuesSave($device, $source, $rows, &$same = array())
     $tools = messagesValuesTools();
     $write = array();
     $count = null;
+    $moved = false;
     foreach (array_slice(is_array($rows) ? array_values($rows) : array(), 0, 500) as $row) {
         $tool = is_array($row) && isset($row['tool']) && is_string($row['tool']) ? $row['tool'] : '';
         $key = isset($row['k']) ? messagesValuesText($row['k'], 120) : '';
@@ -69,6 +116,16 @@ function messagesValuesSave($device, $source, $rows, &$same = array())
             continue;
         }
         $owner = empty($row['s']) ? $device : '';
+        $person = $tool == 'bluetooth' ? messagesValuesPerson($key) : array();
+        if ($person) {
+            if (!$moved) {
+                messagesValuesPeople();
+                $moved = true;
+            }
+            $key = $person[0];
+            $row['n'] = $person[1];
+            $row['e'] = $person[2];
+        }
         $old = SQLSelectOne("SELECT * FROM messages_values WHERE VKEY='" . DBSafe($key) . "' AND TOOL='" . $tool . "' AND DEVICE='" . DBSafe($owner) . "'");
         $rec = array('TOOL' => $tool, 'DEVICE' => $owner, 'SOURCE' => $source, 'VKEY' => $key, 'TITLE' => messagesValuesText(isset($row['n']) ? $row['n'] : '', 255),
             'UNIT' => messagesValuesText(isset($row['e']) ? $row['e'] : '', 30), 'VALUE' => $value, 'UPDATED' => time());

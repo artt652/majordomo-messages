@@ -412,6 +412,7 @@ class app_messages extends module
     function adminValues(&$out, $h)
     {
         messagesValuesReady();
+        messagesValuesPeople();
         $row = gr('value_id', 'int') ? SQLSelectOne("SELECT * FROM messages_values WHERE ID=" . (int)gr('value_id', 'int')) : array();
         $action = (string)gr('values_action');
         if ($action == 'access') {
@@ -496,6 +497,9 @@ class app_messages extends module
             $made = messagesValuesOne($group) ? messagesValuesObjects($group) : array();
             $out['MAKE_ONE'] = messagesValuesOne($group) ? 1 : 0;
             $out['MAKE_INTO'] = $made ? $h(str_replace('%s', reset($made), messagesLang('MESSAGES_TL_MAKE_INTO'))) : '';
+            $mixed = array_filter($group['ROWS'], 'messagesValuesMixed');
+            $mixed = $mixed ? reset($mixed) : array();
+            $out['MAKE_APART'] = $mixed ? $h(str_replace('%s', $mixed['LINKED_OBJECT'], messagesLang('MESSAGES_TL_MAKE_APART'))) : '';
             $out['MAKE_COUNT'] = count($out['MAKE']);
             $out['MAKE_ID'] = (int)$make['ID'];
             $out['MAKE_GROUP'] = $h($group['NAME'] != '' ? $group['NAME'] : $group['SOURCE']);

@@ -1,7 +1,7 @@
 <?php
 // Readings of the tools sorted by the device they come from, and simple devices of MajorDoMo made for them
 
-// The sensor or the network device of a reading, '' - the phone itself
+// The sensor, the person ("@Name") or the network device of a reading, '' - the phone itself
 function messagesValuesPart($row)
 {
     $part = (string)strtok($row['VKEY'], '/');
@@ -103,9 +103,40 @@ function messagesValuesType($row)
     return empty($devices->device_types[$type[0]]) ? array() : $type + array(2 => array());
 }
 
+// "@Name/weight": a reading of a person, not of a sensor
+function messagesValuesPersonal($row)
+{
+    return $row['TOOL'] == 'bluetooth' && substr($row['VKEY'], 0, 1) == '@';
+}
+
+// A person whose reading goes to the device of the scales, as it used to be, has no device of his own yet
+function messagesValuesMixed($row)
+{
+    return messagesValuesPersonal($row) && $row['LINKED_OBJECT'] != ''
+        && SQLSelectOne("SELECT ID FROM messages_values WHERE LINKED_OBJECT='" . DBSafe($row['LINKED_OBJECT']) . "' AND TOOL='bluetooth' AND VKEY NOT LIKE '@%' LIMIT 1");
+}
+
+// The main property of the scales was taken by a person: now it is for their own main reading. -> what to write
+function messagesValuesFree($object)
+{
+    $rows = SQLSelect("SELECT * FROM messages_values WHERE LINKED_OBJECT='" . DBSafe($object) . "'");
+    foreach ($rows as $row) {
+        if ($row['LINKED_PROPERTY'] == 'value') {
+            return array();
+        }
+    }
+    foreach (messagesValuesSorted($rows) as $row) {
+        if (!messagesValuesPersonal($row) && is_numeric($row['VALUE'])) {
+            messagesValuesLink($row, $object, 'value');
+            return $row['UPDATED'] > time() - 900 ? array($object . '.value' => $row['VALUE']) : array();
+        }
+    }
+    return array();
+}
+
 function messagesValuesLinked($row)
 {
-    return $row['LINKED_OBJECT'] != '' && getObject($row['LINKED_OBJECT']);
+    return $row['LINKED_OBJECT'] != '' && !messagesValuesMixed($row) && getObject($row['LINKED_OBJECT']);
 }
 
 // All readings of a sensor, of a network device and of a network go to one device; those of the phone itself - each to its own
@@ -307,6 +338,12 @@ function messagesValuesCreate($group, $chosen, $names, $room)
     $room = $room && SQLSelectOne("SELECT ID FROM locations WHERE ID=" . (int)$room) ? (int)$room : 0;
     $made = messagesValuesOne($group) ? array_keys(messagesValuesObjects($group)) : array();
     $rest = array();
+    $left = array();
+    foreach ($plan as $item) {
+        if ($item['ROW']['LINKED_PROPERTY'] == 'value' && messagesValuesMixed($item['ROW'])) {
+            $left[] = $item['ROW']['LINKED_OBJECT'];
+        }
+    }
     if (messagesValuesOne($group)) {
         $title = is_array($names) && $names ? reset($names) : '';
         $rest = array_map(function ($item) { return $item['ROW']; }, $plan);
@@ -342,6 +379,9 @@ function messagesValuesCreate($group, $chosen, $names, $room)
     if ($rest && $made) {
         $groups = messagesValuesGroups();
         $write += messagesValuesAttach($rest, $made[0], $groups[messagesValuesGroup(reset($rest))]);
+    }
+    foreach ($made ? array_unique($left) : array() as $object) {
+        $write += messagesValuesFree($object);
     }
     messagesValuesWrite($write);
     return $count;

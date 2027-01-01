@@ -595,6 +595,7 @@
 <form action="?" method="post" id="values_make">
 <h4>[#MAKE_GROUP#] <small>[#MAKE_TOOL#]</small></h4>
 <p class="help-block tm-help">[#if MAKE_INTO!=""#][#MAKE_INTO#][#else MAKE_INTO#][#if MAKE_ONE="1"#]<#LANG_MESSAGES_TL_MAKE_ONE#>[#else MAKE_ONE#]<#LANG_MESSAGES_TL_MAKE_HELP#>[#endif MAKE_ONE#][#endif MAKE_INTO#]</p>
+[#if MAKE_APART!=""#]<p class="help-block tm-help">[#MAKE_APART#]</p>[#endif MAKE_APART#]
 [#begin MAKE#]
 <div class="tm-make">
 	<label><input type="checkbox" name="make[]" value="[#ID#]"[#if CHOSEN="1"#] checked[#endif CHOSEN#]> <b>[#NAME#]</b> <span>[#VALUE#]</span></label>
