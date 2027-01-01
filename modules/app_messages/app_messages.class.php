@@ -28,6 +28,7 @@ include_once(DIR_MODULES . 'app_messages/messages_values.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_values_devices.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reader.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_speech.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_search.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_player.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_app.inc.php');

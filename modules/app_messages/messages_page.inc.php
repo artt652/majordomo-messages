@@ -2120,23 +2120,76 @@ if (gr('mode') == 'saved_delete') {
     $json_out(array('ok' => $ok ? 1 : 0));
 }
 
-// «Показать раньше»: ещё сообщения одного чата до номера before
+// search: messages by pages (before, shout_before), the rest with the first page only
+if (gr('ajax') && gr('mode') == 'search') {
+    $words = messagesSearchWords(gr('q'));
+    if (!$can_write || !count($words)) {
+        $json_out(array('messages' => array()));
+    }
+    $first = !gr('next', 'int');
+    $before = gr('before', 'int');
+    $shout_before = gr('shout_before', 'int');
+    $found = array();
+    $next = array('before' => 0, 'shout_before' => 0);
+    if ($first || $before) {
+        $rows = SQLSelect("SELECT * FROM messages_history WHERE $mine_sql" . ($before ? " AND ID<$before" : '') . " AND " . messagesSearchHistory($words) . " ORDER BY ID DESC LIMIT 300");
+        $messages = $build_messages($rows, 30);
+        if (count($messages) >= 30 || count($rows) >= 300) {
+            $next['before'] = count($messages) ? min(array_column($messages, 'min_id')) : 0;
+        }
+        $found = $messages;
+    }
+    if (count($shout_chats) && ($first || $shout_before)) {
+        $rows = SQLSelect("SELECT shouts.*, users.NAME AS USER_NAME, users.COLOR AS USER_COLOR FROM shouts LEFT JOIN users ON shouts.MEMBER_ID=users.ID"
+            . " WHERE shouts.ROOM_ID IN (" . implode(',', array_keys($shout_chats)) . ")" . ($shout_before ? " AND shouts.ID<$shout_before" : '')
+            . " AND " . messagesSearchLike($words, array('shouts.MESSAGE'), true) . " ORDER BY shouts.ID DESC LIMIT 30");
+        foreach ($rows as $row) {
+            $found = array_merge($found, $build_shouts(array($row), $shout_chats[(int)$row['ROOM_ID']]));
+        }
+        $next['shout_before'] = count($rows) >= 30 ? (int)$rows[count($rows) - 1]['ID'] : 0;
+    }
+    $found = array_values(array_filter($found, function ($m) use ($words, $find_chat) {
+        return messagesSearchHas($words, messagesSearchText($m)) && $find_chat($m['chat']);
+    }));
+    $res = array('messages' => $found, 'next' => $next);
+    if ($first) {
+        $camera_chat = $find_chat('cameras');
+        $res['yandex'] = $yandex_on ? messagesSearchDevices('yandex', $words) : array();
+        $res['tuya'] = $tuya_on ? messagesSearchDevices('tuya', $words) : array();
+        $res['cameras'] = !empty($camera_chat['cameras']) ? messagesSearchRows($camera_chat['cameras'], $words, array('name')) : array();
+        $res['charts'] = $charts_on ? messagesSearchRows(messagesChartsList(), $words, array('title', 'subtitle')) : array();
+        $res['books'] = $reader_on ? messagesSearchRows(messagesReaderList($pin_owner), $words, array('title', 'author')) : array();
+        $res['news'] = $rss_on ? messagesSearchNews($words) : array();
+    }
+    $json_out($res);
+}
+
+// «Показать раньше»: ещё сообщения одного чата до номера before; till - all down to this one (found by the search)
 if (gr('ajax') && gr('older') && $can_write) {
     $key = (string)gr('chat');
     $before = (int)gr('before');
+    $till = gr('till', 'int');
+    $page_older = $till ? 1500 : $page_older;
     $chat = $find_chat($key);
     $messages = array();
+    // the found one with a few before it
+    $near = function ($rows) use ($till) {
+        $extra = 0;
+        return !$till ? $rows : array_values(array_filter($rows, function ($row) use ($till, &$extra) {
+            return (int)$row['ID'] >= $till || ++$extra <= 30;
+        }));
+    };
     if (!empty($chat['key']) && $before > 0) {
         if ($chat['type'] == 'house' || $chat['type'] == 'shoutroom') {
             $room_id = array_search($chat['key'], $shout_chats, true);
-            $messages = ($room_id !== false) ? $build_shouts($shout_select($room_id, $before, $page_older), $chat['key']) : array();
+            $messages = ($room_id !== false) ? $build_shouts($near($shout_select($room_id, $before, $page_older)), $chat['key']) : array();
         } else {
             $cond = $chat_sql($chat);
-            $rows = SQLSelect("SELECT * FROM messages_history WHERE $cond AND ID<$before ORDER BY ID DESC LIMIT " . ($page_older * 20));
-            $messages = $build_messages($rows, $page_older);
+            $rows = SQLSelect("SELECT * FROM messages_history WHERE $cond AND ID<$before ORDER BY ID DESC LIMIT " . ($till ? 5000 : $page_older * 20));
+            $messages = $build_messages($near($rows), $page_older);
         }
     }
-    $json_out(array('messages' => $add_reactions($messages), 'more' => count($messages) >= $page_older ? 1 : 0));
+    $json_out(array('messages' => $add_reactions($messages), 'more' => ($till ? (count($messages) > 0) : (count($messages) >= $page_older)) ? 1 : 0));
 }
 
 // последние сообщения всех чатов; more — у каких чатов могут быть более ранние ('*' — у всех чатов терминалов)
