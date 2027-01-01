@@ -574,6 +574,12 @@ if ($tuya_on) {
     $chats[] = array('key' => 'tuya', 'type' => 'tuya', 'title' => messagesLang('MESSAGES_TUYA'), 'members' => array(), 'readonly' => 1,
         'total' => messagesTuyaCount());
 }
+// "MQTT devices": those that describe themselves to the broker
+$mqttd_on = $can_write && messagesMqttdAllowed($this->config, $user_id, $cam_admin);
+if ($mqttd_on) {
+    $chats[] = array('key' => 'mqttd', 'type' => 'mqttd', 'title' => messagesLang('MESSAGES_MQTTD'), 'members' => array(), 'readonly' => 1,
+        'total' => messagesMqttdCount());
+}
 // Keenetic routers (the keenetic module): the network of the house
 $keenetic_on = $can_write && messagesKeeneticAllowed($this->config, $user_id, $cam_admin);
 if ($keenetic_on) {
@@ -685,7 +691,7 @@ foreach ($all_users as $uid => $u) {
 }
 // эмодзи-аватарка — у терминалов, пользователей, комнат, своих групп и чатов MajorDoMo (у «Все терминалы» — свой значок)
 $emoji_allowed = function ($key) {
-    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|keenetic|mqtt|reader|bluetooth|wifi|net|cell|geo|device|shout:\d+)$/', $key);
+    return (bool)preg_match('/^(term:.+|user:\d+|room:\d+|group:\d+|house|cameras|music|charts|rss|yandex|tuya|mqttd|keenetic|mqtt|reader|bluetooth|wifi|net|cell|geo|device|shout:\d+)$/', $key);
 };
 // статус терминалов: в сети, на связи, последняя активность
 $statuses = array();
@@ -1117,24 +1123,29 @@ if (strpos((string)gr('mode'), 'reader') === 0) {
     $json_out(array('ok' => $ok ? 1 : 0));
 }
 
-// Yandex and Tuya devices: the list with states, history, a command to a device, a command to a station
+// Yandex, Tuya and MQTT devices: the list with states, history, a command to a device, a command to a station
 if (gr('mode') == 'yandex') {
     $json_out($yandex_on ? array('devices' => messagesYandexDevices(), 'types' => messagesYandexTypes(), 'view' => messagesYandexView($pin_owner)) + messagesYandexState() : array('error' => 'no_access'));
 }
 if (gr('mode') == 'tuya') {
     $json_out($tuya_on ? messagesTuyaList($pin_owner) : array('error' => 'no_access'));
 }
-$ya_mode = preg_match('/^(?:(yandex|tuya)_(view|history|csv|picture|send|set|station)|(bluetooth)_(csv|picture|send))$/', (string)gr('mode'), $m) ? end($m) : '';
+if (gr('mode') == 'mqttd') {
+    $finish_session();
+    $json_out($mqttd_on ? messagesMqttdList($this->config, $pin_owner) : array('error' => 'no_access'));
+}
+$ya_mode = preg_match('/^(?:(yandex|tuya|mqttd)_(view|history|csv|picture|send|set|station)|(bluetooth)_(csv|picture|send))$/', (string)gr('mode'), $m) ? end($m) : '';
 $ya_tuya = $ya_mode != '' && $m[1] == 'tuya';
+$ya_mqtt = $ya_mode != '' && $m[1] == 'mqttd';
 $ya_phone = $ya_mode != '' && !empty($m[3]); // sensors heard by the phone: only the export
-$ya_on = $ya_mode != '' && ($ya_phone ? $can_write : ($ya_tuya ? $tuya_on : $yandex_on));
+$ya_on = $ya_mode != '' && ($ya_phone ? $can_write : ($ya_tuya ? $tuya_on : ($ya_mqtt ? $mqttd_on : $yandex_on)));
 $ya_data = array();
 if ($ya_on && in_array($ya_mode, array('history', 'csv', 'picture', 'send'), true)) {
     $ya_data = $ya_phone ? messagesBluetoothData((string)gr('title'), (string)gr('unit'), isset($_POST['data']) ? (string)$_POST['data'] : '')
-        : ($ya_tuya ? messagesTuyaRaw(gr('id', 'int'), gr('hours', 'int')) : messagesYandexRaw(gr('id', 'int'), gr('hours', 'int')));
+        : ($ya_mqtt ? messagesMqttdRaw($this->config, gr('id', 'int'), gr('hours', 'int')) : ($ya_tuya ? messagesTuyaRaw(gr('id', 'int'), gr('hours', 'int')) : messagesYandexRaw(gr('id', 'int'), gr('hours', 'int'))));
 }
 if ($ya_mode == 'view') {
-    $ok = $ya_on && $_SERVER['REQUEST_METHOD'] == 'POST' && messagesYandexViewSave($pin_owner != '' && $ya_tuya ? 'tuya:' . $pin_owner : $pin_owner, isset($_POST['data']) ? $_POST['data'] : '');
+    $ok = $ya_on && $_SERVER['REQUEST_METHOD'] == 'POST' && messagesYandexViewSave($pin_owner != '' && ($ya_tuya || $ya_mqtt) ? ($ya_tuya ? 'tuya:' : 'mqttd:') . $pin_owner : $pin_owner, isset($_POST['data']) ? $_POST['data'] : '');
     $json_out(array('ok' => $ok ? 1 : 0));
 }
 if ($ya_mode == 'history') {
@@ -1178,8 +1189,8 @@ if ($ya_mode == 'set' || $ya_mode == 'station') {
     $finish_session(); // the device or the cloud may answer for several seconds
     $error = 'no_access';
     if ($ya_on && $_SERVER['REQUEST_METHOD'] == 'POST') {
-        $error = $ya_tuya ? messagesTuyaSet(gr('id', 'int'), gr('value'), (string)gr('command'))
-            : ($ya_mode == 'set' ? messagesYandexSet(gr('id', 'int'), gr('value')) : messagesYandexCommand(gr('id', 'int'), (string)gr('command'), gr('value')));
+        $error = $ya_mqtt ? messagesMqttdSet($this->config, gr('id', 'int'), gr('value'), (string)gr('command')) : ($ya_tuya ? messagesTuyaSet(gr('id', 'int'), gr('value'), (string)gr('command'))
+            : ($ya_mode == 'set' ? messagesYandexSet(gr('id', 'int'), gr('value')) : messagesYandexCommand(gr('id', 'int'), (string)gr('command'), gr('value'))));
     }
     $json_out(array('ok' => $error == '' ? 1 : 0, 'error' => $error));
 }
@@ -2173,6 +2184,7 @@ if (gr('ajax') && gr('mode') == 'search') {
         $camera_chat = $find_chat('cameras');
         $res['yandex'] = $yandex_on ? messagesSearchDevices('yandex', $words) : array();
         $res['tuya'] = $tuya_on ? messagesSearchDevices('tuya', $words) : array();
+        $res['mqttd'] = $mqttd_on ? messagesSearchDevices('mqttd', $words) : array();
         $res['cameras'] = !empty($camera_chat['cameras']) ? messagesSearchRows($camera_chat['cameras'], $words, array('name')) : array();
         $res['charts'] = $charts_on ? messagesSearchRows(messagesChartsList(), $words, array('title', 'subtitle')) : array();
         $res['books'] = $reader_on ? messagesSearchRows(messagesReaderList($pin_owner), $words, array('title', 'author')) : array();

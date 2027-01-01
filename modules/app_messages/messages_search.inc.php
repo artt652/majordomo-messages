@@ -119,6 +119,11 @@ function messagesSearchDevices($kind, $words)
                 $list[] = array('id' => -(int)$row['ID'], 'title' => (string)$row['TITLE'], 'sub' => '');
             }
         }
+    } elseif ($kind == 'mqttd') {
+        $answer = messagesMqttdAsk(messagesMqttConfig(), array('do' => 'devices'));
+        foreach (isset($answer['devices']) ? $answer['devices'] : array() as $d) {
+            $list[] = array('id' => $d['id'], 'title' => $d['title'], 'sub' => $d['room']);
+        }
     } else {
         foreach (SQLSelect("SELECT ID, TITLE FROM tudevices ORDER BY TITLE, ID") as $row) {
             $list[] = array('id' => (int)$row['ID'], 'title' => (string)$row['TITLE'], 'sub' => '');

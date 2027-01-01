@@ -39,6 +39,7 @@
 	<li><a href="#tab_rss" data-tab="tab_rss"><#LANG_MESSAGES_RSS#></a></li>
 	<li><a href="#tab_yandex" data-tab="tab_yandex"><#LANG_MESSAGES_YANDEX#></a></li>
 	<li><a href="#tab_tuya" data-tab="tab_tuya"><#LANG_MESSAGES_TUYA#></a></li>
+	<li><a href="#tab_mqttd" data-tab="tab_mqttd"><#LANG_MESSAGES_MQTTD#></a></li>
 	<li><a href="#tab_mqtt" data-tab="tab_mqtt"><#LANG_MESSAGES_MQ#></a></li>
 	<li><a href="#tab_keenetic" data-tab="tab_keenetic"><#LANG_MESSAGES_KN#></a></li>
 	<li><a href="#tab_geo" data-tab="tab_geo"><#LANG_MESSAGES_GEO#></a></li>
@@ -284,6 +285,37 @@
 <input type="hidden" name="tab" value="yandex">
 </form>
 [#endif YANDEX_ENABLED#]
+</div>
+<div class="tab-pane" id="tab_mqttd">
+[#if SAVED="mqttd"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
+<p class="help-block"><#LANG_MESSAGES_MQTTD_HELP#></p>
+[#if MQTTD_BROKER="1"#]<p class="help-block"><#LANG_MESSAGES_MQTTD_FOUND#>: [#MQTTD_COUNT#]</p>[#else MQTTD_BROKER#]<div class="alert alert-warning"><#LANG_MESSAGES_MQTTD_NO_BROKER#></div>[#endif MQTTD_BROKER#]
+<form action="?" method="post" class="form-horizontal">
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_MQTTD_ACCESS#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="mqttd_access" class="form-control">
+			<option value="all"[#if MQTTD_ACCESS="all"#] selected[#endif MQTTD_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_ALL#></option>
+			<option value="users"[#if MQTTD_ACCESS="users"#] selected[#endif MQTTD_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_USERS#></option>
+			<option value="admins"[#if MQTTD_ACCESS="admins"#] selected[#endif MQTTD_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_ADMINS#></option>
+			<option value="off"[#if MQTTD_ACCESS="off"#] selected[#endif MQTTD_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
+		</select>
+		<p class="help-block"><#LANG_MESSAGES_MQTTD_ACCESS_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_MQTTD_PREFIX#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<input type="text" name="mqttd_prefix" value="[#MQTTD_PREFIX#]" maxlength="200" class="form-control">
+		<p class="help-block"><#LANG_MESSAGES_MQTTD_PREFIX_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button></div>
+</div>
+<input type="hidden" name="mqttd_save" value="1">
+<input type="hidden" name="tab" value="mqttd">
+</form>
 </div>
 <div class="tab-pane" id="tab_tuya">
 [#if SAVED="tuya"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]

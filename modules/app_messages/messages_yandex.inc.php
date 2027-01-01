@@ -635,7 +635,7 @@ function messagesYandexRecord($config)
 
 function messagesYandexCleanup()
 {
-    foreach (array('messages_yandex_history', 'messages_tuya_history') as $table) {
+    foreach (array('messages_yandex_history', 'messages_tuya_history', 'messages_mqttd_history') as $table) {
         if (SQLSelectOne("SHOW TABLES LIKE '$table'")) {
             SQLExec("DELETE FROM $table WHERE ADDED<" . (time() - MESSAGES_YANDEX_DAYS * 86400));
         }

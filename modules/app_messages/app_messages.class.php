@@ -192,7 +192,7 @@ class app_messages extends module
             return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
         };
         // вкладка, которую открыть после сохранения (у каждой вкладки своя форма)
-        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'tuya', 'keenetic', 'mqtt', 'geo', 'values', 'reader', 'speech', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
+        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'tuya', 'keenetic', 'mqtt', 'mqttd', 'geo', 'values', 'reader', 'speech', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
         $this->adminTelegram($out, $h);
         $this->adminPush($out, $h);
         $this->adminValues($out, $h);
@@ -236,6 +236,17 @@ class app_messages extends module
                 messagesKeeneticLogStart(true); // turned off, it exits by itself
             }
             $out['SAVED'] = 'keenetic';
+        } elseif (gr('mqttd_save')) {
+            $this->config['MESSAGES_MQTTD_ACCESS'] = messagesMqttdAccess(array('MESSAGES_MQTTD_ACCESS' => gr('mqttd_access')));
+            $this->config['MESSAGES_MQTTD_PREFIX'] = messagesMqttdPrefix(array('MESSAGES_MQTTD_PREFIX' => gr('mqttd_prefix')));
+            $this->saveConfig();
+            $out['SAVED'] = 'mqttd';
+            // the cycle reads the settings at the start
+            if (messagesMqttCycleNeeded($this->config)) {
+                setGlobal(MESSAGES_MQTT_CYCLE . 'Control', time() - (int)getGlobal(MESSAGES_MQTT_CYCLE . 'Run') > 60 ? 'start' : 'restart');
+            } else {
+                setGlobal(MESSAGES_MQTT_CYCLE . 'Control', 'stop');
+            }
         } elseif (gr('mqtt_save')) {
             $this->config['MESSAGES_MQTT_ACCESS'] = messagesMqttAccess(array('MESSAGES_MQTT_ACCESS' => gr('mqtt_access')));
             $this->config['MESSAGES_MQTT_WRITE'] = messagesMqttWrite(array('MESSAGES_MQTT_WRITE' => gr('mqtt_write')));
@@ -255,7 +266,7 @@ class app_messages extends module
             $this->saveConfig();
             $out['SAVED'] = 'mqtt';
             // it is started by the first page that needs it and learns itself about another broker
-            if (messagesMqttWay($this->config) != 'cycle' || messagesMqttAccess($this->config) == 'off') {
+            if (!messagesMqttCycleNeeded($this->config)) {
                 setGlobal(MESSAGES_MQTT_CYCLE . 'Control', 'stop');
                 setGlobal(MESSAGES_MQTT_CYCLE . 'Asked', 0);
             }
@@ -326,6 +337,10 @@ class app_messages extends module
         $out['KEENETIC_LOG_PERIOD'] = messagesKeeneticLogPeriod($this->config);
         $out['KEENETIC_LOG_WAITS'] = $out['KEENETIC_ENABLED'] && messagesKeeneticLogOn($this->config) && (int)getGlobal(MESSAGES_KEENETIC_CYCLE . 'Run') < time() - 120 ? 1 : 0;
         $out['MQTT_MODULE'] = messagesMqttModule() ? 1 : 0;
+        $out['MQTTD_ACCESS'] = messagesMqttdAccess($this->config);
+        $out['MQTTD_PREFIX'] = $h(messagesMqttdPrefix($this->config));
+        $out['MQTTD_BROKER'] = messagesMqttBroker($this->config) ? 1 : 0;
+        $out['MQTTD_COUNT'] = messagesMqttdCount();
         $out['MQTT_WAY'] = messagesMqttWay($this->config);
         $out['MQTT_SOURCE'] = messagesMqttSource($this->config);
         $out['MQTT_ACCESS'] = messagesMqttAccess($this->config);
@@ -978,6 +993,7 @@ class app_messages extends module
             messagesUnreadUpdate();
             messagesYandexRecord($this->config);
             messagesTuyaRecord($this->config);
+            messagesMqttdWatch($this->config);
             if (messagesPushEnabled() && !messagesTelegramCycleRunning()) {
                 messagesPushProcess();
             }
@@ -1028,6 +1044,8 @@ class app_messages extends module
         SQLDropTable('messages_values');
         SQLDropTable('messages_keenetic_log');
         SQLDropTable('messages_tuya_history');
+        SQLDropTable('messages_mqttd_history');
+        @unlink(ROOT . MESSAGES_MQTTD_FILE);
         SQLDropTable('messages_yandex_view');
         SQLDropTable('messages_books');
         SQLDropTable('messages_book_chapters');
@@ -1126,6 +1144,11 @@ class app_messages extends module
  messages_tuya_history: VALUE float NOT NULL DEFAULT '0'
  messages_tuya_history: ADDED int(10) NOT NULL DEFAULT '0'
  messages_tuya_history: INDEX (CAP_ID, ADDED)
+ messages_mqttd_history: ID int(10) unsigned NOT NULL auto_increment
+ messages_mqttd_history: CAP_ID int(10) NOT NULL DEFAULT '0'
+ messages_mqttd_history: VALUE float NOT NULL DEFAULT '0'
+ messages_mqttd_history: ADDED int(10) NOT NULL DEFAULT '0'
+ messages_mqttd_history: INDEX (CAP_ID, ADDED)
  messages_yandex_view: ID int(10) unsigned NOT NULL auto_increment
  messages_yandex_view: OWNER varchar(50) NOT NULL DEFAULT ''
  messages_yandex_view: DATA text

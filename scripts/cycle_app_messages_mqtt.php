@@ -1,7 +1,8 @@
 <?php
 /*
- * Cycle of the "Messages" module: one subscription to the MQTT broker for all open "MQTT" chats (modules/app_messages/messages_mqtt_hub.inc.php).
- * While nobody looks at the chat it is not connected. If the chat is off or gets messages in another way, it exits at once.
+ * Cycle of the "Messages" module: one subscription to the MQTT broker for all open "MQTT" chats (modules/app_messages/messages_mqtt_hub.inc.php)
+ * and another one for "MQTT devices" (messages_mqttd.inc.php). The first is connected only while somebody looks at the chat.
+ * If neither needs it, it exits at once.
  */
 // not from a browser: some systems start cycles with php-cgi, so the request is checked too
 if (PHP_SAPI != 'cli' && !empty($_SERVER['REQUEST_METHOD'])) {
@@ -25,8 +26,8 @@ $cycle = str_replace('.php', '', basename(__FILE__));
 echo date("H:i:s") . " running " . basename(__FILE__) . PHP_EOL;
 
 $config = messagesMqttConfig();
-if (messagesMqttWay($config) != 'cycle' || messagesMqttAccess($config) == 'off' || !messagesMqttBroker($config)) {
-    echo date("H:i:s") . " The MQTT chat does not need the cycle" . PHP_EOL;
+if (!messagesMqttCycleNeeded($config)) {
+    echo date("H:i:s") . " The MQTT chats do not need the cycle" . PHP_EOL;
     $db->Disconnect();
     exit;
 }

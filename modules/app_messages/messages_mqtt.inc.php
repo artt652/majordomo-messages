@@ -7,6 +7,7 @@
  */
 
 include_once(DIR_MODULES . 'app_messages/messages_mqtt_hub.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_mqttd.inc.php');
 
 define('MESSAGES_MQTT_PART', 45); // seconds of one request
 define('MESSAGES_MQTT_PAYLOAD', 20000); // a longer one is cut in the stream and is asked for separately

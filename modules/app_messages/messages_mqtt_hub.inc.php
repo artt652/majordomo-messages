@@ -21,15 +21,22 @@ function messagesMqttWay($config)
     return isset($config['MESSAGES_MQTT_WAY']) && $config['MESSAGES_MQTT_WAY'] == 'request' ? 'request' : 'cycle';
 }
 
+// The cycle is for the "MQTT" chat, if it is set so, and for "MQTT devices"
+function messagesMqttCycleNeeded($config)
+{
+    return (messagesMqttWay($config) == 'cycle' && messagesMqttAccess($config) != 'off' && messagesMqttBroker($config)) || messagesMqttdOn($config);
+}
+
 // The cycle sees by this that the broker or the topics have changed
 function messagesMqttSign($config)
 {
-    return md5(serialize(array(messagesMqttBroker($config), messagesMqttFilter($config))));
+    return md5(serialize(array(messagesMqttBroker($config), messagesMqttFilter($config), messagesMqttdOn($config), messagesMqttdPrefix($config))));
 }
 
 function messagesMqttCode()
 {
-    return @filemtime(__FILE__) . '-' . @filemtime(DIR_MODULES . 'app_messages/messages_mqtt.inc.php');
+    return @filemtime(__FILE__) . '-' . @filemtime(DIR_MODULES . 'app_messages/messages_mqtt.inc.php')
+        . '-' . @filemtime(DIR_MODULES . 'app_messages/messages_mqttd.inc.php') . '-' . @filemtime(DIR_MODULES . 'app_messages/messages_mqttd_template.inc.php');
 }
 
 class messagesMqttHub
@@ -175,22 +182,29 @@ function messagesMqttCycle($tick)
     $secret = function_exists('random_bytes') ? bin2hex(random_bytes(16)) : md5(uniqid('', true) . mt_rand());
     setGlobal(MESSAGES_MQTT_CYCLE . 'Door', (int)substr(strrchr(stream_socket_get_name($server, false), ':'), 1) . ':' . $secret);
     $code = messagesMqttCode();
+    setGlobal(MESSAGES_MQTT_CYCLE . 'Code', $code);
     $config = messagesMqttConfig();
     $sign = messagesMqttSign($config);
     $hub = null;
+    $home = messagesMqttdOn($config) ? new messagesMqttdHub($config) : null; // "MQTT devices": works all the time
     $asked = $again = $read_config = 0;
     while ($tick()) {
         $read = array($server);
         if ($hub && $hub->client) {
             $read[] = $hub->client->socket();
         }
+        if ($home && $home->client) {
+            $read[] = $home->client->socket();
+        }
         $none = null;
-        $ready = @stream_select($read, $none, $none, $hub && $hub->client && $hub->client->pending() ? 0 : 1);
+        $ready = @stream_select($read, $none, $none, ($hub && $hub->client && $hub->client->pending()) || ($home && $home->client && $home->client->pending()) ? 0 : 1);
         if ($ready && in_array($server, $read, true) && ($guest = @stream_socket_accept($server, 0))) {
             stream_set_timeout($guest, 1);
             $ask = json_decode((string)fgets($guest, 4096), true);
             if (is_array($ask) && isset($ask['secret'], $ask['run'], $ask['since'], $ask['sign'], $ask['code']) && hash_equals($secret, (string)$ask['secret'])) {
-                $asked = time();
+                if (empty($ask['do'])) {
+                    $asked = time();
+                }
                 if ($ask['sign'] !== $sign && time() - $read_config > 5) {
                     $read_config = time();
                     $config = messagesMqttConfig();
@@ -200,10 +214,19 @@ function messagesMqttCycle($tick)
                     }
                     $hub = null;
                     $again = 0;
+                    if ($home) {
+                        $home->close();
+                    }
+                    $home = messagesMqttdOn($config) ? new messagesMqttdHub($config) : null;
                 }
-                $hub = $hub ?: new messagesMqttHub();
                 stream_set_timeout($guest, 3);
-                $answer = json_encode($hub->news((string)$ask['run'], (int)$ask['since']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                if (!empty($ask['do'])) {
+                    $answer = $home ? $home->answer($ask) : array('error' => 'off');
+                } else {
+                    $hub = $hub ?: new messagesMqttHub();
+                    $answer = $hub->news((string)$ask['run'], (int)$ask['since']);
+                }
+                $answer = json_encode($answer, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 for ($at = 0; $at < strlen($answer) && ($n = @fwrite($guest, substr($answer, $at, 65536))); $at += $n);
                 // the files of the module are new
                 if ($ask['code'] !== $code) {
@@ -216,6 +239,9 @@ function messagesMqttCycle($tick)
         }
         if ($hub && $hub->client) {
             $hub->work($config);
+        }
+        if ($home) {
+            $home->work();
         }
         if ($hub && time() - $asked > MESSAGES_MQTT_IDLE) {
             if ($hub->client) {
@@ -231,11 +257,14 @@ function messagesMqttCycle($tick)
     if ($hub && $hub->client) {
         $hub->client->close();
     }
+    if ($home) {
+        $home->close();
+    }
     fclose($server);
 }
 
 // The question of the page to the cycle; null - it does not work
-function messagesMqttNews($config, $run, $since)
+function messagesMqttNews($config, $run, $since, $more = array())
 {
     $door = explode(':', (string)getGlobal(MESSAGES_MQTT_CYCLE . 'Door'));
     $socket = count($door) == 2 && $door[0] > 0 ? @stream_socket_client('tcp://127.0.0.1:' . (int)$door[0], $code, $text, 1) : false;
@@ -244,11 +273,11 @@ function messagesMqttNews($config, $run, $since)
         return null;
     }
     stream_set_timeout($socket, 3);
-    fwrite($socket, json_encode(array('secret' => $door[1], 'run' => (string)$run, 'since' => (int)$since, 'sign' => messagesMqttSign($config), 'code' => messagesMqttCode())) . "\n");
+    fwrite($socket, json_encode(array('secret' => $door[1], 'run' => (string)$run, 'since' => (int)$since, 'sign' => messagesMqttSign($config), 'code' => messagesMqttCode()) + $more) . "\n");
     $answer = stream_get_contents($socket);
     $meta = stream_get_meta_data($socket);
     fclose($socket);
-    if ($answer == '' && !empty($meta['timed_out'])) {
+    if ($answer == '' && !empty($meta['timed_out']) && !$more) {
         // it is connecting to the broker now
         return array('ok' => 1, 'run' => (string)$run, 'seq' => (int)$since, 'more' => 0, 'on' => 0, 'error' => '', 'm' => array());
     }
