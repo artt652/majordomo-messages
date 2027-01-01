@@ -194,7 +194,7 @@ function messagesSpeechFiles()
     if (count($program) && !is_file(messagesSpeechBin())) {
         $list[] = array('pack' => messagesSpeechDir() . $program[0], 'size' => $program[1], 'sha' => $program[2], 'program' => 1,
             'urls' => array('https://github.com/artt652/majordomo-messages/releases/download/tinyasr-1/' . $program[0],
-                'https://raw.githubusercontent.com/artt652/majordomo-messages/84f569e92b1a58af804c0102d1603b71d448c85f/modules/app_messages/tinyasr/' . $program[0]));
+                'https://raw.githubusercontent.com/artt652/majordomo-messages/c1f9ed6c9d34e4200b1ac3f8c680c42ed0b1c624/modules/app_messages/tinyasr/' . $program[0]));
     }
     if (@filesize(messagesSpeechDir() . MESSAGES_SPEECH_MODEL) != MESSAGES_SPEECH_MODEL_SIZE) {
         $list[] = array('pack' => messagesSpeechDir() . MESSAGES_SPEECH_MODEL . '.gz', 'size' => MESSAGES_SPEECH_PACK_SIZE, 'sha' => MESSAGES_SPEECH_PACK_SHA, 'program' => 0,
