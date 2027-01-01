@@ -594,7 +594,7 @@
 [#if MAKE_ID!=""#]
 <form action="?" method="post" id="values_make">
 <h4>[#MAKE_GROUP#] <small>[#MAKE_TOOL#]</small></h4>
-<p class="help-block tm-help">[#if MAKE_INTO!=""#][#MAKE_INTO#][#else MAKE_INTO#][#if MAKE_ONE="1"#]<#LANG_MESSAGES_TL_MAKE_ONE#>[#else MAKE_ONE#]<#LANG_MESSAGES_TL_MAKE_HELP#>[#endif MAKE_ONE#][#endif MAKE_INTO#]</p>
+<p class="help-block tm-help">[#if MAKE_INTO!=""#][#MAKE_INTO#][#else MAKE_INTO#]<#LANG_MESSAGES_TL_MAKE_ONE#>[#endif MAKE_INTO#]</p>
 [#if MAKE_APART!=""#]<p class="help-block tm-help">[#MAKE_APART#]</p>[#endif MAKE_APART#]
 [#begin MAKE#]
 <div class="tm-make">
@@ -608,7 +608,7 @@
 		<option value="0"><#LANG_MESSAGES_TL_NO_ROOM#></option>
 		[#begin MAKE_ROOMS#]<option value="[#ID#]">[#TITLE#]</option>[#end MAKE_ROOMS#]
 	</select>[#endif MAKE_INTO#]
-	[#if MAKE_COUNT!="0"#]<button type="submit" class="btn btn-primary" name="values_action" value="make">[#if MAKE_INTO!=""#]<#LANG_MESSAGES_TL_ADD#>[#else MAKE_INTO#][#if MAKE_ONE="1"#]<#LANG_MESSAGES_TL_MAKE_DEVICE#>[#else MAKE_ONE#]<#LANG_MESSAGES_TL_MAKE#>[#endif MAKE_ONE#][#endif MAKE_INTO#]</button>[#endif MAKE_COUNT#]
+	[#if MAKE_COUNT!="0"#]<button type="submit" class="btn btn-primary" name="values_action" value="make">[#if MAKE_INTO!=""#]<#LANG_MESSAGES_TL_ADD#>[#else MAKE_INTO#]<#LANG_MESSAGES_TL_MAKE_DEVICE#>[#endif MAKE_INTO#]</button>[#endif MAKE_COUNT#]
 	<a href="?tab=values" class="btn btn-default"><#LANG_MESSAGES_CANCEL#></a>
 </div>
 <input type="hidden" name="make_id" value="[#MAKE_ID#]">
@@ -691,7 +691,7 @@
 	</tr>
 	[#end ROWS#]
 	</tbody></table>
-	[#if MAKE_ID!=""#]<a href="?make_id=[#MAKE_ID#]&tab=values" class="btn btn-primary btn-sm"><i class="glyphicon glyphicon-plus"></i> <#LANG_MESSAGES_TL_MAKE#></a>[#endif MAKE_ID#]
+	[#if MAKE_ID!=""#]<a href="?make_id=[#MAKE_ID#]&tab=values" class="btn btn-primary btn-sm"><i class="glyphicon glyphicon-plus"></i> <#LANG_MESSAGES_TL_MAKE_DEVICE#></a>[#endif MAKE_ID#]
 	[#if JOIN_ID!=""#]<form action="?" method="post" style="display:inline" onsubmit="return confirm(this.getAttribute('data-ask'));" data-ask="<#LANG_MESSAGES_TL_JOIN_ASK#>"><input type="hidden" name="make_id" value="[#JOIN_ID#]"><input type="hidden" name="tab" value="values"><button type="submit" class="btn btn-default btn-sm" name="values_action" value="join"><#LANG_MESSAGES_TL_JOIN#></button></form>[#endif JOIN_ID#]
 </details>
 [#end VALUES#]

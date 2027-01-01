@@ -139,40 +139,15 @@ function messagesValuesLinked($row)
     return $row['LINKED_OBJECT'] != '' && !messagesValuesMixed($row) && getObject($row['LINKED_OBJECT']);
 }
 
-// All readings of a sensor, of a network device and of a network go to one device; those of the phone itself - each to its own
-function messagesValuesOne($group)
-{
-    return in_array($group['TOOL'], array('bluetooth', 'net', 'wifi'));
-}
-
-// What can be made of a group: array(ID => array(ROW, NAME, TYPE, PROPERTY, SET, WITH - 1: a property of the device, CHOSEN))
-function messagesValuesPlan($group)
-{
-    if (messagesValuesOne($group)) {
-        return messagesValuesPlanSensor($group);
-    }
-    $plan = array();
-    $minor = array('voltage', 'current', 'impedance', 'dewpoint', 'battery_low', 'count', 'hottest', 'memory', 'temperature_phone', 'accuracy', 'rsrq', 'sinr', 'speed');
-    foreach ($group['ROWS'] as $row) {
-        $type = messagesValuesLinked($row) ? array() : messagesValuesType($row);
-        if (!$type) {
-            continue;
-        }
-        $kind = messagesValuesKind($row);
-        $names = messagesValuesNames($row);
-        $name = $row['SOURCE'] . ' · ' . $names[1];
-        $whole = $group['TOOL'] == 'device' && $kind == 'temperature' ? 'temperature_phone' : $kind;
-        $plan[$row['ID']] = array('ROW' => $row, 'NAME' => trim($name, ' ·'), 'TYPE' => $type[0], 'PROPERTY' => $type[1], 'SET' => $type[2], 'WITH' => 0, 'CHOSEN' => !in_array($whole, $minor));
-    }
-    return $plan;
-}
-
 // The lower, the more it tells what the device is
 function messagesValuesRank($row)
 {
-    $kinds = array('opening', 'motion', 'moving', 'leak', 'smoke', 'temperature', 'humidity', 'moisture', 'weight', 'co2', 'power', 'illuminance', 'presence', 'connected');
+    $kinds = array('opening', 'motion', 'moving', 'leak', 'smoke', 'temperature', 'humidity', 'moisture', 'weight', 'co2', 'power', 'illuminance', 'presence', 'connected', 'level');
     $last = array('count', 'dewpoint', 'impedance', 'current', 'voltage', 'battery', 'battery_low');
     $kind = messagesValuesKind($row);
+    if ($kind == 'battery' && in_array($row['TOOL'], array('device', 'geo'))) {
+        return -1;
+    }
     $at = array_search($kind, $kinds);
     $end = array_search($kind, $last);
     return $at !== false ? $at : ($end !== false ? 100 + $end : 50);
@@ -206,8 +181,9 @@ function messagesValuesObjects($group)
     return $objects;
 }
 
-// One sensor, network device or network is one device: its main reading gives the type, the others are properties of the same device
-function messagesValuesPlanSensor($group)
+// One group (a sensor, a person, a network, a network device, the phone itself, its marks of position) is one device: its main reading gives the type,
+// the others are properties of the same device. -> array(ID => array(ROW, NAME, TYPE, PROPERTY, SET, WITH - 1: a property of the device, CHOSEN))
+function messagesValuesPlan($group)
 {
     $rows = array_filter($group['ROWS'], function ($row) { return !messagesValuesLinked($row); });
     $made = messagesValuesObjects($group);
@@ -218,13 +194,21 @@ function messagesValuesPlanSensor($group)
         // every phone has its own signal of the same network
         $title = $group['PART'] != '' ? $title . ' · ' . $group['SOURCE'] : $group['SOURCE'] . ' · ' . messagesLang('MESSAGES_WIFI_MINE');
     }
+    if (in_array($group['TOOL'], array('geo', 'cell'))) {
+        $tools = messagesValuesTools();
+        $title = $group['SOURCE'] . ' · ' . messagesLang($tools[$group['TOOL']]);
+    } elseif ($group['TOOL'] == 'device') {
+        $title = $group['SOURCE'];
+    }
+    // a phone has a lot of readings that few need
+    $minor = in_array($group['TOOL'], array('device', 'cell')) ? array('voltage', 'current', 'hottest', 'memory', 'rsrq', 'sinr') : array();
     foreach (messagesValuesSorted($rows) as $row) {
         $type = messagesValuesType($row);
         if (!$main && !$made && $type) {
             $main = $row['ID'];
         }
         $plan[$row['ID']] = array('ROW' => $row, 'NAME' => $title, 'TYPE' => $type ? $type[0] : '', 'PROPERTY' => $type ? $type[1] : '',
-            'SET' => $type ? $type[2] : array(), 'WITH' => $main == $row['ID'] ? 0 : 1, 'CHOSEN' => true);
+            'SET' => $type ? $type[2] : array(), 'WITH' => $main == $row['ID'] ? 0 : 1, 'CHOSEN' => !in_array(messagesValuesKind($row), $minor));
     }
     if (!$main) {
         // texts alone do not make a device
@@ -238,10 +222,22 @@ function messagesValuesPlanSensor($group)
     return array($main => $plan[$main]) + $plan;
 }
 
+// Keys that say nothing by themselves: numbers of Android sensors, cells of two SIM cards
+function messagesValuesPropertyKind($row)
+{
+    $kind = messagesValuesKind($row);
+    if ($row['TOOL'] == 'cell') {
+        return str_replace('/', '_', $row['VKEY']);
+    }
+    $names = array('device' => array('s5' => 'illuminance', 's6' => 'pressure', 's8' => 'proximity', 's12' => 'humidity', 's13' => 'air_temperature', 's19' => 'steps', 's21' => 'heart_rate', 'temperature' => 'battery_temperature'),
+        'geo' => array('place' => 'coordinates'));
+    return isset($names[$row['TOOL']][$kind]) ? $names[$row['TOOL']][$kind] : ($row['TOOL'] == 'device' ? preg_replace('/^s(\d+)$/', 'sensor$1', $kind) : $kind);
+}
+
 // "battery_low" -> "batteryLow"; what the class uses itself is left alone, except for the battery and the second value of a climate sensor
 function messagesValuesProperty($row, $object, &$taken)
 {
-    $kind = messagesValuesKind($row);
+    $kind = messagesValuesPropertyKind($row);
     $own = array();
     foreach (getClassProperties($object->class_id) as $property) {
         $own[] = strtolower($property['TITLE']);
@@ -298,7 +294,7 @@ function messagesValuesAttach($rows, $title, $group)
 // Readings of one sensor that go to several devices are gathered in the main one; -> array(title of it, titles of those not needed any more)
 function messagesValuesJoin($group)
 {
-    $objects = messagesValuesOne($group) ? messagesValuesObjects($group) : array();
+    $objects = messagesValuesObjects($group);
     if (count($objects) < 2) {
         return array();
     }
@@ -336,26 +332,23 @@ function messagesValuesCreate($group, $chosen, $names, $room)
 {
     $plan = array_intersect_key(messagesValuesPlan($group), array_flip($chosen));
     $room = $room && SQLSelectOne("SELECT ID FROM locations WHERE ID=" . (int)$room) ? (int)$room : 0;
-    $made = messagesValuesOne($group) ? array_keys(messagesValuesObjects($group)) : array();
-    $rest = array();
+    $made = array_keys(messagesValuesObjects($group));
     $left = array();
     foreach ($plan as $item) {
         if ($item['ROW']['LINKED_PROPERTY'] == 'value' && messagesValuesMixed($item['ROW'])) {
             $left[] = $item['ROW']['LINKED_OBJECT'];
         }
     }
-    if (messagesValuesOne($group)) {
-        $title = is_array($names) && $names ? reset($names) : '';
-        $rest = array_map(function ($item) { return $item['ROW']; }, $plan);
-        // the main reading may be not chosen: the next one takes its place
-        $plan = $made ? array() : array_slice(array_filter($plan, function ($item) { return $item['TYPE'] != ''; }), 0, 1, true);
-        foreach ($plan as $id => $item) {
-            unset($rest[$id]);
-            $names = array($id => $title);
-            $humidity = array_filter($rest, function ($row) { return messagesValuesKind($row) == 'humidity'; });
-            if ($item['TYPE'] == 'sensor_temphum' && !$humidity) {
-                $plan[$id]['TYPE'] = 'sensor_temp';
-            }
+    $title = is_array($names) && $names ? reset($names) : '';
+    $rest = array_map(function ($item) { return $item['ROW']; }, $plan);
+    // the main reading may be not chosen: the next one takes its place
+    $plan = $made ? array() : array_slice(array_filter($plan, function ($item) { return $item['TYPE'] != ''; }), 0, 1, true);
+    foreach ($plan as $id => $item) {
+        unset($rest[$id]);
+        $names = array($id => $title);
+        $humidity = array_filter($rest, function ($row) { return messagesValuesKind($row) == 'humidity'; });
+        if ($item['TYPE'] == 'sensor_temphum' && !$humidity) {
+            $plan[$id]['TYPE'] = 'sensor_temp';
         }
     }
     $write = array();
