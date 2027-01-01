@@ -624,6 +624,10 @@
 	.tg-dv-row { display: flex; align-items: center; gap: 8px; min-height: 56px; padding-right: 10px; }
 	.tg-dv-row .tg-dv-main { min-height: 56px; height: auto; padding: 6px 10px; border-radius: 12px; }
 	.tg-dv-row .tg-dv-text b, .tg-dv-row .tg-dv-text span { white-space: normal; overflow-wrap: anywhere; }
+	/* not in the network: the last known state, a command may fail */
+	.tg-dv-gone .tg-ya-switch { opacity: .5; }
+	.tg-dv-gone .tg-ya-switch[aria-checked="true"] { background: var(--tg-muted); }
+	.tg-dv-gone .tg-dv-step { opacity: .5; }
 	.tg-ya-head .tg-dv-pic { width: 36px; height: 36px; }
 	.tg-ya-order .tg-dv-pic { width: 34px; height: 34px; }
 	.tg-ya-order .tg-dv-eye { cursor: pointer; }
@@ -6019,7 +6023,7 @@
 	}
 	function tmYaCard(d, whole) {
 		var st = d.station, on = d.on ? tmYaValue(d.on.id, d.on.value) : '', lit = d.on ? on == 1 : true;
-		var card = tmEl('div', 'tg-ya-card' + (d.online && lit ? '' : ' tg-ya-off')), head = tmEl('div', 'tg-ya-head'), name = tmEl('div', 'tg-ya-name');
+		var card = tmEl('div', 'tg-ya-card' + (d.online && lit ? '' : ' tg-ya-off') + (d.online ? '' : ' tg-dv-gone')), head = tmEl('div', 'tg-ya-head'), name = tmEl('div', 'tg-ya-name');
 		card.setAttribute('data-ya', d.id);
 		var now = tmYaNow(d);
 		head.appendChild(tmYaPic(d, now));
@@ -6317,7 +6321,7 @@
 		return el;
 	}
 	function tmYaRow(d) {
-		var now = tmYaNow(d), el = tmEl('div', 'tg-dv-row');
+		var now = tmYaNow(d), el = tmEl('div', 'tg-dv-row' + (d.online ? '' : ' tg-dv-gone'));
 		el.appendChild(tmYaMainButton(d, now, 'tg-dv-main', tmYaSheetOpen));
 		if (now.can == 'run') el.appendChild(tmYaButton(tmText.tuRun, function () { tmYaFlip(d.id); }));
 		else if (d.type == 'climate' && now.main) el.appendChild(tmYaStepper(d, now.main));
