@@ -182,7 +182,7 @@ class app_messages extends module
     function admin(&$out)
     {
         $this->getConfig();
-        if (!messagesForwardedReady() || !messagesMusicReady() || !messagesPlayerReady() || !messagesLoginReady() || !messagesPushReady() || !messagesPinsReady() || !messagesSentReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
+        if (!messagesForwardedReady() || !messagesMusicReady() || !messagesPlayerReady() || !messagesLoginReady() || !messagesPushReady() || !messagesPinsReady() || !messagesMutesReady() || !messagesSentReady() || !messagesReactionsReady() || !messagesStickersReady() || !messagesMiniAppReady() || !messagesAccountReady()) {
             $this->dbInstall(''); // files were updated without reinstalling the module
             if (messagesTelegramEnabled() || messagesPushEnabled()) {
                 setGlobal('cycle_app_messagesControl', 'restart');
@@ -1017,6 +1017,7 @@ class app_messages extends module
         SQLDropTable('messages_logins');
         SQLDropTable('messages_push');
         SQLDropTable('messages_pins');
+        SQLDropTable('messages_mutes');
         SQLDropTable('messages_sent');
         SQLDropTable('messages_yandex_history');
         SQLDropTable('messages_geo');
@@ -1099,6 +1100,11 @@ class app_messages extends module
  messages_pins: OWNER varchar(50) NOT NULL DEFAULT ''
  messages_pins: CHAT_KEY varchar(255) NOT NULL DEFAULT ''
  messages_pins: INDEX (OWNER)
+
+ messages_mutes: ID int(10) unsigned NOT NULL auto_increment
+ messages_mutes: OWNER varchar(50) NOT NULL DEFAULT ''
+ messages_mutes: CHAT_KEY varchar(255) NOT NULL DEFAULT ''
+ messages_mutes: INDEX (OWNER)
 
  messages_sent: ID int(10) unsigned NOT NULL auto_increment
  messages_sent: CLIENT_ID varchar(32) NOT NULL DEFAULT ''

@@ -101,13 +101,13 @@ function messagesMiniAppLogin($init, $framed)
     return array('ok' => 1, 'error' => '');
 }
 
-// Unread messages of a user by chats: key => array('title', 'page' - key on the page, 'count'), $last - array(ID, ADDED) of the newest
+// Unread messages of a user by chats, without the muted ones: key => array('title', 'page' - key on the page, 'count'), $last - array(ID, ADDED) of the newest
 function messagesMiniAppUnread($user_id, &$last)
 {
     $last = array(0, 0);
     $sends = array();
     foreach (SQLSelect("SELECT ID, CHAT, SEND_ID, FROM_ID, FROM_USER, ADDED FROM messages_history WHERE TO_USER=" . (int)$user_id
-        . " AND READ_AT=0 AND HIDE_TO=0 AND FROM_USER!=" . (int)$user_id . " ORDER BY ID DESC LIMIT 1000") as $row) {
+        . " AND READ_AT=0 AND HIDE_TO=0 AND FROM_USER!=" . (int)$user_id . messagesMutesSql('user:' . (int)$user_id) . " ORDER BY ID DESC LIMIT 1000") as $row) {
         $sends[messagesTelegramChatKey($row)][messagesReactionTarget($row)] = array((int)$row['ID'], (int)$row['ADDED']);
     }
     if (!count($sends)) {

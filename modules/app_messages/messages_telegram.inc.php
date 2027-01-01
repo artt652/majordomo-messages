@@ -111,8 +111,19 @@ function messagesTelegramAnswer($body, $curl_error, $token)
     );
 }
 
+// What is sent next comes without a sound: the chat is muted
+function messagesTelegramQuiet($on = null)
+{
+    static $quiet = false;
+    $quiet = ($on === null) ? $quiet : (bool)$on;
+    return $quiet;
+}
+
 function messagesTelegramCall($method, $params = array(), $timeout = 20, $config = null)
 {
+    if (messagesTelegramQuiet() && strpos($method, 'send') === 0) {
+        $params['disable_notification'] = true;
+    }
     if (!$config && messagesTelegramTransport()) {
         return messagesTelegramTransport()->messagesCall($method, $params);
     }
@@ -525,7 +536,9 @@ function messagesTelegramProcess($limit = 20)
         }
         $user = messagesTelegramUser($uid);
         $user['CHAT_ID'] = isset($user['ID']) ? $user[messagesTelegramField()] : '';
+        messagesTelegramQuiet(messagesTelegramMuted($user, $row));
         $res = ($user['CHAT_ID'] != '') ? messagesTelegramDeliver($user, $row) : array('ok' => true);
+        messagesTelegramQuiet(false);
         if (!$res['ok']) {
             SQLExec("UPDATE messages_telegram_queue SET CLAIM=0 WHERE ID=" . (int)$row['ID']);
         }
@@ -564,6 +577,21 @@ function messagesTelegramProcess($limit = 20)
 function messagesTelegramEscape($text)
 {
     return htmlspecialchars((string)$text, ENT_NOQUOTES, 'UTF-8');
+}
+
+// A queue row of a chat where the user has turned the notifications off: it is sent without a sound
+function messagesTelegramMuted($user, $item)
+{
+    $mutes = messagesMutes('user:' . (int)$user['USER_ID']);
+    if (!count($mutes)) {
+        return false;
+    }
+    if (!empty($item['SHOUT_ID'])) {
+        $row = SQLSelectOne("SELECT ROOM_ID FROM shouts WHERE ID=" . (int)$item['SHOUT_ID']);
+        return !empty($row) && in_array((int)$row['ROOM_ID'] ? 'shout:' . (int)$row['ROOM_ID'] : 'house', $mutes, true);
+    }
+    $row = (int)$item['HISTORY_ID'] ? SQLSelectOne("SELECT CHAT, FROM_USER, FROM_ID FROM messages_history WHERE ID=" . (int)$item['HISTORY_ID']) : array();
+    return !empty($row) && in_array(messagesRowChat($row), $mutes, true);
 }
 
 // Send one queue row. A message already read, hidden or deleted is not sent

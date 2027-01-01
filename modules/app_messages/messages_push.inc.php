@@ -145,6 +145,12 @@ function messagesPushSend($token, $data, $urgent)
     return $fail != '' ? $fail : trim("HTTP $code " . (isset($answer['error']['message']) ? $answer['error']['message'] : ''));
 }
 
+// Whose list of muted chats the page of this device has
+function messagesPushOwner($device)
+{
+    return (int)$device['TERMINAL_ID'] ? 'terminal:' . (int)$device['TERMINAL_ID'] : 'user:' . (int)$device['USER_ID'];
+}
+
 // Unread messages of a device: array(the newest ID, how many)
 function messagesPushUnread($device)
 {
@@ -159,7 +165,7 @@ function messagesPushUnread($device)
         $not_from[] = 'NOT (FROM_USER=0 AND FROM_ID=' . (int)$device['TERMINAL_ID'] . ')';
     }
     $row = SQLSelectOne("SELECT MAX(ID) AS LAST, COUNT(*) AS TOTAL FROM messages_history WHERE (" . implode(' OR ', $to) . ") AND READ_AT=0 AND HIDE_TO=0 AND "
-        . implode(' AND ', $not_from));
+        . implode(' AND ', $not_from) . messagesMutesSql(messagesPushOwner($device)));
     return array((int)$row['LAST'], (int)$row['TOTAL']);
 }
 
@@ -235,7 +241,13 @@ function messagesPushShouts()
     foreach (SQLSelect("SELECT * FROM messages_push WHERE (USER_ID>0 OR TERMINAL_ID>0) AND SHOUT_ID<$last") as $device) {
         // own ones: written by this user or from this terminal
         $mine = (int)$device['TERMINAL_ID'] ? "SOURCE='terminal" . (int)$device['TERMINAL_ID'] . "'" : "(MEMBER_ID=" . (int)$device['USER_ID'] . " AND SOURCE NOT LIKE 'terminal: %')";
-        $new = SQLSelectOne("SELECT ID FROM shouts WHERE ID>" . (int)$device['SHOUT_ID'] . " AND NOT ($mine) LIMIT 1");
+        $muted = array('-1');
+        foreach (messagesMutes(messagesPushOwner($device)) as $key) {
+            if ($key == 'house' || strpos($key, 'shout:') === 0) {
+                $muted[] = $key == 'house' ? 0 : (int)substr($key, 6);
+            }
+        }
+        $new = SQLSelectOne("SELECT ID FROM shouts WHERE ID>" . (int)$device['SHOUT_ID'] . " AND NOT ($mine) AND ROOM_ID NOT IN (" . implode(',', $muted) . ") LIMIT 1");
         SQLExec("UPDATE messages_push SET SHOUT_ID=$last" . (!empty($new['ID']) ? ', SHOUT_NEW=1, FAILS=0, CHECK_AT=' . time() : '') . " WHERE ID=" . (int)$device['ID']);
     }
 }
