@@ -2148,6 +2148,18 @@ if ($can_write) {
     $conversation = $build_messages($rows, $page_first);
     if (count($conversation) >= $page_first || count($rows) >= $row_limit) {
         $more['*'] = 1;
+        // the last message of each chat that is silent for long: the list of chats goes by it
+        $ids = array_map('intval', array_column(SQLSelect("SELECT MAX(ID) AS ID FROM messages_history WHERE $mine_sql AND ID<"
+            . (count($conversation) ? (int)min(array_column($conversation, 'id')) : 0)
+            . " GROUP BY CHAT, FROM_USER, FROM_ID, TO_USER, TO_ID"), 'ID'));
+        $shown = array_flip(array_column($conversation, 'chat'));
+        $rows = count($ids) ? SQLSelect("SELECT * FROM messages_history WHERE ID IN (" . implode(',', $ids) . ") ORDER BY ID DESC") : array();
+        foreach ($build_messages($rows, count($rows)) as $message) {
+            if (!isset($shown[$message['chat']])) {
+                $shown[$message['chat']] = true;
+                $conversation[] = $message;
+            }
+        }
     }
 }
 foreach ($shout_chats as $room_id => $chat_key) {

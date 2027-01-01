@@ -1316,7 +1316,7 @@
 	var tmConversation = [#CONVERSATION_JSON#];
 	// «Показать раньше»: у каких чатов могут быть более ранние сообщения ('*' — у всех чатов терминалов),
 	// в каких уже догружали (их ранние сообщения сохраняются при обновлении) и какие дочитаны до начала
-	var tmMore = [#MORE_JSON#], tmOlderChats = {}, tmMoreDone = {};
+	var tmMore = [#MORE_JSON#], tmOlderChats = {}, tmMoreDone = {}, tmOlderAsked = {};
 	// вошедший на сайт пользователь MajorDoMo (user:ID) — пишет от своего имени; аватары пользователей (картинки)
 	var tmMeUser = '[#ME_USER_KEY#]', tmUserAvatars = [#AVATARS_JSON#], tmGeoTiles = [#GEO_TILES_JSON#], tmSpeechOn = '[#SPEECH#]' == '1', tmSpeechSend = '[#SPEECH_SEND#]' == '1', tmGeoYandexOn = '[#GEO_YANDEX#]' == '1', tmGeoZoom = +'[#GEO_ZOOM#]' || 0;
 	// the chats of the devices and networks nearby: only where the app can listen
@@ -2689,6 +2689,8 @@
 			moreBtn.textContent = tmText.showEarlier;
 			var moreKey = tmCurrent;
 			moreBtn.addEventListener('click', function () { tmLoadOlder(moreKey, moreBtn); });
+			// a chat that is silent for long has only its last message here
+			if (tmMessages(moreKey).length < 15 && !tmOlderAsked[moreKey]) { tmOlderAsked[moreKey] = 1; setTimeout(function () { if (tmCurrent == moreKey && moreBtn.isConnected) moreBtn.click(); }, 0); }
 			box.appendChild(moreBtn);
 		}
 		var waiting = tmOutList(tmCurrent);
