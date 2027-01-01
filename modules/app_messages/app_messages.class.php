@@ -27,6 +27,7 @@ include_once(DIR_MODULES . 'app_messages/messages_geo.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_values.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_values_devices.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reader.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_speech.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_player.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_app.inc.php');
@@ -107,6 +108,17 @@ class app_messages extends module
             messagesReaderCastMade((string)gr('reader_make'));
             exit;
         }
+        // download of the speech model: started by the settings, they also ask how it goes
+        if (gr('speech_make')) {
+            messagesSpeechMake((string)gr('speech_make'));
+            exit;
+        }
+        if (gr('speech_state')) {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store');
+            echo json_encode(messagesSpeechState());
+            exit;
+        }
         if (gr('tgapp') == '1') {
             $p = new parser(DIR_TEMPLATES . $this->name . '/miniapp.html', $out, $this);
             header('Cache-Control: no-store');
@@ -178,7 +190,7 @@ class app_messages extends module
             return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
         };
         // вкладка, которую открыть после сохранения (у каждой вкладки своя форма)
-        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'tuya', 'keenetic', 'mqtt', 'geo', 'values', 'reader', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
+        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'tuya', 'keenetic', 'mqtt', 'geo', 'values', 'reader', 'speech', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
         $this->adminTelegram($out, $h);
         $this->adminPush($out, $h);
         $this->adminValues($out, $h);
@@ -261,6 +273,18 @@ class app_messages extends module
             $this->config['MESSAGES_GEO_YANDEX_LIMIT'] = messagesGeoYandexLimit(array('MESSAGES_GEO_YANDEX_LIMIT' => gr('geo_yandex_limit')));
             $this->saveConfig();
             $out['SAVED'] = 'geo';
+        } elseif (gr('speech_save')) {
+            if (gr('speech_install')) {
+                $out['SPEECH_FAIL'] = (string)messagesSpeechInstall();
+            } elseif (gr('speech_remove')) {
+                messagesSpeechRemove();
+            } else {
+                $this->config['MESSAGES_SPEECH_ACCESS'] = messagesSpeechAccess(array('MESSAGES_SPEECH_ACCESS' => gr('speech_access')));
+                $this->config['MESSAGES_SPEECH_SEND'] = gr('speech_send') ? '1' : '0';
+                $this->config['MESSAGES_SPEECH_LANG'] = messagesSpeechLang(array('MESSAGES_SPEECH_LANG' => gr('speech_lang')));
+                $this->saveConfig();
+                $out['SAVED'] = 'speech';
+            }
         } elseif (gr('reader_save')) {
             $this->config['MESSAGES_READER_ACCESS'] = messagesReaderAccess(array('MESSAGES_READER_ACCESS' => gr('reader_access')));
             $this->saveConfig();
@@ -316,6 +340,16 @@ class app_messages extends module
         $out['GEO_YANDEX_LIMIT'] = messagesGeoYandexLimit($this->config);
         $out['GEO_TILES'] = $h(messagesGeoTiles($this->config) == MESSAGES_GEO_TILES ? '' : messagesGeoTiles($this->config));
         $out['RSS_ACCESS'] = messagesRssAccess($this->config);
+        $speech = messagesSpeechState();
+        $out['SPEECH_CAN'] = messagesSpeechPack() != '' ? 1 : 0;
+        $out['SPEECH_ARCH'] = $h(php_uname('s') . ' ' . php_uname('m'));
+        $out['SPEECH_READY'] = $speech['ready'];
+        $out['SPEECH_LOADING'] = $speech['loading'];
+        $out['SPEECH_DONE'] = $speech['done'];
+        $out['SPEECH_ERROR'] = !empty($out['SPEECH_FAIL']) ? $out['SPEECH_FAIL'] : $speech['error'];
+        $out['SPEECH_ACCESS'] = messagesSpeechAccess($this->config);
+        $out['SPEECH_SEND'] = messagesSpeechSend($this->config);
+        $out['SPEECH_LANG'] = messagesSpeechLang($this->config);
         $out['READER_ENABLED'] = messagesReaderEngines() ? 1 : 0;
         $out['READER_ENGINES'] = $h(implode(', ', array_column(messagesReaderEngines(), 'title')));
         $out['READER_ACCESS'] = messagesReaderAccess($this->config);
@@ -971,6 +1005,7 @@ class app_messages extends module
             unsubscribeFromEvent($this->name, $event);
         }
         messagesUnreadDelete();
+        messagesSpeechRemove();
         SQLDropTable('messages_history');
         SQLDropTable('messages_groups');
         SQLDropTable('messages_players');
@@ -1023,6 +1058,7 @@ class app_messages extends module
  messages_history: STREAM varchar(100) NOT NULL DEFAULT ''
  messages_history: LINK varchar(32) NOT NULL DEFAULT ''
  messages_history: MUSIC text
+ messages_history: SOUND_TEXT text
  messages_history: DELIVERED int(10) NOT NULL DEFAULT '0'
  messages_history: READ_AT int(10) NOT NULL DEFAULT '0'
  messages_history: FROM_ID int(10) NOT NULL DEFAULT '0'

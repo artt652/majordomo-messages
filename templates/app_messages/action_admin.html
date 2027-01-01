@@ -44,6 +44,7 @@
 	<li><a href="#tab_geo" data-tab="tab_geo"><#LANG_MESSAGES_GEO#></a></li>
 	<li><a href="#tab_values" data-tab="tab_values"><#LANG_MESSAGES_TL_LINKS#></a></li>
 	<li><a href="#tab_reader" data-tab="tab_reader"><#LANG_MESSAGES_READER#></a></li>
+	<li><a href="#tab_speech" data-tab="tab_speech"><#LANG_MESSAGES_SPEECH#></a></li>
 	<li><a href="#tab_telegram" data-tab="tab_telegram">Telegram</a></li>
 	<li><a href="#tab_push" data-tab="tab_push">Android</a></li>
 </ul>
@@ -769,6 +770,74 @@
 <input type="hidden" name="tab" value="reader">
 </form>
 [#endif READER_ENABLED#]
+</div>
+<div class="tab-pane" id="tab_speech">
+[#if SAVED="speech"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
+<p class="help-block"><#LANG_MESSAGES_SPEECH_ABOUT#> <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">TinyASR</a></p>
+[#if SPEECH_CAN!="1"#]<div class="alert alert-warning"><#LANG_MESSAGES_SPEECH_ERR_ARCH#> ([#SPEECH_ARCH#])</div>[#else SPEECH_CAN#]
+[#if SPEECH_ERROR="dir"#]<div class="alert alert-danger"><#LANG_MESSAGES_SPEECH_ERR_DIR#></div>[#endif SPEECH_ERROR#]
+[#if SPEECH_ERROR="run"#]<div class="alert alert-danger"><#LANG_MESSAGES_SPEECH_ERR_RUN#></div>[#endif SPEECH_ERROR#]
+[#if SPEECH_ERROR="net"#]<div class="alert alert-danger"><#LANG_MESSAGES_SPEECH_ERR_NET#></div>[#endif SPEECH_ERROR#]
+[#if SPEECH_ERROR="lost"#]<div class="alert alert-danger"><#LANG_MESSAGES_SPEECH_ERR_LOST#></div>[#endif SPEECH_ERROR#]
+<form action="?" method="post" class="form-horizontal">
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_SPEECH_MODEL#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<div class="tm-row">
+			<span id="speech_state" data-ready="<#LANG_MESSAGES_SPEECH_READY#>" data-loading="<#LANG_MESSAGES_SPEECH_LOADING#>" data-error="<#LANG_MESSAGES_SPEECH_ERR_NET#>">[#if SPEECH_READY="1"#]<#LANG_MESSAGES_SPEECH_READY#>[#endif SPEECH_READY#][#if SPEECH_LOADING="1"#]<#LANG_MESSAGES_SPEECH_LOADING#> [#SPEECH_DONE#] %[#endif SPEECH_LOADING#]</span>
+			[#if SPEECH_READY="1"#]<button type="submit" name="speech_remove" value="1" class="btn btn-default"><#LANG_MESSAGES_SPEECH_REMOVE#></button>[#else SPEECH_READY#][#if SPEECH_LOADING!="1"#]<button type="submit" name="speech_install" value="1" class="btn btn-success"><#LANG_MESSAGES_SPEECH_INSTALL#></button>[#endif SPEECH_LOADING#][#endif SPEECH_READY#]
+		</div>
+		<p class="help-block"><#LANG_MESSAGES_SPEECH_MODEL_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_SPEECH_USE#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="speech_access" class="form-control">
+			<option value=""><#LANG_MESSAGES_SPEECH_ON#></option>
+			<option value="off"[#if SPEECH_ACCESS="off"#] selected[#endif SPEECH_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
+		</select>
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_SPEECH_AFTER#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="speech_send" class="form-control">
+			<option value="1"[#if SPEECH_SEND="1"#] selected[#endif SPEECH_SEND#]><#LANG_MESSAGES_SPEECH_AFTER_SEND#></option>
+			<option value="0"[#if SPEECH_SEND="0"#] selected[#endif SPEECH_SEND#]><#LANG_MESSAGES_SPEECH_AFTER_FIELD#></option>
+		</select>
+		<p class="help-block"><#LANG_MESSAGES_SPEECH_AFTER_HELP#></p>
+	</div>
+</div>
+<div class="form-group">
+	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_SPEECH_LANG#>:</label>
+	<div class="col-sm-8 col-md-6">
+		<select name="speech_lang" class="form-control">
+			<option value=""><#LANG_MESSAGES_SPEECH_LANG_SITE#></option>
+			<option value="ru"[#if SPEECH_LANG="ru"#] selected[#endif SPEECH_LANG#]>Русский</option>
+			<option value="uk"[#if SPEECH_LANG="uk"#] selected[#endif SPEECH_LANG#]>Українська</option>
+			<option value="en"[#if SPEECH_LANG="en"#] selected[#endif SPEECH_LANG#]>English</option>
+		</select>
+	</div>
+</div>
+<div class="form-group">
+	<div class="col-sm-offset-4 col-md-offset-3 col-sm-8 col-md-6"><button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button></div>
+</div>
+<input type="hidden" name="speech_save" value="1">
+<input type="hidden" name="tab" value="speech">
+</form>
+[#if SPEECH_LOADING="1"#]<script>
+(function () {
+	var el = document.getElementById('speech_state');
+	(function ask() {
+		fetch('[#PAGE_URL#]?speech_state=1', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (s) {
+			el.textContent = s.loading ? el.getAttribute('data-loading') + ' ' + s.done + ' %' : el.getAttribute(s.ready ? 'data-ready' : 'data-error');
+			if (s.loading) setTimeout(ask, 1500);
+		}).catch(function () { setTimeout(ask, 5000); });
+	})();
+})();
+</script>[#endif SPEECH_LOADING#]
+[#endif SPEECH_CAN#]
 </div>
 <div class="tab-pane" id="tab_telegram">
 [#if TG_SAVED="1"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif TG_SAVED#]

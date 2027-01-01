@@ -276,7 +276,7 @@ if ($lock != '') {
         $out[$k] = '{}';
     }
     $out['USER_NAME_JSON'] = $out['GEO_TILES_JSON'] = '""';
-    $out['GEO_YANDEX'] = $out['GEO_ZOOM'] = 0;
+    $out['GEO_YANDEX'] = $out['GEO_ZOOM'] = $out['SPEECH'] = $out['SPEECH_SEND'] = 0;
     $out['GEO_LOGO'] = 'en';
     $out['ME_USER_KEY'] = '';
     $out['USER_BY_KEY'] = 0;
@@ -1518,6 +1518,38 @@ if (gr('mode') == 'cam_share' || gr('mode') == 'cam_unshare') {
     $json_out(!empty($share['url']) ? array('ok' => 1, 'url' => $share['url'], 'expires' => $share['expires']) : array('ok' => 0));
 }
 
+// speech to text: id= - a stored voice message, its text is kept; a WAV from the page - a command (command=1)
+// or a message that this server can not decode itself
+if (gr('mode') == 'speech') {
+    if (!$can_write || !messagesSpeechOn($this->config)) {
+        $json_out(array('ok' => 0, 'error' => 'off'));
+    }
+    $id = gr('id', 'int');
+    if ($id) {
+        $row = SQLSelectOne("SELECT * FROM messages_history WHERE ID=$id AND $mine_sql");
+        $sound = !empty($row['ID']) ? (string)$row['SOUND'] : '';
+        if ($sound == '' || preg_match('/^https?:/i', $sound) || !is_file(ROOT . ltrim($sound, '/'))) {
+            $json_out(array('ok' => 0, 'error' => 'sound'));
+        }
+        if (!empty($row['SOUND_TEXT'])) {
+            $json_out(array('ok' => 1, 'text' => $row['SOUND_TEXT']));
+        }
+        list($text, $error) = messagesSpeechFile(ROOT . ltrim($sound, '/'), $this->config);
+        // the same record of every member; no column - the module is not reinstalled yet
+        if ($text != '' && array_key_exists('SOUND_TEXT', $row)) {
+            SQLExec("UPDATE messages_history SET SOUND_TEXT='" . DBSafe($text) . "' WHERE SOUND='" . DBSafe($sound) . "'");
+        }
+    } else {
+        $wav = isset($_FILES['wav']['tmp_name']) ? (string)$_FILES['wav']['tmp_name'] : '';
+        if ($wav == '' || !is_uploaded_file($wav) || (int)$_FILES['wav']['size'] > MESSAGES_SPEECH_SECONDS * 32000 + 1000) {
+            $json_out(array('ok' => 0, 'error' => 'sound'));
+        }
+        list($text, $error) = messagesSpeechText($wav, $this->config);
+        $text = gr('command', 'int') ? messagesSpeechCommand($text) : $text;
+    }
+    $json_out(array('ok' => $error == '' ? 1 : 0, 'text' => $text, 'error' => $error));
+}
+
 // отправка: в чат (chat=everyone|all|room:ID|group:ID|term:ИМЯ — получатели все участники, кроме себя)
 if ($this->mode == 'send_message' || gr('mode') == 'send_message') {
     $client_id = (string)gr('client_id');
@@ -1877,6 +1909,7 @@ $build_messages = function ($rows, $limit) use ($author_key, $me_id, $user_id, $
             'sticker' => ($media['IMAGE'] != '' && messagesIsSticker($row['IMAGE'])) ? 1 : 0,
             'image_size' => ($media['IMAGE'] != '') ? $image_size($row['IMAGE']) : array(),
             'sound' => $media['SOUND'],
+            'sound_text' => $media['SOUND'] != '' && isset($row['SOUND_TEXT']) ? (string)$row['SOUND_TEXT'] : '',
             'video' => $media['VIDEO'],
             // превью видео (кадр от браузера отправителя), если есть
             'video_poster' => ($media['VIDEO'] != '' && !preg_match('/^https?:/i', $row['VIDEO']) && is_file(ROOT . ltrim($row['VIDEO'], '/') . '.jpg'))
@@ -2167,6 +2200,8 @@ $out['AVATARS_JSON'] = json_encode((object)$user_avatars, $flags);
 $out['GEO_TILES_JSON'] = json_encode(messagesGeoTiles($this->config), $flags);
 $out['GEO_ZOOM'] = messagesGeoZoom($this->config);
 $out['GEO_LOGO'] = defined('SETTINGS_SITE_LANGUAGE') && in_array(SETTINGS_SITE_LANGUAGE, array('ru', 'ua'), true) ? 'ru' : 'en';
+$out['SPEECH'] = $can_write && messagesSpeechOn($this->config) ? 1 : 0;
+$out['SPEECH_SEND'] = messagesSpeechSend($this->config);
 $out['GEO_YANDEX'] = $user_id && messagesGeoYandexKey($this->config) != '' ? 1 : 0;
 $out['TITLES_JSON'] = json_encode((object)$titles, $flags);
 $out['STATUS_JSON'] = json_encode((object)$statuses, $flags);

@@ -1,0 +1,15 @@
+[package]
+name = "tinyasr-mjd"
+version = "1.0.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[dependencies]
+tinyasr = { git = "https://github.com/dkaraush/tinyasr", rev = "388ffb2eb7d3ba39d9c6b39272f2d6a47b1dc454" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
