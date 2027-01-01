@@ -1013,6 +1013,29 @@
 		.tg-app.tg-open .tg-main { display: flex; }
 		.tg-back { display: block; }
 	}
+	/* transitions: only the position and the opacity, nothing waits for them */
+	@keyframes tg-fade { from { opacity: 0; } }
+	@keyframes tg-dim { from { background-color: transparent; } }
+	@keyframes tg-rise { from { transform: translateY(100%); } }
+	@keyframes tg-from-right { from { transform: translateX(100%); } }
+	@keyframes tg-from-left { from { transform: translateX(-100%); } }
+	@keyframes tg-to-right { to { transform: translateX(100%); } }
+	@keyframes tg-to-left { to { transform: translateX(-100%); } }
+	@media (prefers-reduced-motion: no-preference) {
+		.tg-modal.tg-show, .tg-viewer.tg-show { animation: tg-fade .14s ease-out; }
+		.tg-pop.tg-show, .tg-menu { animation: tg-fade .12s ease-out; }
+		.tg-msg.tg-new { animation: tg-fade .2s ease-out; }
+	}
+	@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+		.tg-modal.tg-dv-win.tg-show { animation-name: tg-dim; }
+		.tg-dv-win .tg-dialog { animation: tg-rise .2s cubic-bezier(.2, .7, .3, 1); }
+		/* the list and the chat side by side: both are seen only while they move */
+		.tg-app.tg-go .tg-side, .tg-app.tg-went .tg-main { display: flex; position: absolute; inset: 0; pointer-events: none; }
+		.tg-app.tg-go .tg-main { animation: tg-from-right .2s cubic-bezier(.2, .7, .3, 1); }
+		.tg-app.tg-go .tg-side { animation: tg-to-left .2s cubic-bezier(.2, .7, .3, 1) both; }
+		.tg-app.tg-went .tg-side { animation: tg-from-left .2s cubic-bezier(.2, .7, .3, 1); }
+		.tg-app.tg-went .tg-main { animation: tg-to-right .2s cubic-bezier(.2, .7, .3, 1) both; }
+	}
 </style>
 
 <div class="tg-app" id="tg_app" data-code="[#PAGE_CODE#]">
@@ -2426,8 +2449,22 @@
 	}
 
 	// Открыть чат. keep — только перерисовать (обновление переписки): не менять экран и историю
+	// A phone: the chat comes from the right (tg-go), the list comes back from the left (tg-went).
+	// tmMoves: not at the start of the page; tmSystemBack: the browser has shown its own animation of the gesture
+	var tmMoves = false, tmSystemBack = false, tmSlideTimer = 0;
+	function tmSlideEnd() { clearTimeout(tmSlideTimer); tmApp.classList.remove('tg-go', 'tg-went'); }
+	function tmSlide(cls) {
+		tmSlideEnd();
+		if (!tmMoves || tmSystemBack || !tmNarrow()) return;
+		tmApp.classList.add(cls);
+		tmSlideTimer = setTimeout(tmSlideEnd, 800); // if there was no animation at all
+	}
+	tmApp.addEventListener('animationend', function (e) { if (/^tg-(from|to)-(right|left)$/.test(e.animationName)) tmSlideEnd(); });
+
 	function tmOpen(key, keep) {
 		var chat = tmChat(key);
+		if (!keep) tmShownKey = null;
+		if (chat && !keep && !tmApp.classList.contains('tg-open')) tmSlide('tg-go');
 		tmCurrent = chat ? key : '';
 		tmApp.classList.toggle('tg-no-chat', !chat);
 		if (!chat || !keep) tmApp.classList.toggle('tg-open', !!chat);
@@ -2482,6 +2519,7 @@
 	function tmCloseChat() {
 		if (tmNarrow()) {
 			// телефон: экран списка, чат остаётся выделенным
+			if (tmApp.classList.contains('tg-open')) tmSlide('tg-went');
 			tmApp.classList.remove('tg-open');
 			tmMusPlace();
 			tmRenderChats();
@@ -2520,7 +2558,7 @@
 		tmCloseChat();
 		return true;
 	}
-	window.addEventListener('popstate', function () {
+	window.addEventListener('popstate', function (e) {
 		if (tmPopping) { tmPopping = false; return; }
 		// открыт просмотр картинки или видео — «Назад» закрывает только его
 		if (tmViewHistory) {
@@ -2531,7 +2569,9 @@
 		if (!tmHistory) return;
 		tmHistory = false;
 		if (!tmCurrent || (tmNarrow() && !tmApp.classList.contains('tg-open'))) { history.back(); return; }
+		tmSystemBack = !!e.hasUAVisualTransition;
 		if (!tmBackStep()) tmPushChat();
+		tmSystemBack = false;
 	});
 	document.getElementById('tm_back').addEventListener('click', function () {
 		if (!tmBackStep() || tmFramed) return;
@@ -2963,6 +3003,7 @@
 	}
 
 	// переписка открытого чата; в групповых чатах у входящих — имя отправителя
+	var tmShownKey = null; // the chat whose messages are on the screen now
 	function tmRender(toBottom) {
 		var box = document.getElementById('tm_list');
 		var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80, prevTop = box.scrollTop;
@@ -2994,6 +3035,12 @@
 			var media = el.tmMedia;
 			if (media && (!media.paused || media.currentTime > 0)) keep[el.getAttribute('data-keep')] = el;
 		});
+		var waiting = tmOutList(tmCurrent), before = null;
+		if (tmShownKey == tmCurrent && (toBottom || nearBottom)) {
+			before = {out: box.querySelectorAll('.tg-msg:not([data-msg])').length};
+			Array.prototype.forEach.call(box.querySelectorAll('[data-msg]'), function (el) { before[el.getAttribute('data-msg')] = 1; });
+		}
+		tmShownKey = tmCurrent;
 		box.innerHTML = '';
 		if (tmHasMore(tmCurrent)) {
 			// длинный чат: загружены последние сообщения — кнопка догружает более ранние
@@ -3007,7 +3054,6 @@
 			if (tmMessages(moreKey).length < 15 && !tmOlderAsked[moreKey]) { tmOlderAsked[moreKey] = 1; setTimeout(function () { if (tmCurrent == moreKey && moreBtn.isConnected) moreBtn.click(); }, 0); }
 			box.appendChild(moreBtn);
 		}
-		var waiting = tmOutList(tmCurrent);
 		if (!items.length && !waiting.length) {
 			var empty = document.createElement('div');
 			empty.className = 'tg-empty';
@@ -3261,6 +3307,9 @@
 			box.appendChild(div);
 		});
 		waiting.forEach(function (o) { box.appendChild(tmOutBubble(o)); });
+		// only the last message appears softly; a sent one takes the place of the waiting one without it
+		var fresh = before && box.lastElementChild;
+		if (fresh && fresh.classList.contains('tg-msg') && (waiting.length ? waiting.length > before.out : !before.out && !before[fresh.getAttribute('data-msg')])) fresh.classList.add('tg-new');
 		box.scrollTop = (toBottom || nearBottom) ? box.scrollHeight : prevTop;
 		tmMusMark();
 		tmMarkRead(tmCurrent);
@@ -13101,6 +13150,7 @@
 	} else {
 		tmOpen('');
 	}
+	tmMoves = true;
 	tmMusRestore();
 	setInterval(function () {
 		var now = Date.now();
