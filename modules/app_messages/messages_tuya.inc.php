@@ -216,7 +216,7 @@ function messagesTuyaControl($cmd)
         return array();
     }
     $value = (string)$cmd['VALUE'];
-    $control = array('id' => (int)$cmd['ID'], 'type' => 'toggle', 'name' => messagesTuyaName($cmd), 'value' => $value, 'chart' => messagesTuyaChart($cmd));
+    $control = array('id' => (int)$cmd['ID'], 'type' => 'toggle', 'key' => messagesYandexCode($code . $number), 'name' => messagesTuyaName($cmd), 'value' => $value, 'chart' => messagesTuyaChart($cmd));
     // parts of one lamp: the window of the color puts them together
     $parts = array('work_mode' => 'mode', 'bright_value' => 'bright', 'temp_value' => 'temp');
     if (isset($parts[$code]) && $number == '') {
@@ -283,7 +283,28 @@ function messagesTuyaSensor($cmd)
     } else {
         $text = messagesTuyaWord($code, $value);
     }
-    return array('name' => messagesTuyaName($cmd), 'text' => $text, 'chart' => messagesTuyaChart($cmd));
+    return array('name' => messagesTuyaName($cmd), 'text' => $text, 'chart' => messagesTuyaChart($cmd)) + messagesTuyaMeaning($cmd);
+}
+
+// As messagesYandexMeaning()
+function messagesTuyaMeaning($cmd)
+{
+    list($code, $number) = messagesTuyaCode($cmd);
+    $value = (string)$cmd['VALUE'];
+    $res = array('key' => messagesYandexCode($code . $number));
+    if (is_numeric($value) && $cmd['VALUE_TYPE'] != 'enum' && $cmd['VALUE_TYPE'] != 'bool' && $cmd['VALUE_TYPE'] != 'bitmap') {
+        if (preg_match('/^(va_)?(temperature|humidity)$|^(temp|humidity)_current$|^(current_temperature|humidity_value)$/', $code)) {
+            $res['number'] = round((float)$value, 1);
+            $res['kind'] = strpos($code, 'humidity') === false ? 'temperature' : 'humidity';
+        } elseif (preg_match('/^((va_)?battery|battery_percentage|residual_electricity)$/', $code) && $value <= MESSAGES_YANDEX_BATTERY) {
+            $res['alert'] = 'level';
+        }
+    } elseif ($code == 'battery_state' ? $value == 'low' : $cmd['VALUE_TYPE'] == 'bitmap') {
+        $res['alert'] = 'level'; // a zero bitmap is not shown at all
+    } elseif (preg_match('/^(doorcontact(_state)?|(smoke|gas|co|ch4|watersensor|water)_(sensor_)?(status|state)|watersensor_state|temper_alarm)$/', $code) && messagesTuyaNumber($cmd, $value) == 1) {
+        $res['alert'] = 'state';
+    }
+    return $res;
 }
 
 // Group (the names are in MESSAGES_TUYA_TYPES) and icon by the category of the device, unknown ones - by what they can do

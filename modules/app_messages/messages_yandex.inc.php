@@ -143,20 +143,37 @@ function messagesYandexViewReady()
 // Grouping and order of the devices: each user and each terminal has its own, as the pinned chats. $owner: user:ID or terminal:ID
 // ($group - the default one); the Tuya chat uses the same table with "tuya:" before the owner
 // group - room, type, none; sort - name, on, own; devices - IDs; groups - keys of rooms and types in the own order
+// layout - tiles, rows; fav, hidden - IDs; fold - keys of the folded groups of the rows; cards - settings of the cards by the ID
 function messagesYandexViewClean($data, $group = 'room')
 {
     $data = is_array($data) ? $data : array();
-    $view = array('group' => $group, 'sort' => 'name', 'devices' => array(), 'groups' => array('room' => array(), 'type' => array()));
-    foreach (array('group' => array('room', 'type', 'none'), 'sort' => array('name', 'on', 'own')) as $key => $allowed) {
+    $view = array('group' => $group, 'sort' => 'name', 'devices' => array(), 'groups' => array('room' => array(), 'type' => array()),
+        'layout' => 'tiles', 'fav' => array(), 'hidden' => array(), 'fold' => array());
+    foreach (array('layout' => array('tiles', 'rows'), 'group' => array('room', 'type', 'none'), 'sort' => array('name', 'on', 'own')) as $key => $allowed) {
         if (isset($data[$key]) && in_array($data[$key], $allowed, true)) {
             $view[$key] = $data[$key];
         }
     }
-    foreach (isset($data['devices']) && is_array($data['devices']) ? array_slice($data['devices'], 0, 2000) : array() as $id) {
-        if (is_int($id)) {
-            $view['devices'][] = $id;
+    foreach (array('devices', 'fav', 'hidden') as $key) {
+        foreach (isset($data[$key]) && is_array($data[$key]) ? array_slice($data[$key], 0, 2000) : array() as $id) {
+            if (is_int($id)) {
+                $view[$key][] = $id;
+            }
         }
     }
+    foreach (isset($data['fold']) && is_array($data['fold']) ? array_slice($data['fold'], 0, 200) : array() as $name) {
+        if (is_string($name)) {
+            $view['fold'][] = mb_substr($name, 0, 250, 'UTF-8');
+        }
+    }
+    $cards = array();
+    foreach (isset($data['cards']) && is_array($data['cards']) ? array_slice($data['cards'], 0, 1000, true) : array() as $id => $card) {
+        $card = is_int($id) && is_array($card) ? messagesYandexCardClean($card) : array();
+        if (count($card)) {
+            $cards[$id] = $card;
+        }
+    }
+    $view['cards'] = (object)$cards;
     foreach ($view['groups'] as $key => $list) {
         foreach (isset($data['groups'][$key]) && is_array($data['groups'][$key]) ? array_slice($data['groups'][$key], 0, 200) : array() as $name) {
             if (is_string($name)) {
@@ -165,6 +182,29 @@ function messagesYandexViewClean($data, $group = 'room')
         }
     }
     return $view;
+}
+
+// size - tile, wide, full; icon; show - keys of the readings; graph - key of the reading; tap - open (instead of switching);
+// ask - before switching off; quiet - not in "Needs attention"
+function messagesYandexCardClean($data)
+{
+    $card = array();
+    foreach (array('size' => '/^(tile|wide|full)$/D', 'icon' => '/^[a-z]{2,12}$/D', 'graph' => '/^[\w.\-]{1,80}$/uD', 'tap' => '/^open$/D') as $key => $pattern) {
+        if (isset($data[$key]) && is_string($data[$key]) && preg_match($pattern, $data[$key])) {
+            $card[$key] = $data[$key];
+        }
+    }
+    foreach (isset($data['show']) && is_array($data['show']) ? array_slice($data['show'], 0, 3) : array() as $key) {
+        if (is_string($key) && preg_match('/^[\w.\-]{1,80}$/uD', $key)) {
+            $card['show'][] = $key;
+        }
+    }
+    foreach (array('ask', 'quiet') as $key) {
+        if (!empty($data[$key])) {
+            $card[$key] = 1;
+        }
+    }
+    return $card;
 }
 
 function messagesYandexView($owner, $group = 'room')
@@ -210,6 +250,32 @@ function messagesYandexNumber($title, $value)
     return (string)$value === '' ? null : ((string)$value === $states[0] || (is_numeric($value) && $value == 0) ? 0 : 1);
 }
 
+// Name of a reading or a control inside the device, the page keeps its settings by it
+function messagesYandexCode($instance)
+{
+    return trim(preg_replace('/[^\w.\-]+/u', '_', (string)$instance), '_');
+}
+
+// What a reading means for the page: number - for the climate of the room, alert - something is wrong (state - it is so only now)
+function messagesYandexMeaning($title, $value)
+{
+    $instance = preg_match('/^devices\.properties\.\w+\.(.+)$/', $title, $m) ? $m[1] : '';
+    $res = array('key' => messagesYandexCode($instance));
+    if (strpos($title, '.float.') !== false && is_numeric($value)) {
+        if ($instance == 'temperature' || $instance == 'humidity') {
+            $res['number'] = round((float)$value, 1);
+            $res['kind'] = $instance;
+        } elseif ($instance == 'battery_level' && $value <= MESSAGES_YANDEX_BATTERY) {
+            $res['alert'] = 'level';
+        }
+    } elseif (preg_match('/^(open|smoke|gas|water_leak)$/', $instance) && messagesYandexNumber($title, $value) == 1) {
+        $res['alert'] = 'state';
+    } elseif (preg_match('/^(battery|water|food)_level$/', $instance) && messagesYandexNumber($title, $value) == 1) {
+        $res['alert'] = 'level';
+    }
+    return $res;
+}
+
 function messagesYandexHasChart($cap)
 {
     return messagesYandexNumber($cap['TITLE'], $cap['VALUE']) !== null ? (int)$cap['ID'] : 0;
@@ -223,7 +289,7 @@ function messagesYandexControl($cap)
     }
     $instance = isset($m[2]) ? $m[2] : '';
     $allowed = (string)$cap['ALLOWPARAMS'];
-    $control = array('id' => (int)$cap['ID'], 'type' => $m[1], 'name' => messagesYandexName($instance), 'value' => (string)$cap['VALUE'], 'chart' => messagesYandexHasChart($cap));
+    $control = array('id' => (int)$cap['ID'], 'type' => $m[1], 'key' => messagesYandexCode($instance), 'name' => messagesYandexName($instance), 'value' => (string)$cap['VALUE'], 'chart' => messagesYandexHasChart($cap));
     if ($m[1] == 'on_off') {
         return $control;
     }
@@ -279,7 +345,7 @@ function messagesYandexInfo($cap)
     }
     $words = messagesYandexWords('MESSAGES_YANDEX_NAMES');
     $instance = (!isset($m[2]) || $m[2] == 'unknown' || isset($words[$m[1]])) ? $m[1] : $m[2];
-    return array('name' => messagesYandexName($instance), 'text' => messagesYandexValue($instance, $value));
+    return array('key' => messagesYandexCode($instance), 'name' => messagesYandexName($instance), 'text' => messagesYandexValue($instance, $value));
 }
 
 function messagesYandexStation($station)
@@ -322,7 +388,7 @@ function messagesYandexDevices()
             } elseif (preg_match('/^devices\.properties\.\w+\.(.+)$/', $cap['TITLE'], $m)) {
                 if ((string)$cap['VALUE'] !== '' && $m[1] != 'unknown') {
                     $device['sensors'][] = array('name' => messagesYandexName($m[1]), 'text' => messagesYandexValue($m[1], $cap['VALUE']),
-                        'chart' => messagesYandexHasChart($cap));
+                        'chart' => messagesYandexHasChart($cap)) + messagesYandexMeaning($cap['TITLE'], $cap['VALUE']);
                 }
             } elseif ($control = messagesYandexControl($cap)) {
                 if ($control['type'] == 'on_off') {
@@ -443,6 +509,7 @@ function messagesYandexCommand($id, $command, $value = '')
 define('MESSAGES_YANDEX_STEP', 300);
 define('MESSAGES_YANDEX_BEAT', 3600);
 define('MESSAGES_YANDEX_DAYS', 30);
+define('MESSAGES_YANDEX_BATTERY', 15); // percent: less is "Needs attention"
 define('MESSAGES_YANDEX_DIR', 'cms/cached/yandex_charts');
 
 // $table: messages_yandex_history or messages_tuya_history
