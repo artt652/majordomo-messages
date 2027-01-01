@@ -1,7 +1,7 @@
 <?php
 /*
- * Speech to text on this server: TinyASR (github.com/dkaraush/tinyasr). The program is a part of the module (tinyasr/),
- * the model is downloaded by a button in the settings. Nothing is sent outside.
+ * Speech to text on this server: TinyASR (github.com/dkaraush/tinyasr). The program (its source is in tinyasr/)
+ * and the model are downloaded by a button in the settings. Nothing is sent outside.
  */
 
 define('MESSAGES_SPEECH_MODEL', 'en-ru-uk.tzf');
@@ -15,27 +15,26 @@ function messagesSpeechDir()
     return ROOT . 'cms/tinyasr/';
 }
 
-// The program for this processor, '' - there is none
+// The program for this processor: name, size and sha256 of the packed file, array() - there is none
 function messagesSpeechPack()
 {
-    $arches = array('x86_64' => 'x64', 'amd64' => 'x64', 'aarch64' => 'arm64', 'arm64' => 'arm64');
+    $x64 = array('tinyasr-x64.gz', 2577800, 'b0404159e1dcb995482cf06aab19ee8fb6167a4b003ba86030643a398fd4f121');
+    $arm64 = array('tinyasr-arm64.gz', 2452432, '01c2100016424704f605736134ca3dccc6c6d271db9544f91bf53fe90ecb0da1');
+    $arches = array('x86_64' => $x64, 'amd64' => $x64, 'aarch64' => $arm64, 'arm64' => $arm64);
     $arch = strtolower(php_uname('m'));
-    if (php_uname('s') != 'Linux' || !isset($arches[$arch]) || !function_exists('proc_open')) {
-        return '';
-    }
-    return DIR_MODULES . 'app_messages/tinyasr/tinyasr-' . $arches[$arch] . '.gz';
+    return php_uname('s') == 'Linux' && isset($arches[$arch]) && function_exists('proc_open') ? $arches[$arch] : array();
 }
 
-// A name of its own for each version: an update of the module replaces the program
+// A name of its own for each version
 function messagesSpeechBin()
 {
     $pack = messagesSpeechPack();
-    return $pack != '' ? messagesSpeechDir() . 'tinyasr-' . (int)@filesize($pack) : '';
+    return count($pack) ? messagesSpeechDir() . 'tinyasr-' . $pack[1] : '';
 }
 
 function messagesSpeechReady()
 {
-    return messagesSpeechPack() != '' && @filesize(messagesSpeechDir() . MESSAGES_SPEECH_MODEL) == MESSAGES_SPEECH_MODEL_SIZE;
+    return messagesSpeechBin() != '' && is_file(messagesSpeechBin()) && @filesize(messagesSpeechDir() . MESSAGES_SPEECH_MODEL) == MESSAGES_SPEECH_MODEL_SIZE;
 }
 
 function messagesSpeechOn($config)
@@ -84,33 +83,28 @@ function messagesSpeechUnpack($from, $to)
     return $ok;
 }
 
-// The program in cms/tinyasr; an error code or ''
-function messagesSpeechProgram()
+// The downloaded program is unpacked and tried; an error code or ''
+function messagesSpeechProgram($pack)
 {
     $bin = messagesSpeechBin();
-    if ($bin == '') {
-        return 'arch';
-    }
-    if (is_file($bin) && is_executable($bin)) {
-        return '';
-    }
-    if (!is_dir(messagesSpeechDir()) && !@mkdir(messagesSpeechDir(), 0777, true)) {
-        return 'dir';
-    }
     foreach ((array)glob(messagesSpeechDir() . 'tinyasr-*') as $old) {
-        @unlink($old);
+        if (substr($old, -3) != '.gz') {
+            @unlink($old);
+        }
     }
-    if (!messagesSpeechUnpack(messagesSpeechPack(), $bin)) {
+    // the name appears only after the check
+    $new = messagesSpeechDir() . 'new-program';
+    if (!messagesSpeechUnpack($pack, $new)) {
         return 'dir';
     }
-    @chmod($bin, 0755);
-    list($code, $text, $error) = messagesSpeechRun(array($bin, '--version'), 10);
+    @chmod($new, 0755);
+    list($code, $text, $error) = messagesSpeechRun(array($new, '--version'), 10);
     if ($code !== 0) {
         DebMes('Speech: the program does not run: ' . $code . ' ' . $error, 'app_messages');
-        @unlink($bin);
+        @unlink($new);
         return 'run';
     }
-    return '';
+    return rename($new, $bin) ? '' : 'dir';
 }
 
 // Run a program not longer than $seconds: array(code, stdout, stderr), the code is -1 when it was stopped
@@ -150,9 +144,8 @@ function messagesSpeechRun($command, $seconds)
 // Text of a WAV (16 kHz, mono, 16 bit): array(text, error)
 function messagesSpeechText($wav, $config)
 {
-    $error = messagesSpeechProgram();
-    if ($error != '') {
-        return array('', $error);
+    if (!messagesSpeechReady()) {
+        return array('', 'run');
     }
     $lang = messagesSpeechLang($config);
     if ($lang == '') {
@@ -193,13 +186,37 @@ function messagesSpeechCommand($text)
     return trim(preg_replace('/[\s.?!…]+$/u', '', preg_replace('/\s+/u', ' ', $text)));
 }
 
+// What is still to be downloaded: the program first, it is small and may not run here
+function messagesSpeechFiles()
+{
+    $list = array();
+    $program = messagesSpeechPack();
+    if (count($program) && !is_file(messagesSpeechBin())) {
+        $list[] = array('pack' => messagesSpeechDir() . $program[0], 'size' => $program[1], 'sha' => $program[2], 'program' => 1,
+            'urls' => array('https://github.com/artt652/majordomo-messages/releases/download/tinyasr-1/' . $program[0],
+                'https://raw.githubusercontent.com/artt652/majordomo-messages/84f569e92b1a58af804c0102d1603b71d448c85f/modules/app_messages/tinyasr/' . $program[0]));
+    }
+    if (@filesize(messagesSpeechDir() . MESSAGES_SPEECH_MODEL) != MESSAGES_SPEECH_MODEL_SIZE) {
+        $list[] = array('pack' => messagesSpeechDir() . MESSAGES_SPEECH_MODEL . '.gz', 'size' => MESSAGES_SPEECH_PACK_SIZE, 'sha' => MESSAGES_SPEECH_PACK_SHA, 'program' => 0,
+            'urls' => array('https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/en-ru-uk.tzf.gz',
+                'https://raw.githubusercontent.com/dkaraush/tinyasr/388ffb2eb7d3ba39d9c6b39272f2d6a47b1dc454/models/en-ru-uk.tzf.gz'));
+    }
+    return $list;
+}
+
 function messagesSpeechState()
 {
     $state = json_decode((string)@file_get_contents(messagesSpeechDir() . 'state.json'), true);
     $state = is_array($state) ? $state : array();
     clearstatcache();
-    $part = messagesSpeechDir() . MESSAGES_SPEECH_MODEL . '.gz';
-    $alive = max((int)@filemtime($part), isset($state['at']) ? (int)$state['at'] : 0);
+    $program = messagesSpeechPack();
+    $total = MESSAGES_SPEECH_PACK_SIZE + (count($program) ? $program[1] : 0);
+    $left = $alive = 0;
+    foreach (messagesSpeechFiles() as $file) {
+        $left += $file['size'] - (int)@filesize($file['pack']);
+        $alive = max($alive, (int)@filemtime($file['pack']));
+    }
+    $alive = max($alive, isset($state['at']) ? (int)$state['at'] : 0);
     $ready = messagesSpeechReady();
     $loading = !$ready && !empty($state['run']) && time() - $alive < 60;
     $error = isset($state['error']) ? (string)$state['error'] : '';
@@ -207,7 +224,7 @@ function messagesSpeechState()
         $error = 'lost';
     }
     return array('ready' => $ready ? 1 : 0, 'loading' => $loading ? 1 : 0, 'error' => $ready || $loading ? '' : $error,
-        'done' => min(100, (int)floor((int)@filesize($part) / MESSAGES_SPEECH_PACK_SIZE * 100)));
+        'done' => max(0, min(100, (int)floor(($total - $left) / $total * 100))));
 }
 
 function messagesSpeechStateSave($state)
@@ -220,14 +237,13 @@ function messagesSpeechInstall()
 {
     $state = messagesSpeechState();
     if ($state['loading'] || $state['ready']) {
-        return;
+        return '';
     }
-    $error = messagesSpeechProgram();
-    if ($error != '') {
-        if ($error != 'dir' || is_dir(messagesSpeechDir())) {
-            messagesSpeechStateSave(array('error' => $error));
-        }
-        return $error;
+    if (!count(messagesSpeechPack())) {
+        return 'arch';
+    }
+    if ((!is_dir(messagesSpeechDir()) && !@mkdir(messagesSpeechDir(), 0777, true)) || !is_writable(messagesSpeechDir())) {
+        return 'dir';
     }
     $run = bin2hex(random_bytes(16));
     messagesSpeechStateSave(array('run' => hash('sha256', $run))); // the folder is open to the web
@@ -257,30 +273,40 @@ function messagesSpeechMake($run)
     if (empty($lock['OK'])) {
         return;
     }
-    $pack = messagesSpeechDir() . MESSAGES_SPEECH_MODEL . '.gz';
-    $error = 'net';
-    $good = function () use ($pack) {
-        clearstatcache();
-        return @filesize($pack) == MESSAGES_SPEECH_PACK_SIZE && hash_file('sha256', $pack) == MESSAGES_SPEECH_PACK_SHA;
-    };
-    $sources = array('https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/en-ru-uk.tzf.gz',
-        'https://raw.githubusercontent.com/dkaraush/tinyasr/388ffb2eb7d3ba39d9c6b39272f2d6a47b1dc454/models/en-ru-uk.tzf.gz');
-    // the file may be put there by hand
-    for ($try = 0; $try < 8 && !$good(); $try++) {
-        clearstatcache();
-        if ((int)@filesize($pack) >= MESSAGES_SPEECH_PACK_SIZE) {
-            @unlink($pack);
+    $error = '';
+    foreach (messagesSpeechFiles() as $file) {
+        $error = messagesSpeechGet($file, $run);
+        if ($error != '') {
+            break;
         }
-        messagesSpeechStateSave(array('run' => $run));
-        messagesSpeechDownload($sources[$try % 2], $pack);
-    }
-    if ($good()) {
-        messagesSpeechStateSave(array('run' => $run));
-        $error = messagesSpeechUnpack($pack, messagesSpeechDir() . MESSAGES_SPEECH_MODEL) ? '' : 'dir';
-        @unlink($pack);
     }
     messagesSpeechStateSave(array('error' => $error));
     SQLSelectOne("SELECT RELEASE_LOCK('messages_speech_make') AS OK");
+}
+
+// One file: download, check, unpack. An error code or ''
+function messagesSpeechGet($file, $run)
+{
+    $pack = $file['pack'];
+    $good = function () use ($file, $pack) {
+        clearstatcache();
+        return @filesize($pack) == $file['size'] && hash_file('sha256', $pack) == $file['sha'];
+    };
+    // the file may be put there by hand
+    for ($try = 0; $try < 8 && !($ok = $good()); $try++) {
+        if ((int)@filesize($pack) >= $file['size']) {
+            @unlink($pack);
+        }
+        messagesSpeechStateSave(array('run' => $run));
+        messagesSpeechDownload($file['urls'][$try % 2], $pack);
+    }
+    if (empty($ok) && !$good()) {
+        return 'net';
+    }
+    messagesSpeechStateSave(array('run' => $run));
+    $error = $file['program'] ? messagesSpeechProgram($pack) : (messagesSpeechUnpack($pack, messagesSpeechDir() . MESSAGES_SPEECH_MODEL) ? '' : 'dir');
+    @unlink($pack);
+    return $error;
 }
 
 // Go on with a partly downloaded file

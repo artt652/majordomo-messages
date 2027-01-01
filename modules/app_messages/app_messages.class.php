@@ -343,7 +343,7 @@ class app_messages extends module
         $out['GEO_TILES'] = $h(messagesGeoTiles($this->config) == MESSAGES_GEO_TILES ? '' : messagesGeoTiles($this->config));
         $out['RSS_ACCESS'] = messagesRssAccess($this->config);
         $speech = messagesSpeechState();
-        $out['SPEECH_CAN'] = messagesSpeechPack() != '' ? 1 : 0;
+        $out['SPEECH_CAN'] = count(messagesSpeechPack()) ? 1 : 0;
         $out['SPEECH_ARCH'] = $h(php_uname('s') . ' ' . php_uname('m'));
         $out['SPEECH_READY'] = $speech['ready'];
         $out['SPEECH_LOADING'] = $speech['loading'];
@@ -996,6 +996,10 @@ class app_messages extends module
 
     function install($parent_name = '')
     {
+        // the programs of TinyASR were a part of the module before
+        foreach (array('x64', 'arm64') as $arch) {
+            @unlink(DIR_MODULES . 'app_messages/tinyasr/tinyasr-' . $arch . '.gz');
+        }
         foreach (array('MINUTELY', 'TERMINAL_DELIVERED', 'TERMINAL_RENAMED', 'TERMINAL_DELETED', 'SAYREPLY') as $event) {
             subscribeToEvent($this->name, $event);
         }

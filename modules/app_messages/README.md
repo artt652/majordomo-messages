@@ -48,7 +48,7 @@
 | `modules/app_messages/messages_rss.inc.php` | Связь с модулем «Каналы RSS» (rss_channels) |
 | `modules/app_messages/messages_reader.inc.php`, `messages_reader_books.inc.php`, `messages_reader_cast.inc.php`, `reader/` | Читалка: книги, разбор файлов, чтение на терминалах, связь с модулями речи |
 | `modules/app_messages/messages_search.inc.php` | Поиск по сообщениям и чатам модулей |
-| `modules/app_messages/messages_speech.inc.php`, `tinyasr/` | Речь в текст: установка модели, распознавание; программа для Linux x86-64 и ARM64 с исходником |
+| `modules/app_messages/messages_speech.inc.php`, `tinyasr/` | Речь в текст: установка модели, распознавание; исходник программы |
 | `modules/app_messages/messages_yandex.inc.php` | Связь с модулем «YaDevices» (yadevices) |
 | `modules/app_messages/messages_net.inc.php` | Чат «Устройства сети»: MAC-адреса и пробуждение с сервера |
 | `modules/app_messages/messages_geo.inc.php` | Чат «Местоположение»: отметки пользователей, связь с модулем GPS-трекер (app_gpstrack) |
@@ -420,7 +420,7 @@ messagesSend('group:Семья', $params['TITLE'] . "\n" . $params['URL'], array
 
 Распознаёт сам сервер MajorDoMo, движок — [TinyASR](https://github.com/dkaraush/tinyasr) (Apache-2.0). Языки: русский, украинский, английский.
 
-- **Установка:** настройки → «Речь в текст» → «Установить». Модель (32 МБ) скачивается один раз с Hugging Face или GitHub, контрольная сумма проверяется, прерванное скачивание продолжается. Вручную: положить [`en-ru-uk.tzf.gz`](https://github.com/dkaraush/tinyasr/blob/main/models/en-ru-uk.tzf.gz) в `cms/tinyasr` и нажать «Установить».
+- **Установка:** настройки → «Речь в текст» → «Установить». Один раз скачиваются программа для процессора сервера (2,5 МБ, [релиз на GitHub](https://github.com/artt652/majordomo-messages/releases/tag/tinyasr-1)) и модель (32 МБ, Hugging Face или GitHub). Контрольные суммы проверяются, прерванное скачивание продолжается. Вручную: положить в `cms/tinyasr`, не распаковывая, `tinyasr-x64.gz` (на ARM — `tinyasr-arm64.gz`) и [`en-ru-uk.tzf.gz`](https://github.com/dkaraush/tinyasr/blob/main/models/en-ru-uk.tzf.gz) и нажать «Установить».
 - **Команды голосом:** в чате MajorDoMo и его комнатах появляется микрофон. Распознанное сразу уходит как обычный текст, точка в конце убирается; по настройке — сначала в поле ввода.
 - **Голосовые сообщения:** кнопка «В текст». Текст сохраняется и виден всем участникам чата.
 - **Что нужно:** Linux на 64-битном x86 или ARM (Raspberry Pi, Termux), функция PHP `proc_open`, около 100 МБ свободной памяти. Компилятор, root и свежая система не нужны. Микрофон браузер даёт только по HTTPS. Без ffmpeg голосовые перекодирует браузер, тогда текст на сервере не сохраняется.

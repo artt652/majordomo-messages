@@ -785,7 +785,7 @@
 	<label class="col-sm-4 col-md-3 control-label"><#LANG_MESSAGES_SPEECH_MODEL#>:</label>
 	<div class="col-sm-8 col-md-6">
 		<div class="tm-row">
-			<span id="speech_state" data-ready="<#LANG_MESSAGES_SPEECH_READY#>" data-loading="<#LANG_MESSAGES_SPEECH_LOADING#>" data-error="<#LANG_MESSAGES_SPEECH_ERR_NET#>">[#if SPEECH_READY="1"#]<#LANG_MESSAGES_SPEECH_READY#>[#endif SPEECH_READY#][#if SPEECH_LOADING="1"#]<#LANG_MESSAGES_SPEECH_LOADING#> [#SPEECH_DONE#] %[#endif SPEECH_LOADING#]</span>
+			<span id="speech_state" data-ready="<#LANG_MESSAGES_SPEECH_READY#>" data-loading="<#LANG_MESSAGES_SPEECH_LOADING#>" data-error="<#LANG_MESSAGES_SPEECH_ERR_NET#>" data-run="<#LANG_MESSAGES_SPEECH_ERR_RUN#>" data-dir="<#LANG_MESSAGES_SPEECH_ERR_DIR#>">[#if SPEECH_READY="1"#]<#LANG_MESSAGES_SPEECH_READY#>[#endif SPEECH_READY#][#if SPEECH_LOADING="1"#]<#LANG_MESSAGES_SPEECH_LOADING#> [#SPEECH_DONE#] %[#endif SPEECH_LOADING#]</span>
 			[#if SPEECH_READY="1"#]<button type="submit" name="speech_remove" value="1" class="btn btn-default"><#LANG_MESSAGES_SPEECH_REMOVE#></button>[#else SPEECH_READY#][#if SPEECH_LOADING!="1"#]<button type="submit" name="speech_install" value="1" class="btn btn-success"><#LANG_MESSAGES_SPEECH_INSTALL#></button>[#endif SPEECH_LOADING#][#endif SPEECH_READY#]
 		</div>
 		<p class="help-block"><#LANG_MESSAGES_SPEECH_MODEL_HELP#></p>
@@ -832,7 +832,7 @@
 	var el = document.getElementById('speech_state');
 	(function ask() {
 		fetch('[#PAGE_URL#]?speech_state=1', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (s) {
-			el.textContent = s.loading ? el.getAttribute('data-loading') + ' ' + s.done + ' %' : el.getAttribute(s.ready ? 'data-ready' : 'data-error');
+			el.textContent = s.loading ? el.getAttribute('data-loading') + ' ' + s.done + ' %' : el.getAttribute(s.ready ? 'data-ready' : 'data-' + s.error) || el.getAttribute('data-error');
 			if (s.loading) setTimeout(ask, 1500);
 		}).catch(function () { setTimeout(ask, 5000); });
 	})();
