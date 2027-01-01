@@ -784,9 +784,19 @@
 	.tg-mq-row .tg-wifi-head b { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: right; border-radius: 6px; padding: 2px 4px; }
 	.tg-mq-row .tg-wifi-head b.tg-mq-count { font-weight: 400; color: var(--tg-muted); }
 	.tg-wifi-head .tg-mq-arrow { width: 14px; text-align: center; font-style: normal; line-height: 1; }
-	.tg-mq-more { padding: 0 0 10px 24px; }
+	.tg-mq-row { display: flex; align-items: center; }
+	.tg-mq-row .tg-wifi-head { flex: 1; width: auto; min-width: 0; }
+	.tg-mq-out { flex: none; width: 40px; height: 40px; margin-right: -8px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--tg-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+	.tg-mq-out:hover { color: var(--tg-accent); }
 	.tg-mq-body, .tg-mq-last { max-height: 320px; overflow: auto; }
-	.tg-mq-wipe { border: 0; background: none; padding: 6px 0; min-height: 32px; font-size: 12px; color: var(--tg-muted); text-decoration: underline; cursor: pointer; }
+	.tg-mq-win .tg-dv-body { min-height: min(60vh, 460px); }
+	.tg-mq-win .tg-mq-body { box-sizing: border-box; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--tg-input); font-size: 13px; }
+	.tg-mq-win .tg-mq-body + .tg-mq-rows { margin-top: 8px; }
+	.tg-mq-win .tg-ble-people { margin-top: 10px; }
+	.tg-mq-win .tg-mq-row:not(.tg-mq-deep) .tg-mq-arrow { display: none; }
+	.tg-mq-win .tg-mq-row .tg-ya-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 65%; }
+	.tg-mq-win .tg-mq-place .tg-ya-card { margin-top: 12px; padding: 8px 0; border: solid var(--tg-border); border-width: 1px 0; }
+	.tg-mq-win .tg-dv-head .tg-dv-text { user-select: text; -webkit-user-select: text; }
 	.tg-mq-place:empty { display: none; }
 	.tg-mq-form label { font-weight: 400; }
 	.tg-mq-form select { background: var(--tg-input); color: var(--tg-text); border: 0; border-radius: 8px; padding: 6px 8px; }
@@ -1523,6 +1533,7 @@
 		rssAll: '<#LANG_MESSAGES_RSS_ALL#>', rssSend: '<#LANG_MESSAGES_RSS_SEND#>', rssEmpty: '<#LANG_MESSAGES_RSS_EMPTY#>', rssSub: '<#LANG_MESSAGES_RSS_SUB#>',
 		geoSub: '<#LANG_MESSAGES_GEO_SUB#>', geoItem: '<#LANG_MESSAGES_GEO_ITEM#>', geoWait: '<#LANG_MESSAGES_GEO_WAIT#>', geoExact: '<#LANG_MESSAGES_GEO_EXACT#>', geoHttps: '<#LANG_MESSAGES_GEO_HTTPS#>', geoDenied: '<#LANG_MESSAGES_GEO_DENIED#>', geoNoPlace: '<#LANG_MESSAGES_GEO_NO_PLACE#>', geoPermission: '<#LANG_MESSAGES_GEO_PERMISSION#>', geoLocation: '<#LANG_MESSAGES_GEO_LOCATION#>', geoUnsupported: '<#LANG_MESSAGES_GEO_UNSUPPORTED#>', geoUsers: '<#LANG_MESSAGES_GEO_USERS#>', geoNobody: '<#LANG_MESSAGES_GEO_NOBODY#>', geoNoTiles: '<#LANG_MESSAGES_GEO_NO_TILES#>', geoHome: '<#LANG_MESSAGES_GEO_HOME#>', geoYou: '<#LANG_MESSAGES_GEO_YOU#>', geoNow: '<#LANG_MESSAGES_GEO_NOW#>', geoMin: '<#LANG_MESSAGES_GEO_MIN#>', geoHour: '<#LANG_MESSAGES_GEO_HOUR#>', geoDay: '<#LANG_MESSAGES_GEO_DAY#>', geoHereFor: '<#LANG_MESSAGES_GEO_HERE_FOR#>', geoMins: '<#LANG_MESSAGES_GEO_MINS#>', geoHours: '<#LANG_MESSAGES_GEO_HOURS#>', geoTrack: '<#LANG_MESSAGES_GEO_TRACK#>', geoTrackHide: '<#LANG_MESSAGES_GEO_TRACK_HIDE#>', geoTrackSend: '<#LANG_MESSAGES_GEO_TRACK_SEND#>', geoYandexWay: '<#LANG_MESSAGES_GEO_YANDEX_WAY#>', geoYandexMaps: '<#LANG_MESSAGES_GEO_YANDEX_MAPS#>', geoYandexOpen: '<#LANG_MESSAGES_GEO_YANDEX_OPEN#>', geoYandexRules: '<#LANG_MESSAGES_GEO_YANDEX_RULES#>', geoYandexPlace: '<#LANG_MESSAGES_GEO_YANDEX_PLACE#>', geoYandexErrors: '<#LANG_MESSAGES_GEO_YANDEX_ERRORS#>', geoFade: '<#LANG_MESSAGES_GEO_FADE#>', geoNoTrack: '<#LANG_MESSAGES_GEO_NO_TRACK#>', geoOnMap: '<#LANG_MESSAGES_GEO_ON_MAP#>', geoPhone: '<#LANG_MESSAGES_GEO_PHONE#>', geoCoords: '<#LANG_MESSAGES_GEO_COORDS#>', geoAlt: '<#LANG_MESSAGES_GEO_ALT#>', geoSpeed: '<#LANG_MESSAGES_GEO_SPEED#>', geoKmh: '<#LANG_MESSAGES_GEO_KMH#>', geoWay: '<#LANG_MESSAGES_GEO_WAY#>', geoSource: '<#LANG_MESSAGES_GEO_SOURCE#>', geoByGps: '<#LANG_MESSAGES_GEO_BY_GPS#>', geoByNet: '<#LANG_MESSAGES_GEO_BY_NET#>', geoAt: '<#LANG_MESSAGES_GEO_AT#>', geoSats: '<#LANG_MESSAGES_GEO_SATS#>', geoSatsLine: '<#LANG_MESSAGES_GEO_SATS_LINE#>', geoSatsWait: '<#LANG_MESSAGES_GEO_SATS_WAIT#>', geoShare: '<#LANG_MESSAGES_GEO_SHARE#>', geoMark: '<#LANG_MESSAGES_GEO_MARK#>', geoMarkNote: '<#LANG_MESSAGES_GEO_MARK_NOTE#>', geoMarkApp: '<#LANG_MESSAGES_GEO_MARK_APP#>', geoMarkUser: '<#LANG_MESSAGES_GEO_MARK_USER#>', geoPeriod: '<#LANG_MESSAGES_GEO_PERIOD#>', geoBySats: '<#LANG_MESSAGES_GEO_BY_SATS#>', geoBySatsNote: '<#LANG_MESSAGES_GEO_BY_SATS_NOTE#>', geoMarkNow: '<#LANG_MESSAGES_GEO_MARK_NOW#>', geoMarked: '<#LANG_MESSAGES_GEO_MARKED#>', geoMarkError: '<#LANG_MESSAGES_GEO_MARK_ERROR#>', geoNoServer: '<#LANG_MESSAGES_GEO_NO_SERVER#>', geoNoAccess: '<#LANG_MESSAGES_GEO_NO_ACCESS#>', geoAlways: '<#LANG_MESSAGES_GEO_ALWAYS#>', geoAlwaysSet: '<#LANG_MESSAGES_GEO_ALWAYS_SET#>', geoForget: '<#LANG_MESSAGES_GEO_FORGET#>', geoForgetAsk: '<#LANG_MESSAGES_GEO_FORGET_ASK#>',
 		groupTools: '<#LANG_MESSAGES_GROUP_TOOLS#>', groupAddons: '<#LANG_MESSAGES_GROUP_ADDONS#>', dv: '<#LANG_MESSAGES_DEV#>', dvSub: '<#LANG_MESSAGES_DEV_SUB#>', dvSystem: '<#LANG_MESSAGES_DEV_SYSTEM#>', dvHardware: '<#LANG_MESSAGES_DEV_HARDWARE#>', dvSensors: '<#LANG_MESSAGES_DEV_SENSORS#>', dvBrowser: '<#LANG_MESSAGES_DEV_BROWSER#>', dvReading: '<#LANG_MESSAGES_DEV_READING#>', dvAppNote: '<#LANG_MESSAGES_DEV_APP_NOTE#>', dvYes: '<#LANG_MESSAGES_DEV_YES#>', dvNo: '<#LANG_MESSAGES_DEV_NO#>', dvVersion: '<#LANG_MESSAGES_DEV_VERSION#>', dvPatch: '<#LANG_MESSAGES_DEV_PATCH#>', dvBuild: '<#LANG_MESSAGES_DEV_BUILD#>', dvBuilt: '<#LANG_MESSAGES_DEV_BUILT#>', dvType: '<#LANG_MESSAGES_DEV_TYPE#>', dvPrint: '<#LANG_MESSAGES_DEV_PRINT#>', dvKernel: '<#LANG_MESSAGES_DEV_KERNEL#>', dvBoot: '<#LANG_MESSAGES_DEV_BOOT#>', dvRadio: '<#LANG_MESSAGES_DEV_RADIO#>', dvVm: '<#LANG_MESSAGES_DEV_VM#>', dvPlay: '<#LANG_MESSAGES_DEV_PLAY#>', dvSafety: '<#LANG_MESSAGES_DEV_SAFETY#>', dvLock: '<#LANG_MESSAGES_DEV_LOCK#>', dvCrypt: '<#LANG_MESSAGES_DEV_CRYPT#>', dvRoot: '<#LANG_MESSAGES_DEV_ROOT#>', dvDeveloper: '<#LANG_MESSAGES_DEV_DEVELOPER#>', dvAdb: '<#LANG_MESSAGES_DEV_ADB#>', dvApp: '<#LANG_MESSAGES_DEV_APP#>', dvInstalled: '<#LANG_MESSAGES_DEV_INSTALLED#>', dvUpdated: '<#LANG_MESSAGES_DEV_UPDATED#>', dvFree: '<#LANG_MESSAGES_DEV_FREE#>', dvNow: '<#LANG_MESSAGES_DEV_NOW#>', dvUp: '<#LANG_MESSAGES_DEV_UP#>', dvAwake: '<#LANG_MESSAGES_DEV_AWAKE#>', dvDays: '<#LANG_MESSAGES_DEV_DAYS#>', dvMemory: '<#LANG_MESSAGES_DEV_MEMORY#>', dvFreeOf: '<#LANG_MESSAGES_DEV_FREE_OF#>', dvLow: '<#LANG_MESSAGES_DEV_LOW#>', dvSwap: '<#LANG_MESSAGES_DEV_SWAP#>', dvSaver: '<#LANG_MESSAGES_DEV_SAVER#>', dvDevice: '<#LANG_MESSAGES_DEV_DEVICE#>', dvModel: '<#LANG_MESSAGES_DEV_MODEL#>', dvCode: '<#LANG_MESSAGES_DEV_CODE#>', dvBoard: '<#LANG_MESSAGES_DEV_BOARD#>', dvSoc: '<#LANG_MESSAGES_DEV_SOC#>', dvKind: '<#LANG_MESSAGES_DEV_KIND#>', dvKindPhone: '<#LANG_MESSAGES_DEV_KIND_PHONE#>', dvKindTablet: '<#LANG_MESSAGES_DEV_KIND_TABLET#>', dvKindTv: '<#LANG_MESSAGES_DEV_KIND_TV#>', dvCpu: '<#LANG_MESSAGES_DEV_CPU#>', dvCores: '<#LANG_MESSAGES_DEV_CORES#>', dvUpTo: '<#LANG_MESSAGES_DEV_UP_TO#>', dvGhz: '<#LANG_MESSAGES_DEV_GHZ#>', dvClocks: '<#LANG_MESSAGES_DEV_CLOCKS#>', dvAbi: '<#LANG_MESSAGES_DEV_ABI#>', dvGraphics: '<#LANG_MESSAGES_DEV_GRAPHICS#>', dvStorage: '<#LANG_MESSAGES_DEV_STORAGE#>', dvInner: '<#LANG_MESSAGES_DEV_INNER#>', dvCard: '<#LANG_MESSAGES_DEV_CARD#>', dvScreen: '<#LANG_MESSAGES_DEV_SCREEN#>', dvSize: '<#LANG_MESSAGES_DEV_SIZE#>', dvRate: '<#LANG_MESSAGES_DEV_RATE#>', dvHz: '<#LANG_MESSAGES_DEV_HZ#>', dvWide: '<#LANG_MESSAGES_DEV_WIDE#>', dvBattery: '<#LANG_MESSAGES_DEV_BATTERY#>', dvCharge: '<#LANG_MESSAGES_DEV_CHARGE#>', dvCharging: '<#LANG_MESSAGES_DEV_CHARGING#>', dvDischarging: '<#LANG_MESSAGES_DEV_DISCHARGING#>', dvFull: '<#LANG_MESSAGES_DEV_FULL#>', dvNotCharging: '<#LANG_MESSAGES_DEV_NOT_CHARGING#>', dvFromAc: '<#LANG_MESSAGES_DEV_FROM_AC#>', dvFromUsb: '<#LANG_MESSAGES_DEV_FROM_USB#>', dvWireless: '<#LANG_MESSAGES_DEV_WIRELESS#>', dvTemp: '<#LANG_MESSAGES_DEV_TEMP#>', dvVoltage: '<#LANG_MESSAGES_DEV_VOLTAGE#>', dvVolt: '<#LANG_MESSAGES_DEV_VOLT#>', dvCurrent: '<#LANG_MESSAGES_DEV_CURRENT#>', dvMa: '<#LANG_MESSAGES_DEV_MA#>', dvMah: '<#LANG_MESSAGES_DEV_MAH#>', dvCapacity: '<#LANG_MESSAGES_DEV_CAPACITY#>', dvCycles: '<#LANG_MESSAGES_DEV_CYCLES#>', dvHealth: '<#LANG_MESSAGES_DEV_HEALTH#>', dvHealthGood: '<#LANG_MESSAGES_DEV_HEALTH_GOOD#>', dvHealthHot: '<#LANG_MESSAGES_DEV_HEALTH_HOT#>', dvHealthDead: '<#LANG_MESSAGES_DEV_HEALTH_DEAD#>', dvHealthOver: '<#LANG_MESSAGES_DEV_HEALTH_OVER#>', dvHealthFail: '<#LANG_MESSAGES_DEV_HEALTH_FAIL#>', dvHealthCold: '<#LANG_MESSAGES_DEV_HEALTH_COLD#>', dvHeat: '<#LANG_MESSAGES_DEV_HEAT#>', dvThermal: '<#LANG_MESSAGES_DEV_THERMAL#>', dvThermalLevels: '<#LANG_MESSAGES_DEV_THERMAL_LEVELS#>', dvCameras: '<#LANG_MESSAGES_DEV_CAMERAS#>', dvFront: '<#LANG_MESSAGES_DEV_FRONT#>', dvBack: '<#LANG_MESSAGES_DEV_BACK#>', dvOther: '<#LANG_MESSAGES_DEV_OTHER#>', dvMp: '<#LANG_MESSAGES_DEV_MP#>', dvMm: '<#LANG_MESSAGES_DEV_MM#>', dvFlash: '<#LANG_MESSAGES_DEV_FLASH#>', dvOis: '<#LANG_MESSAGES_DEV_OIS#>', dvCamerasNote: '<#LANG_MESSAGES_DEV_CAMERAS_NOTE#>', dvVideo: '<#LANG_MESSAGES_DEV_VIDEO#>', dvHard: '<#LANG_MESSAGES_DEV_HARD#>', dvSoft: '<#LANG_MESSAGES_DEV_SOFT#>', dvHas: '<#LANG_MESSAGES_DEV_HAS#>', dvHasFinger: '<#LANG_MESSAGES_DEV_HAS_FINGER#>', dvHasFace: '<#LANG_MESSAGES_DEV_HAS_FACE#>', dvHasIr: '<#LANG_MESSAGES_DEV_HAS_IR#>', dvHasHce: '<#LANG_MESSAGES_DEV_HAS_HCE#>', dvHasTelephony: '<#LANG_MESSAGES_DEV_HAS_TELEPHONY#>', dvAbsent: '<#LANG_MESSAGES_DEV_ABSENT#>', dvSensorNames: '<#LANG_MESSAGES_DEV_SENSOR_NAMES#>', dvUnits: '<#LANG_MESSAGES_DEV_UNITS#>', dvMmhg: '<#LANG_MESSAGES_DEV_MMHG#>', dvHeight: '<#LANG_MESSAGES_DEV_HEIGHT#>', dvLength: '<#LANG_MESSAGES_DEV_LENGTH#>', dvRange: '<#LANG_MESSAGES_DEV_RANGE#>', dvStep: '<#LANG_MESSAGES_DEV_STEP#>', dvPower: '<#LANG_MESSAGES_DEV_POWER#>', dvMinute: '<#LANG_MESSAGES_DEV_MINUTE#>', dvWaiting: '<#LANG_MESSAGES_DEV_WAITING#>', dvStepsNote: '<#LANG_MESSAGES_DEV_STEPS_NOTE#>', dvRest: '<#LANG_MESSAGES_DEV_REST#>', dvNoSensors: '<#LANG_MESSAGES_DEV_NO_SENSORS#>', dvView: '<#LANG_MESSAGES_DEV_VIEW#>', dvLanguages: '<#LANG_MESSAGES_DEV_LANGUAGES#>', dvZone: '<#LANG_MESSAGES_DEV_ZONE#>', dvThreads: '<#LANG_MESSAGES_DEV_THREADS#>', dvAtLeast: '<#LANG_MESSAGES_DEV_AT_LEAST#>', dvNetwork: '<#LANG_MESSAGES_DEV_NETWORK#>', dvHttps: '<#LANG_MESSAGES_DEV_HTTPS#>', dvTouch: '<#LANG_MESSAGES_DEV_TOUCH#>', dvPlace: '<#LANG_MESSAGES_DEV_PLACE#>', dvUnitsBytes: '<#LANG_MESSAGES_DEV_UNITS_BYTES#>',
+		mqWindow: '<#LANG_MESSAGES_MQ_WINDOW#>', mqOwn: '<#LANG_MESSAGES_MQ_OWN#>', mqBack: '<#LANG_MESSAGES_MQ_BACK#>',
 		mqSub: '<#LANG_MESSAGES_MQ_SUB#>', mqKeepNote: '<#LANG_MESSAGES_MQ_KEEP_NOTE#>', mqNoCycle: '<#LANG_MESSAGES_MQ_NO_CYCLE#>', mqFrom: '<#LANG_MESSAGES_MQ_FROM#>', mqFromServer: '<#LANG_MESSAGES_MQ_FROM_SERVER#>', mqFromPhone: '<#LANG_MESSAGES_MQ_FROM_PHONE#>', mqPhoneNote: '<#LANG_MESSAGES_MQ_PHONE_NOTE#>', mqOldApp: '<#LANG_MESSAGES_MQ_OLD_APP#>', mqAnew: '<#LANG_MESSAGES_MQ_ANEW#>', mqBinary: '<#LANG_MESSAGES_MQ_BINARY#>', mqBranch: '<#LANG_MESSAGES_MQ_BRANCH#>', mqBranchAsk: '<#LANG_MESSAGES_MQ_BRANCH_ASK#>', mqBroker: '<#LANG_MESSAGES_MQ_BROKER#>', mqBytes: '<#LANG_MESSAGES_MQ_BYTES#>', mqClients: '<#LANG_MESSAGES_MQ_CLIENTS#>', mqClose: '<#LANG_MESSAGES_MQ_CLOSE#>', mqConnecting: '<#LANG_MESSAGES_MQ_CONNECTING#>', mqCopied: '<#LANG_MESSAGES_MQ_COPIED#>', mqCopyTopic: '<#LANG_MESSAGES_MQ_COPY_TOPIC#>', mqCopyValue: '<#LANG_MESSAGES_MQ_COPY_VALUE#>', mqDelete: '<#LANG_MESSAGES_MQ_DELETE#>', mqDeleteAsk: '<#LANG_MESSAGES_MQ_DELETE_ASK#>', mqDeleted: '<#LANG_MESSAGES_MQ_DELETED#>', mqEmpty: '<#LANG_MESSAGES_MQ_EMPTY#>', mqErrAnswer: '<#LANG_MESSAGES_MQ_ERR_ANSWER#>', mqErrAuth: '<#LANG_MESSAGES_MQ_ERR_AUTH#>', mqErrConnect: '<#LANG_MESSAGES_MQ_ERR_CONNECT#>', mqErrFilter: '<#LANG_MESSAGES_MQ_ERR_FILTER#>', mqErrLost: '<#LANG_MESSAGES_MQ_ERR_LOST#>', mqErrNone: '<#LANG_MESSAGES_MQ_ERR_NONE#>', mqErrRefused: '<#LANG_MESSAGES_MQ_ERR_REFUSED#>', mqErrTls: '<#LANG_MESSAGES_MQ_ERR_TLS#>', mqErrTopic: '<#LANG_MESSAGES_MQ_ERR_TOPIC#>', mqFind: '<#LANG_MESSAGES_MQ_FIND#>', mqGo: '<#LANG_MESSAGES_MQ_GO#>', mqHeap: '<#LANG_MESSAGES_MQ_HEAP#>', mqIn: '<#LANG_MESSAGES_MQ_IN#>', mqKeep: '<#LANG_MESSAGES_MQ_KEEP#>', mqKept: '<#LANG_MESSAGES_MQ_KEPT#>', mqKeptCount: '<#LANG_MESSAGES_MQ_KEPT_COUNT#>', mqLast: '<#LANG_MESSAGES_MQ_LAST#>', mqLinked: '<#LANG_MESSAGES_MQ_LINKED#>', mqMessages: '<#LANG_MESSAGES_MQ_MESSAGES#>', mqMore: '<#LANG_MESSAGES_MQ_MORE#>', mqNoLast: '<#LANG_MESSAGES_MQ_NO_LAST#>', mqNoPins: '<#LANG_MESSAGES_MQ_NO_PINS#>', mqNoSys: '<#LANG_MESSAGES_MQ_NO_SYS#>', mqNoTopics: '<#LANG_MESSAGES_MQ_NO_TOPICS#>', mqNoWhole: '<#LANG_MESSAGES_MQ_NO_WHOLE#>', mqNotFound: '<#LANG_MESSAGES_MQ_NOT_FOUND#>', mqOut: '<#LANG_MESSAGES_MQ_OUT#>', mqPause: '<#LANG_MESSAGES_MQ_PAUSE#>', mqPaused: '<#LANG_MESSAGES_MQ_PAUSED#>', mqPayload: '<#LANG_MESSAGES_MQ_PAYLOAD#>', mqPins: '<#LANG_MESSAGES_MQ_PINS#>', mqPublish: '<#LANG_MESSAGES_MQ_PUBLISH#>', mqPublished: '<#LANG_MESSAGES_MQ_PUBLISHED#>', mqSpeed: '<#LANG_MESSAGES_MQ_SPEED#>', mqSubs: '<#LANG_MESSAGES_MQ_SUBS#>', mqTopic: '<#LANG_MESSAGES_MQ_TOPIC#>', mqTopics: '<#LANG_MESSAGES_MQ_TOPICS#>', mqTree: '<#LANG_MESSAGES_MQ_TREE#>', mqUptime: '<#LANG_MESSAGES_MQ_UPTIME#>', mqValue: '<#LANG_MESSAGES_MQ_VALUE#>', mqWhole: '<#LANG_MESSAGES_MQ_WHOLE#>',
 		knSub: '<#LANG_MESSAGES_KN_SUB#>', knRouter: '<#LANG_MESSAGES_KN_ROUTER#>', knDevices: '<#LANG_MESSAGES_KN_DEVICES#>', knLinks: '<#LANG_MESSAGES_KN_LINKS#>', knAsking: '<#LANG_MESSAGES_KN_ASKING#>', knSilent: '<#LANG_MESSAGES_KN_SILENT#>', knNoAccess: '<#LANG_MESSAGES_KN_NO_ACCESS#>', knNoCycle: '<#LANG_MESSAGES_KN_NO_CYCLE#>', knFwNew: '<#LANG_MESSAGES_KN_FW_NEW#>', knWhatsNew: '<#LANG_MESSAGES_KN_WHATS_NEW#>', knUpdate: '<#LANG_MESSAGES_KN_UPDATE#>', knUpdateAsk: '<#LANG_MESSAGES_KN_UPDATE_ASK#>', knUpdating: '<#LANG_MESSAGES_KN_UPDATING#>', knReboot: '<#LANG_MESSAGES_KN_REBOOT#>', knRebootAsk: '<#LANG_MESSAGES_KN_REBOOT_ASK#>', knRebooting: '<#LANG_MESSAGES_KN_REBOOTING#>', knSending: '<#LANG_MESSAGES_KN_SENDING#>', knDone: '<#LANG_MESSAGES_KN_DONE#>', knFailed: '<#LANG_MESSAGES_KN_FAILED#>', knGone: '<#LANG_MESSAGES_KN_GONE#>', knInternet: '<#LANG_MESSAGES_KN_INTERNET#>', knYes: '<#LANG_MESSAGES_KN_YES#>', knNo: '<#LANG_MESSAGES_KN_NO#>', knVia: '<#LANG_MESSAGES_KN_VIA#>', knLasts: '<#LANG_MESSAGES_KN_LASTS#>', knSpeed: '<#LANG_MESSAGES_KN_SPEED#>', knKbit: '<#LANG_MESSAGES_KN_KBIT#>', knMbit: '<#LANG_MESSAGES_KN_MBIT#>', knLoad: '<#LANG_MESSAGES_KN_LOAD#>', knSessions: '<#LANG_MESSAGES_KN_SESSIONS#>', knChannel: '<#LANG_MESSAGES_KN_CHANNEL#>', knMhz: '<#LANG_MESSAGES_KN_MHZ#>', knPorts: '<#LANG_MESSAGES_KN_PORTS#>', knPlugged: '<#LANG_MESSAGES_KN_PLUGGED#>', knHalf: '<#LANG_MESSAGES_KN_HALF#>', knMesh: '<#LANG_MESSAGES_KN_MESH#>', knLog: '<#LANG_MESSAGES_KN_LOG#>', knOnline: '<#LANG_MESSAGES_KN_ONLINE#>', knOffline: '<#LANG_MESSAGES_KN_OFFLINE#>', knByTraffic: '<#LANG_MESSAGES_KN_BY_TRAFFIC#>', knWired: '<#LANG_MESSAGES_KN_WIRED#>', knHost: '<#LANG_MESSAGES_KN_HOST#>', knNet: '<#LANG_MESSAGES_KN_NET#>', knSignal: '<#LANG_MESSAGES_KN_SIGNAL#>', knLink: '<#LANG_MESSAGES_KN_LINK#>', knTraffic: '<#LANG_MESSAGES_KN_TRAFFIC#>', knSeen: '<#LANG_MESSAGES_KN_SEEN#>', knUnknown: '<#LANG_MESSAGES_KN_UNKNOWN#>', knBlocked: '<#LANG_MESSAGES_KN_BLOCKED#>', knBlock: '<#LANG_MESSAGES_KN_BLOCK#>', knBlockAsk: '<#LANG_MESSAGES_KN_BLOCK_ASK#>', knAllow: '<#LANG_MESSAGES_KN_ALLOW#>', knWake: '<#LANG_MESSAGES_KN_WAKE#>', knWoken: '<#LANG_MESSAGES_KN_WOKEN#>', knConnected: '<#LANG_MESSAGES_KN_CONNECTED#>', knWaiting: '<#LANG_MESSAGES_KN_WAITING#>', knOff: '<#LANG_MESSAGES_KN_OFF#>', knMain: '<#LANG_MESSAGES_KN_MAIN#>', knPriority: '<#LANG_MESSAGES_KN_PRIORITY#>', knChanged: '<#LANG_MESSAGES_KN_CHANGED#>', knTurnOn: '<#LANG_MESSAGES_KN_TURN_ON#>', knTurnOff: '<#LANG_MESSAGES_KN_TURN_OFF#>', knOffAsk: '<#LANG_MESSAGES_KN_OFF_ASK#>', knMainAsk: '<#LANG_MESSAGES_KN_MAIN_ASK#>',
 		clSub: '<#LANG_MESSAGES_CELL_SUB#>', clNet: '<#LANG_MESSAGES_CELL_NET#>', clData: '<#LANG_MESSAGES_CELL_DATA#>', clNoNet: '<#LANG_MESSAGES_CELL_NO_NET#>', clNoSim: '<#LANG_MESSAGES_CELL_NO_SIM#>', clRoaming: '<#LANG_MESSAGES_CELL_ROAMING#>', clLevel: '<#LANG_MESSAGES_CELL_LEVEL#>', clCells: '<#LANG_MESSAGES_CELL_CELLS#>', clMoves: '<#LANG_MESSAGES_CELL_MOVES#>', clServing: '<#LANG_MESSAGES_CELL_SERVING#>', clSecond: '<#LANG_MESSAGES_CELL_SECOND#>', clOperator: '<#LANG_MESSAGES_CELL_OPERATOR#>', clBand: '<#LANG_MESSAGES_CELL_BAND#>', clWidth: '<#LANG_MESSAGES_CELL_WIDTH#>', clSector: '<#LANG_MESSAGES_CELL_SECTOR#>', clFar: '<#LANG_MESSAGES_CELL_FAR#>', clUpTo: '<#LANG_MESSAGES_CELL_UP_TO#>', clM: '<#LANG_MESSAGES_CELL_M#>', clKm: '<#LANG_MESSAGES_CELL_KM#>', clSec: '<#LANG_MESSAGES_CELL_SEC#>', clSides: '<#LANG_MESSAGES_CELL_SIDES#>', clTower: '<#LANG_MESSAGES_CELL_TOWER#>', clFromYou: '<#LANG_MESSAGES_CELL_FROM_YOU#>', clFind: '<#LANG_MESSAGES_CELL_FIND#>', clFindNote: '<#LANG_MESSAGES_CELL_FIND_NOTE#>', clNoTower: '<#LANG_MESSAGES_CELL_NO_TOWER#>', clNoAnswer: '<#LANG_MESSAGES_CELL_NO_ANSWER#>', clMap: '<#LANG_MESSAGES_CELL_MAP#>', clPlace: '<#LANG_MESSAGES_CELL_PLACE#>', clPlaceNote: '<#LANG_MESSAGES_CELL_PLACE_NOTE#>', clLocate: '<#LANG_MESSAGES_CELL_LOCATE#>', clAccuracy: '<#LANG_MESSAGES_CELL_ACCURACY#>', clNoProvider: '<#LANG_MESSAGES_CELL_NO_PROVIDER#>', clNoPlace: '<#LANG_MESSAGES_CELL_NO_PLACE#>', clTime: '<#LANG_MESSAGES_CELL_TIME#>', clNetTime: '<#LANG_MESSAGES_CELL_NET_TIME#>', clPhoneTime: '<#LANG_MESSAGES_CELL_PHONE_TIME#>', clDiff: '<#LANG_MESSAGES_CELL_DIFF#>', clNoDiff: '<#LANG_MESSAGES_CELL_NO_DIFF#>', clBehind: '<#LANG_MESSAGES_CELL_BEHIND#>', clAhead: '<#LANG_MESSAGES_CELL_AHEAD#>', clNoTime: '<#LANG_MESSAGES_CELL_NO_TIME#>', clZone: '<#LANG_MESSAGES_CELL_ZONE#>', clCountry: '<#LANG_MESSAGES_CELL_COUNTRY#>', clAuto: '<#LANG_MESSAGES_CELL_AUTO#>', clAutoZone: '<#LANG_MESSAGES_CELL_AUTO_ZONE#>', clOn: '<#LANG_MESSAGES_CELL_ON#>', clNotOn: '<#LANG_MESSAGES_CELL_NOT_ON#>', clSearch: '<#LANG_MESSAGES_CELL_SEARCH#>', clEmpty: '<#LANG_MESSAGES_CELL_EMPTY#>', clPermission: '<#LANG_MESSAGES_CELL_PERMISSION#>', clOff: '<#LANG_MESSAGES_CELL_OFF#>', clLocation: '<#LANG_MESSAGES_CELL_LOCATION#>', clUnsupported: '<#LANG_MESSAGES_CELL_UNSUPPORTED#>',
@@ -6546,16 +6557,18 @@
 	var tmYaSheet = null;
 	function tmYaSheetClose() {
 		if (!tmYaSheet) return;
-		var back = tmYaSheet.back;
+		var back = tmYaSheet.back, end = tmYaSheet.end;
 		tmYaSheet.el.remove();
 		tmYaSheet = null;
+		if (end) end();
 		if (back && back.isConnected) back.focus({preventScroll: true});
 		else if (document.querySelector('.tg-ya')) document.getElementById('tm_list').focus({preventScroll: true});
 	}
-	function tmYaSheetOpen(id) {
+	// draw - of a chat that is not of devices: it fills the window itself
+	function tmYaSheetOpen(id, draw, end) {
 		tmYaSheetClose();
 		var el = tmEl('div', 'tg-modal tg-show tg-dv-win'), box = tmEl('div', 'tg-dialog'), head = tmEl('div', 'tg-dv-head'), body = tmEl('div', 'tg-dv-body');
-		tmYaSheet = {id: id, ya: tmYa, el: el, box: box, head: head, body: body, back: document.activeElement, page: 'device', sig: ''};
+		tmYaSheet = {id: id, ya: tmYa, el: el, box: box, head: head, body: body, back: document.activeElement, page: 'device', sig: '', draw: draw, end: end};
 		box.setAttribute('role', 'dialog');
 		box.setAttribute('aria-modal', 'true');
 		box.tabIndex = -1;
@@ -6599,8 +6612,10 @@
 		s.head.appendChild(close);
 	}
 	function tmYaSheetDraw() {
-		var s = tmYaSheet, d = s && s.ya == tmYa && tmYaBy(s.id);
+		var s = tmYaSheet;
 		if (!s) return;
+		if (s.draw) { s.draw(s); return; }
+		var d = s.ya == tmYa && tmYaBy(s.id);
 		if (!d || tmCurrent != tmYa.kind) { tmYaSheetClose(); return; }
 		if (s.page != 'device') { if (s.sig != s.page) { s.sig = s.page; tmYaCardSetup(d); } return; }
 		if (tmYaIsBle()) { tmBleSheet(s, d); return; }
@@ -11888,7 +11903,7 @@
 	var tmMq = {tab: 'tree', all: {}, root: null, sys: null, topics: 0, total: 0, marks: [], open: {}, rows: {}, more: {}, field: {}, find: '', pause: false, error: '', status: '', links: null, runs: [], pins: {}, way: '', gone: {}, run: '', since: 0, asking: false, next: 0, direct: 0, phone: false, till: 0, full: 0, drawn: 0};
 	try { tmMq.pins = JSON.parse(localStorage.getItem('tm_mqtt')) || {}; tmMq.phone = localStorage.getItem('tm_mqtt_from') == 'phone'; } catch (e) { tmMq.pins = {}; }
 	function tmMqNode(name, path, up) { return {name: name, path: path, up: up, kids: {}, list: null, topic: null, topics: 0}; }
-	function tmMqReset() { tmMq.all = {}; tmMq.root = tmMqNode('', '', null); tmMq.sys = tmMqNode('', '', null); tmMq.topics = tmMq.total = 0; tmMq.marks = []; tmMq.rows = {}; tmMq.till = tmMq.full = tmMq.since = 0; tmMq.run = ''; }
+	function tmMqReset() { tmMq.order = null; tmMq.all = {}; tmMq.root = tmMqNode('', '', null); tmMq.sys = tmMqNode('', '', null); tmMq.topics = tmMq.total = 0; tmMq.marks = []; tmMq.rows = {}; tmMq.till = tmMq.full = tmMq.since = 0; tmMq.run = ''; }
 	tmMqReset();
 	function tmMqWant() { return tmCurrent == 'mqtt' && document.visibilityState != 'hidden' && (!tmNarrow() || tmApp.classList.contains('tg-open')); }
 	function tmMqWatch() {
@@ -12156,6 +12171,7 @@
 	function tmMqSay(text, bad) {
 		tmMq.status = text;
 		tmMqDraw();
+		if (tmMqWin()) tmToast(text); // the line for it is in the list
 		clearTimeout(tmMq.hush);
 		tmMq.hush = setTimeout(function () { tmMq.status = ''; tmMqDraw(); }, bad ? 12000 : 5000);
 	}
@@ -12228,32 +12244,34 @@
 		if (form.scrollIntoView) form.scrollIntoView({block: 'center'});
 		form.elements[topic ? 'payload' : 'topic'].focus();
 	}
-	function tmMqDetail(row, t) {
-		var el = row.more, d = row.detail;
-		if (!t) return;
+	// One topic in the window. The parts that grow are at the end, and a part never gets lower: the buttons stay where they are
+	function tmMqDetail(s, t) {
+		var el = s.body, d = s.detail;
 		if (!d) {
-			d = row.detail = {path: el.appendChild(tmEl('div', 'tg-ble-note')), body: el.appendChild(tmEl('div', 'tg-ble-packs tg-mq-body')), diff: el.appendChild(tmEl('div', 'tg-ble-packs tg-mq-diff')), about: el.appendChild(tmEl('div', 'tg-ble-note')), fields: el.appendChild(tmEl('div', 'tg-ble-people')), chart: null, list: tmEl('div', 'tg-ble-packs tg-mq-last'), buttons: tmEl('div', 'tg-ya-row tg-ya-buttons')};
-			d.plot = el.appendChild(tmEl('div', 'tg-cell-plot tg-wifi-plot'));
-			el.appendChild(d.list);
-			el.appendChild(d.buttons);
+			el.innerHTML = '';
+			d = s.detail = {note: el.appendChild(tmEl('div', 'tg-ble-note')), body: el.appendChild(tmEl('div', 'tg-ble-packs tg-mq-body')), about: el.appendChild(tmEl('div', 'tg-ble-note')), fields: el.appendChild(tmEl('div', 'tg-ble-people')), plot: el.appendChild(tmEl('div', 'tg-cell-plot tg-wifi-plot')), buttons: el.appendChild(tmEl('div', 'tg-dv-foot')), place: el.appendChild(tmEl('div', 'tg-mq-place')), diff: el.appendChild(tmEl('div', 'tg-ble-packs tg-mq-diff')), list: el.appendChild(tmEl('div', 'tg-ble-packs tg-mq-last'))};
 		}
 		var links = tmMq.links && tmMq.links[t.p], fields = Object.keys(t.lines).filter(function (k) { return t.lines[k].length > 1; }), field = fields.indexOf(tmMq.field[t.p]) >= 0 ? tmMq.field[t.p] : fields[0], line = t.lines[field], write = tmMqWrite() && t.p.charAt(0) != '$', days = tmToolDays('mqtt') && tmMq.pins[t.p];
-		tmNetPut(d.path, t.p);
-		tmNetPut(d.body, tmMqPretty(t) + (tmMqCut(t) ? '\n…' : ''));
-		tmNetPut(d.diff, tmMqDiff(t));
+		tmMqNote(d.note);
+		if (t.v === undefined) tmNetPut(d.body, '—');
+		else tmMqGrow(d.body, tmMqPretty(t) + (tmMqCut(t) ? '\n…' : ''), 320);
+		var diff = t.v === undefined ? '' : tmMqDiff(t);
+		if (diff) tmMqGrow(d.diff, diff, 200);
 		d.diff.style.display = d.diff.textContent ? '' : 'none';
-		tmNetPut(d.about, [tmMqClock(t.t), t.n ? tmText.mqMessages + ': ' + t.n : '', tmDevBytes(t.len || 0), t.kept !== undefined ? tmText.mqKept : '', links ? tmText.mqLinked + ': ' + links.join(', ') : ''].filter(Boolean).join(' · '));
-		tmKnChips(d.fields, fields.map(function (k) { return [k, k || tmText.mqValue]; }), field, function (k) { tmMq.field[t.p] = k; tmMqDraw(); });
+		tmNetPut(d.about, [t.t ? tmMqClock(t.t) : '', t.n ? tmText.mqMessages + ': ' + t.n : '', t.t ? tmDevBytes(t.len || 0) : '', t.kept !== undefined ? tmText.mqKept : '', links ? tmText.mqLinked + ': ' + links.join(', ') : ''].filter(Boolean).join(' · '));
+		tmKnChips(d.fields, fields.map(function (k) { return [k, k || tmText.mqValue]; }), field, function (k) { tmMq.field[t.p] = k; tmYaSheetDraw(); });
 		d.plot.style.display = line ? '' : 'none';
 		if (line && d.plot.clientWidth) d.plot.innerHTML = '<svg role="img" aria-label="' + tmYaEscape(field || t.p) + '">' + tmDevPlotSvg(line, d.plot.clientWidth, 130, {grid: 'var(--tg-border)', line: '#1e88e5', names: ['']}) + '</svg>';
 		tmNetPut(d.list, t.h.length > 1 ? t.h.slice(0, 10).map(function (h) { return tmMqClock(h[0]) + '  ' + (h[1] === '' ? tmText.mqEmpty : h[1].slice(0, 120).replace(/\s+/g, ' ')); }).join('\n') : '');
 		d.list.style.display = d.list.textContent ? '' : 'none';
-		var sig = JSON.stringify([!!tmMq.pins[t.p], write, tmMqCut(t), !!line, days, t.kept !== undefined]);
+		var sig = JSON.stringify([!!tmMq.pins[t.p], write, tmMqCut(t), !!line, days, t.kept !== undefined, !!s.held]);
 		if (d.sig === sig) return;
 		d.sig = sig;
+		var at = Array.prototype.indexOf.call(d.buttons.children, document.activeElement);
 		d.buttons.innerHTML = '';
+		tmMqHoldButton(s, d.buttons);
 		if (t.p.charAt(0) != '$') tmBleButton(d.buttons, tmMq.pins[t.p] ? tmText.btUnpin : tmText.btPin, function () { tmMqPin(t.p); });
-		if (write) tmBleButton(d.buttons, tmText.mqPublish, function () { tmMqForm(document.querySelector('#tm_list .tg-mq-place'), t.p, t.bin || tmMqCut(t) ? '' : t.v); });
+		if (write) tmBleButton(d.buttons, tmText.mqPublish, function () { tmMqForm(d.place, t.p, t.bin || tmMqCut(t) ? '' : t.v); });
 		var copy = function (title, text) { var b = tmBleButton(d.buttons, title, function () { tmCopy(text()); b.textContent = tmText.mqCopied; setTimeout(function () { b.textContent = title; }, 1500); }); };
 		copy(tmText.mqCopyTopic, function () { return t.p; });
 		copy(tmText.mqCopyValue, function () { return t.v; });
@@ -12265,20 +12283,135 @@
 		if (days) tmBleButton(d.buttons, tmText.tlHistory, function () { var k = Object.keys(tmMqFields(t.v, true)), f = k.indexOf(tmMq.field[t.p]) >= 0 ? tmMq.field[t.p] : k[0] || ''; tmYaChartOpen('mqtt:' + tmMqKey(t.p, f), t.p + (f ? ' · ' + f : ''), 'bluetooth'); });
 		if (tmMqCut(t)) tmBleButton(d.buttons, tmText.mqWhole, function () { tmMqAll(t); });
 		if (write && t.kept !== undefined) tmBleButton(d.buttons, tmText.mqDelete, function () { tmMqClear([t], tmText.mqDeleteAsk.replace('%s', t.p)); });
+		if (at >= 0 && d.buttons.children[at]) d.buttons.children[at].focus({preventScroll: true});
 	}
-	// key - its place in the list, node - a branch or a topic of the tree, t - a topic of a plain list
+	function tmMqGrow(el, text, limit) {
+		tmNetPut(el, text);
+		el.style.display = '';
+		var h = Math.min(limit, el.offsetHeight);
+		if (h > (el.tmTall || 0)) { el.tmTall = h; el.style.minHeight = h + 'px'; }
+	}
+	// Messages come too fast to read them in the list, so a topic and a branch (a device) have a window; the list behind it stands still
+	function tmMqWin() { return !!tmYaSheet && tmYaSheet.draw == tmMqSheet; }
+	function tmMqOpen(path) {
+		tmYaSheetOpen(path, tmMqSheet, function () { if (tmCurrent == 'mqtt') tmMqDraw(true); });
+		if (!tmMqWin()) return;
+		tmYaSheet.el.classList.add('tg-mq-win');
+		tmYaSheetDraw(); // the second time the chart has its width
+	}
+	function tmMqFind(path) {
+		var node = path.charAt(0) == '$' ? tmMq.sys : tmMq.root;
+		path.split('/').forEach(function (name) { node = node && node.kids[' ' + name]; });
+		return node;
+	}
+	// what the window shows: now or as it was when the pause was pressed
+	function tmMqOf(s, path) { return (s.held && s.held[' ' + path]) || tmMq.all[' ' + path] || {p: path, n: 0, h: [], lines: {}, t: 0}; }
+	function tmMqHold(s) {
+		if (s.held) s.held = null;
+		else {
+			var node = tmMqFind(s.id);
+			s.held = {};
+			(node ? tmMqTopics(node) : []).forEach(function (t) {
+				var lines = {};
+				Object.keys(t.lines).forEach(function (k) { lines[k] = t.lines[k].slice(); });
+				s.held[' ' + t.p] = Object.assign({}, t, {h: t.h.slice(), lines: lines});
+			});
+		}
+		tmYaSheetDraw();
+	}
+	function tmMqHoldButton(s, box) { tmBleButton(box, s.held ? tmText.mqGo : tmText.mqPause, function () { tmMqHold(s); }); }
+	function tmMqNote(el) {
+		var text = tmMq.error;
+		tmNetPut(el, text);
+		el.style.display = text ? '' : 'none';
+	}
+	function tmMqSheet(s) {
+		var node = tmMqFind(s.id), deep = node && Object.keys(node.kids).length, path = s.page == 'device' ? s.id : s.page.slice(1), leaf = s.page != 'device' || !deep;
+		// it was deleted; what has only not come yet is waited for
+		if (tmCurrent != 'mqtt' || (!node && s.had)) { tmYaSheetClose(); return; }
+		if (node) s.had = 1;
+		if (s.page != 'device' && !tmMq.all[' ' + path]) { tmYaSheetBack(); return; }
+		var sig = s.page + '|' + leaf;
+		if (s.sig != sig) {
+			if (s.sig && s.page == 'device') s.keep = 1;
+			s.sig = sig;
+			s.detail = s.branch = null;
+			tmYaSheetHead(path.split('/').pop() || '/', path);
+			if (s.page != 'device') {
+				var back = tmEl('button', 'tg-icon');
+				back.type = 'button';
+				back.title = tmText.mqBack;
+				back.setAttribute('aria-label', tmText.mqBack);
+				back.innerHTML = tmDvSvg('M15 5l-7 7 7 7', 22);
+				back.addEventListener('click', tmYaSheetBack);
+				s.head.insertBefore(back, s.head.firstChild);
+			}
+		}
+		if (leaf) tmMqDetail(s, tmMqOf(s, path)); else tmMqBranch(s, node);
+	}
+	// A branch: all its topics with their values, one line each, in one and the same order
+	function tmMqBranch(s, node) {
+		var b = s.branch, el = s.body, own = node.topic && tmMqOf(s, node.path), write = tmMqWrite() && node.path.charAt(0) != '$';
+		if (!b) {
+			el.innerHTML = '';
+			b = s.branch = {rows: {}, limit: s.limit || 200, note: el.appendChild(tmEl('div', 'tg-ble-note')), body: el.appendChild(tmEl('div', 'tg-ble-packs tg-mq-body')), list: el.appendChild(tmEl('div', 'tg-mq-rows')), foot: el.appendChild(tmEl('div', 'tg-dv-foot'))};
+			b.about = el.appendChild(tmEl('div', 'tg-ble-note'));
+		}
+		tmMqNote(b.note);
+		if (own) tmMqGrow(b.body, tmMqPretty(own) + (tmMqCut(own) ? '\n…' : ''), 320); else b.body.style.display = 'none';
+		if (b.count != node.topics) {
+			b.count = node.topics;
+			b.paths = tmMqTopics(node).map(function (t) { return t.p; }).sort(function (x, y) { return x.localeCompare(y, undefined, {numeric: true, sensitivity: 'base'}); });
+		}
+		var list = b.paths.slice(0, b.limit).map(function (path) {
+			var row = b.rows[path] || (b.rows[path] = tmMqLine(path == node.path ? tmText.mqOwn : path.slice(node.path.length + 1) || '/', function () { s.page = '=' + path; s.top = el.scrollTop; tmYaSheetDraw(); tmYaSheetDraw(); el.scrollTop = 0; s.box.focus({preventScroll: true}); }));
+			tmMqShow(row, tmMqOf(s, path));
+			return row.el;
+		});
+		if (b.paths.length > b.limit) {
+			if (!b.more) { b.more = tmEl('div', 'tg-ya-row tg-ya-buttons'); b.button = tmBleButton(b.more, '', function () { s.limit = b.limit += 500; tmYaSheetDraw(); }); }
+			tmNetPut(b.button, tmText.mqMore + ' (' + (b.paths.length - b.limit) + ')');
+			list.push(b.more);
+		}
+		tmBlePlace(b.list, list);
+		var kept = write ? tmMqTopics(node).filter(function (t) { return t.kept !== undefined; }) : [], sig = JSON.stringify([!!s.held, kept.length]);
+		tmNetPut(b.about, tmText.mqTopics + ': ' + node.topics);
+		if (b.sig != sig) {
+			b.sig = sig;
+			b.foot.innerHTML = '';
+			tmMqHoldButton(s, b.foot);
+			if (kept.length) tmBleButton(b.foot, tmText.mqBranch + ' (' + kept.length + ')', function () {
+				var now = tmMqFind(s.id), list = now ? tmMqTopics(now).filter(function (t) { return t.kept !== undefined; }) : [];
+				tmMqClear(list, tmText.mqBranchAsk.replace('%s', function () { return s.id || '/'; }).replace('%s', list.length));
+			});
+		}
+		if (s.keep) { s.keep = 0; el.scrollTop = s.top || 0; }
+	}
+	// A line: the name, the value, a flash when a message comes
+	function tmMqLine(title, tap) {
+		var row = {el: tmEl('div', 'tg-mq-row'), head: tmEl('button', 'tg-wifi-head'), arrow: tmEl('i', 'tg-mq-arrow', '•'), value: tmEl('b', '')}, name = tmEl('span', 'tg-ya-name', title);
+		row.head.type = 'button';
+		name.title = title;
+		[row.arrow, name, row.value].forEach(function (x) { row.head.appendChild(x); });
+		row.head.addEventListener('click', tap);
+		row.el.appendChild(row.head);
+		return row;
+	}
+	function tmMqShow(row, t) {
+		tmNetPut(row.value, t.v === undefined ? '—' : tmMqShort(t));
+		if (row.seen === t.t) return;
+		var first = row.seen === undefined;
+		row.seen = t.t;
+		if (!first && row.value.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) row.value.animate([{backgroundColor: 'rgba(51,144,236,.45)'}, {backgroundColor: 'rgba(51,144,236,0)'}], 900);
+	}
+	// key - its place in the list, node - a branch or a topic of the tree, t - a topic of a plain list.
+	// A tap on a branch opens it here, a tap on a topic opens the window; a branch has a button for its window
 	function tmMqRow(key, title, depth, node, t) {
-		var path = node ? node.path : t.p, id = key + path, open = !!tmMq.open[id], row = tmMq.rows[id], kids = node && Object.keys(node.kids).length, sig = [open, title, !!kids, !!t].join();
+		var path = node ? node.path : t.p, id = key + path, kids = node && Object.keys(node.kids).length, open = kids && !!tmMq.open[id], row = tmMq.rows[id], sig = [open, title, !!kids, !!t].join();
 		if (!row || row.sig != sig) {
-			var el = tmEl('div', 'tg-mq-row'), head = tmEl('button', 'tg-wifi-head');
-			row = tmMq.rows[id] = {sig: sig, el: el, seen: t && t.t, value: tmEl('b', ''), more: tmEl('div', 'tg-mq-more')};
-			el.style.paddingLeft = Math.min(depth, 8) * 14 + 'px';
-			head.type = 'button';
-			head.setAttribute('aria-expanded', open ? 'true' : 'false');
-			head.appendChild(tmEl('i', 'tg-mq-arrow', kids ? (open ? '▾' : '▸') : '•'));
-			head.appendChild(tmEl('span', 'tg-ya-name', title));
-			head.appendChild(row.value);
-			head.addEventListener('click', function () {
+			var seen = row && row.seen;
+			row = tmMq.rows[id] = tmMqLine(title, function () {
+				if (!kids) { tmMqOpen(path); return; }
 				if (open) delete tmMq.open[id];
 				else {
 					tmMq.open[id] = 1;
@@ -12286,29 +12419,26 @@
 					for (var n = node, k; n && (k = Object.keys(n.kids)).length == 1 && !n.topic; ) { n = n.kids[k[0]]; if (Object.keys(n.kids).length) tmMq.open[key + n.path] = 1; }
 				}
 				tmMqDraw(true);
-				tmMqDraw(true); // the second time the chart has its width
+				var again = tmMq.rows[id];
+				if (again && again.el.isConnected) again.head.focus({preventScroll: true});
 			});
-			el.appendChild(head);
-			if (open) el.appendChild(row.more);
+			row.sig = sig;
+			row.seen = seen;
+			row.el.style.paddingLeft = Math.min(depth, 8) * 14 + 'px';
+			if (kids) {
+				row.arrow.textContent = open ? '▾' : '▸';
+				row.head.setAttribute('aria-expanded', open ? 'true' : 'false');
+				var out = tmEl('button', 'tg-mq-out');
+				out.type = 'button';
+				out.title = tmText.mqWindow;
+				out.setAttribute('aria-label', tmText.mqWindow + ': ' + path);
+				out.innerHTML = tmDvSvg('M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5', 18);
+				out.addEventListener('click', function () { tmMqOpen(path); });
+				row.el.appendChild(out);
+			} else row.head.setAttribute('aria-haspopup', 'dialog');
 		}
-		tmNetPut(row.value, t ? tmMqShort(t) : tmText.mqTopics + ': ' + node.topics);
+		if (t) tmMqShow(row, t); else tmNetPut(row.value, tmText.mqTopics + ': ' + node.topics);
 		row.value.classList.toggle('tg-mq-count', !t);
-		if (t && row.seen != t.t) {
-			row.seen = t.t;
-			if (row.value.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) row.value.animate([{backgroundColor: 'rgba(51,144,236,.45)'}, {backgroundColor: 'rgba(51,144,236,0)'}], 900);
-		}
-		if (open) {
-			tmMqDetail(row, t);
-			if (kids && tmMqWrite() && path.charAt(0) != '$') {
-				if (!row.branch) row.branch = tmBleButton(row.more.appendChild(tmEl('div', 'tg-ya-row tg-ya-buttons')), '', function () {
-					var list = tmMqTopics(node).filter(function (x) { return x.kept !== undefined; });
-					tmMqClear(list, tmText.mqBranchAsk.replace('%s', path || '/').replace('%s', list.length));
-				}, 'tg-mq-wipe');
-				var kept = tmMqTopics(node).filter(function (x) { return x.kept !== undefined; }).length;
-				tmNetPut(row.branch, tmText.mqBranch + ' (' + kept + ')');
-				row.branch.style.display = kept > (t && t.kept !== undefined ? 1 : 0) ? '' : 'none';
-			}
-		}
 		return row.el;
 	}
 	function tmMqTree(key, node, depth, out) {
@@ -12356,6 +12486,9 @@
 			box.children[1].appendChild(find);
 			list.appendChild(box);
 			list.scrollTop = 0;
+			tmMq.order = null;
+			box.children[5].addEventListener('pointerdown', function () { tmMq.down = tmMq.touched = Date.now(); });
+			['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { box.children[5].addEventListener(n, function () { if (tmMq.down) { tmMq.touched = Date.now(); setTimeout(function () { tmMq.down = 0; }, 50); } }); });
 			tmMq.rows = {};
 			tmMq.again = tmMq.next = 0;
 			tmGroupPost({mode: 'mqtt_links'}, function (res) { if (res.ok) { tmMq.links = res.links; tmMqDraw(); } });
@@ -12385,7 +12518,14 @@
 	}
 	function tmMqDraw(now) {
 		var box = document.querySelector('#tm_list .tg-mqtt'), time = Date.now(), find = tmMq.find.trim().toLowerCase();
+		if (tmMqWin()) {
+			if (tmMqWant()) tmMq.drawn = time;
+			tmYaSheetDraw();
+			if (tmMqWin()) return;
+		}
 		if (!box) return;
+		// not from under the finger
+		if (!now && tmMq.down && time - tmMq.down < 1500) { tmMqSoon(); return; }
 		tmMq.drawn = time;
 		tmMq.marks = tmMq.marks.filter(function (m) { return m[0] > time - 10000; });
 		var speed = tmMq.marks.reduce(function (sum, m) { return sum + m[1]; }, 0) / 10, way = tmMqWay(), on = way == 'cycle' || way == 'phone' ? tmMq.on : tmMq.runs.some(function (r) { return r.on; });
@@ -12396,7 +12536,12 @@
 		var rows = [], all = function () { return Object.keys(tmMq.all).filter(function (k) { return k.charAt(1) != '$'; }).map(function (k) { return tmMq.all[k]; }); }, by = function (a, b) { return a.p.localeCompare(b.p, undefined, {numeric: true, sensitivity: 'base'}); };
 		var fits = function (t) { return !find || t.p.toLowerCase().indexOf(find) >= 0 || (!t.bin && t.v !== undefined && t.v.toLowerCase().indexOf(find) >= 0); };
 		if (tmMq.tab == 'broker') tmMqTree('sys:', tmMq.sys, 0, rows);
-		else if (tmMq.tab == 'last') rows = tmMqFlat('last:', all().filter(function (t) { return t.n && fits(t); }).sort(function (a, b) { return b.t - a.t || by(a, b); }), 100);
+		else if (tmMq.tab == 'last') {
+			// while the list is looked through, it keeps its order, only the values change
+			var size = tmMq.more['last:'] || 100, same = tmMq.order && tmMq.order.find == find && tmMq.order.size == size, held = same && (document.getElementById('tm_list').scrollTop > 60 || time - (tmMq.touched || 0) < 4000);
+			if (!held) tmMq.order = {find: find, size: size, list: all().filter(function (t) { return t.n && fits(t); }).sort(function (a, b) { return b.t - a.t || by(a, b); })};
+			rows = tmMqFlat('last:', tmMq.order.list.filter(function (t) { return tmMq.all[' ' + t.p] === t; }), 100);
+		}
 		else if (tmMq.tab == 'pins') rows = tmMqFlat('pins:', Object.keys(tmMq.pins).map(function (p) { return tmMq.all[' ' + p] || {p: p, v: '', h: [], lines: {}, t: 0, none: 1}; }).filter(fits).sort(by), 500);
 		else if (find) rows = tmMqFlat('find:', all().filter(fits).sort(by), 100);
 		else tmMqTree('tree:', tmMq.root, 0, rows);
