@@ -1689,6 +1689,13 @@ if (gr('mode') == 'forward' && $can_write) {
                 'video' => isset($row['VIDEO']) ? $row['VIDEO'] : '', 'music' => messagesMusicDecode(isset($row['MUSIC']) ? $row['MUSIC'] : '')));
         }
     }
+    if (!empty($src) && !empty($chat['key'])) {
+        foreach (array('image', 'sound', 'video', 'file') as $field) {
+            if (!empty($src['media'][$field])) {
+                $src['media'][$field] = messagesForwardFile($src['media'][$field]);
+            }
+        }
+    }
     $sent = 0;
     $error = '';
     if (empty($src) || empty($chat['key'])) {

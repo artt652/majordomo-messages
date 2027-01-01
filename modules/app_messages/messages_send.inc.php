@@ -501,9 +501,13 @@ function messagesCleanup($days)
         return;
     }
     $used = array();
-    foreach (SQLSelect("SELECT IMAGE, SOUND, FILE, VIDEO FROM messages_history WHERE IMAGE LIKE 'cms/cached/terminals/%'"
-        . " OR SOUND LIKE 'cms/cached/terminals/%' OR FILE LIKE 'cms/cached/terminals/%' OR VIDEO LIKE 'cms/cached/terminals/%'") as $row) {
+    $rows = SQLSelect("SELECT IMAGE, SOUND, FILE, VIDEO FROM messages_history WHERE IMAGE LIKE '%cms/cached/terminals/%'"
+        . " OR SOUND LIKE '%cms/cached/terminals/%' OR FILE LIKE '%cms/cached/terminals/%' OR VIDEO LIKE '%cms/cached/terminals/%'");
+    // photos of the common chat and its rooms are kept by the core
+    $rows = array_merge($rows, SQLSelect("SELECT IMAGE FROM shouts WHERE IMAGE LIKE '%cms/cached/terminals/%'"));
+    foreach ($rows as $row) {
         foreach ($row as $path) {
+            $path = strtok((string)$path, '?');
             if ($path != '') {
                 $used[basename((string)$path)] = true;
                 // превью видео (кадр от браузера отправителя) — рядом с видео: «имя.webm.jpg»
@@ -569,6 +573,37 @@ function messagesShoutText($text)
 function messagesOnlyEmoji($text)
 {
     return preg_match('/[\x{2600}-\x{27BF}\x{1F000}-\x{1FAFF}]/u', (string)$text) && !preg_match('/[\p{L}\p{N}]/u', (string)$text);
+}
+
+// A forwarded message lives by itself. Attachments in cms/cached/terminals are kept while any message has them, but a file of a script
+// (a snapshot with a constant name, for example) may be replaced or deleted: the forwarded message gets a copy of its own. -> path
+function messagesForwardFile($path)
+{
+    $local = (string)strtok((string)$path, '?');
+    if ($local == '' || preg_match('/^https?:/i', $local)) {
+        return $path;
+    }
+    $local = ltrim((strpos($local, ROOT) === 0) ? substr($local, strlen(ROOT)) : $local, '/');
+    $dir = 'cms/cached/terminals/';
+    $ext = strtolower(pathinfo($local, PATHINFO_EXTENSION));
+    if (strpos($local, $dir) === 0 || strpos($local, 'cms/sounds/') === 0 || messagesIsSticker($local) || !in_array($ext, messagesFileExt('file'), true)) {
+        return $path;
+    }
+    $from = realpath(is_file(ROOT . $local) ? ROOT . $local : ROOT . rawurldecode($local));
+    if (!$from || strpos($from, realpath(ROOT) . DIRECTORY_SEPARATOR) !== 0) {
+        return $path;
+    }
+    if (!is_dir(ROOT . $dir)) {
+        @mkdir(ROOT . $dir, 0777, true);
+    }
+    $to = $dir . md5(uniqid('', true) . mt_rand()) . '.' . $ext;
+    if (!@copy($from, ROOT . $to)) {
+        return $path;
+    }
+    if (is_file($from . '.jpg')) {
+        @copy($from . '.jpg', ROOT . $to . '.jpg');
+    }
+    return $to;
 }
 
 // A local file of a message has been deleted. Addresses of scripts and unknown types are not files: they are left as they are
