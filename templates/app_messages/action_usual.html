@@ -5587,9 +5587,10 @@
 	// texts that name the module
 	var tmYaShort = {yandex: 'ya', tuya: 'tu', mqttd: 'md'};
 	function tmYaText(key) { return tmText[tmYaShort[tmYa.kind] + key]; }
+	// tg-ya and tg-rss are the looks of many chats, only tg-dvs and tg-news say whose the content is
 	function tmRenderYa(kind) {
 		var list = document.getElementById('tm_list');
-		if (tmYa && tmYa.kind == kind && list.querySelector('.tg-ya')) return;
+		if (tmYa && tmYa.kind == kind && list.querySelector('.tg-dvs')) return;
 		tmYa = tmYaKinds[kind];
 		list.innerHTML = '';
 		list.appendChild(tmEl('div', 'tg-rss tg-ya tg-dvs'));
@@ -5605,7 +5606,7 @@
 		tmFetch(tmUrl('ajax=1&mode=' + ya.kind), {credentials: 'same-origin', cache: 'no-store'}, 15000).then(function (r) { return r.json(); }).then(function (res) {
 			if (seq != ya.seq) return;
 			if (!res.devices) { // the cycle does not answer: what is known stays
-				if (res.live === 0 && ya == tmYa) { ya.live = 0; if (ya.devices) tmYaDraw(); else document.querySelector('#tm_list .tg-ya').innerHTML = ''; if (!ya.devices) document.querySelector('#tm_list .tg-ya').appendChild(tmEl('div', 'tg-ya-note', tmYaText('NoCycle'))); }
+				if (res.live === 0 && ya == tmYa) { ya.live = 0; if (ya.devices) tmYaDraw(); else document.querySelector('#tm_list .tg-dvs').innerHTML = ''; if (!ya.devices) document.querySelector('#tm_list .tg-dvs').appendChild(tmEl('div', 'tg-ya-note', tmYaText('NoCycle'))); }
 				return;
 			}
 			ya.devices = res.devices;
@@ -5622,7 +5623,7 @@
 		}).catch(function () {});
 	}
 	setInterval(function () {
-		if (tmYa && tmCurrent == tmYa.kind && document.visibilityState != 'hidden' && document.querySelector('#tm_list .tg-ya')) tmYaLoad();
+		if (tmYa && tmCurrent == tmYa.kind && document.visibilityState != 'hidden' && document.querySelector('#tm_list .tg-dvs')) tmYaLoad();
 	}, 4000);
 	// the sent value is shown until the module gets the new state, but not longer than 10 seconds
 	function tmYaValue(key, value) {
@@ -5648,7 +5649,7 @@
 		};
 		return tmPostPart(data).then(function (res) {
 			if (!res.ok) fail(res.error);
-			setTimeout(function () { if (ya == tmYa && document.querySelector('#tm_list .tg-ya')) tmYaLoad(); }, 1200);
+			setTimeout(function () { if (ya == tmYa && document.querySelector('#tm_list .tg-dvs')) tmYaLoad(); }, 1200);
 			return res.ok;
 		}).catch(function () { fail(''); return 0; });
 	}
@@ -5893,7 +5894,7 @@
 	}
 	// only the changed cards are drawn anew, a card with a field in use - never
 	function tmYaDraw() {
-		var box = document.querySelector('#tm_list .tg-ya');
+		var box = document.querySelector('#tm_list .tg-dvs');
 		if (!box || !tmYa.devices || !tmYa.view) return;
 		tmYaSheetDraw();
 		if (tmYa.edit) {
@@ -7895,11 +7896,11 @@
 		tmRenderChats();
 	}
 	function tmRenderRss(chat) {
-		var list = document.getElementById('tm_list'), box = list.querySelector('.tg-rss'), last = (chat.ids || [])[0] || 0;
+		var list = document.getElementById('tm_list'), box = list.querySelector('.tg-news'), last = (chat.ids || [])[0] || 0;
 		if (box && (tmRss.last == last || list.scrollTop > 60)) { if (tmRss.last == last) tmRssRead(chat); return; }
 		if (!box) {
 			list.innerHTML = '';
-			box = tmEl('div', 'tg-rss');
+			box = tmEl('div', 'tg-rss tg-news');
 			list.appendChild(box);
 			tmRss.channel = tmRssPlace && (chat.channels || []).some(function (c) { return c.id == tmRssPlace.channel; }) ? tmRssPlace.channel : null;
 			if (tmRss.channel === null) {
