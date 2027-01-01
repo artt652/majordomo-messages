@@ -645,6 +645,7 @@
 	.tg-dv-gone .tg-ya-switch { opacity: .5; }
 	.tg-dv-gone .tg-ya-switch[aria-checked="true"] { background: var(--tg-muted); }
 	.tg-dv-gone .tg-dv-step { opacity: .5; }
+	.tg-ble ~ .tg-dvs:empty { display: none; }
 	.tg-ya-head .tg-dv-pic { width: 36px; height: 36px; }
 	.tg-ya-order .tg-dv-pic { width: 34px; height: 34px; }
 	.tg-ya-order .tg-dv-eye { cursor: pointer; }
@@ -839,7 +840,6 @@
 	.tg-ble-line i { display: block; font-style: normal; font-size: 12px; color: var(--tg-muted); }
 	.tg-ble-line b { font-weight: 600; white-space: nowrap; }
 	.tg-ble-line svg { color: var(--tg-accent); flex: none; }
-	.tg-ble-more { border: 0; background: none; color: var(--tg-muted); font-size: 20px; line-height: 1; min-width: 40px; min-height: 40px; margin: -4px -8px -4px 0; cursor: pointer; flex: none; }
 	.tg-ya-sensors .tg-ble-big b { font-size: 20px; }
 	.tg-fold { margin-top: 8px; }
 	.tg-fold-head { align-self: stretch; margin: 0; min-height: 40px; padding: 8px 14px; border: 0; text-align: left; cursor: pointer; }
@@ -1532,8 +1532,8 @@
 		wfSub: '<#LANG_MESSAGES_WIFI_SUB#>', wfGhz: '<#LANG_MESSAGES_WIFI_GHZ#>', wfMhz: '<#LANG_MESSAGES_WIFI_MHZ#>', wfMbit: '<#LANG_MESSAGES_WIFI_MBIT#>', wfHidden: '<#LANG_MESSAGES_WIFI_HIDDEN#>', wfOpen: '<#LANG_MESSAGES_WIFI_OPEN#>', wfChannel: '<#LANG_MESSAGES_WIFI_CHANNEL#>', wfChannels: '<#LANG_MESSAGES_WIFI_CHANNELS#>', wfSignal: '<#LANG_MESSAGES_WIFI_SIGNAL#>', wfNetworks: '<#LANG_MESSAGES_WIFI_NETWORKS#>', wfMine: '<#LANG_MESSAGES_WIFI_MINE#>', wfFree: '<#LANG_MESSAGES_WIFI_FREE#>', wfUpdated: '<#LANG_MESSAGES_WIFI_UPDATED#>', wfSendAll: '<#LANG_MESSAGES_WIFI_SEND_ALL#>', wfSearch: '<#LANG_MESSAGES_WIFI_SEARCH#>', wfPermission: '<#LANG_MESSAGES_WIFI_PERMISSION#>', wfOff: '<#LANG_MESSAGES_WIFI_OFF#>', wfLocation: '<#LANG_MESSAGES_WIFI_LOCATION#>', wfUnsupported: '<#LANG_MESSAGES_WIFI_UNSUPPORTED#>',
 		tlBody: '<#LANG_MESSAGES_TL_BODY#>', tlBodyNote: '<#LANG_MESSAGES_TL_BODY_NOTE#>', tlBodyOld: '<#LANG_MESSAGES_TL_BODY_OLD#>', btScores: '<#LANG_MESSAGES_BT_SCORES#>', btOf100: '<#LANG_MESSAGES_BT_OF_100#>',
 		tlKeep: '<#LANG_MESSAGES_TL_KEEP#>', tlNotKept: '<#LANG_MESSAGES_TL_NOT_KEPT#>', tlKeepNote: '<#LANG_MESSAGES_TL_KEEP_NOTE#>', tlKeepBle: '<#LANG_MESSAGES_TL_KEEP_BLE#>', tlHistory: '<#LANG_MESSAGES_TL_HISTORY#>', tlRecords: '<#LANG_MESSAGES_TL_RECORDS#>', tlDelete: '<#LANG_MESSAGES_TL_DELETE#>', tlDeleteAsk: '<#LANG_MESSAGES_TL_DELETE_ASK#>', tlEmpty: '<#LANG_MESSAGES_TL_EMPTY#>', tlGive: '<#LANG_MESSAGES_TL_GIVE#>', tlGiveNote: '<#LANG_MESSAGES_TL_GIVE_NOTE#>', tlGiveBle: '<#LANG_MESSAGES_TL_GIVE_BLE#>', tlGiveNet: '<#LANG_MESSAGES_TL_GIVE_NET#>', tlGiveGeo: '<#LANG_MESSAGES_TL_GIVE_GEO#>', tlGiven: '<#LANG_MESSAGES_TL_GIVEN#>', tlOff: '<#LANG_MESSAGES_TL_OFF#>', tlMemory: '<#LANG_MESSAGES_TL_MEMORY#>', tlHeat: '<#LANG_MESSAGES_TL_HEAT#>', tlCharging: '<#LANG_MESSAGES_TL_CHARGING#>', tlMqtt: '<#LANG_MESSAGES_TL_MQTT#>', tlMqttSet: '<#LANG_MESSAGES_TL_MQTT_SET#>', tlBack: '<#LANG_MESSAGES_TL_BACK#>', tlBackNote: '<#LANG_MESSAGES_TL_BACK_NOTE#>', tlBackBle: '<#LANG_MESSAGES_TL_BACK_BLE#>', tlBackNet: '<#LANG_MESSAGES_TL_BACK_NET#>', tlBackOld: '<#LANG_MESSAGES_TL_BACK_OLD#>', tlBackWifi: '<#LANG_MESSAGES_TL_BACK_WIFI#>', tlGiveWifi: '<#LANG_MESSAGES_TL_GIVE_WIFI#>', tlPinFirst: '<#LANG_MESSAGES_TL_PIN_FIRST#>', wfInRange: '<#LANG_MESSAGES_WF_IN_RANGE#>', wfConnected: '<#LANG_MESSAGES_WF_CONNECTED#>', tlOldApp: '<#LANG_MESSAGES_TL_OLD_APP#>', tlHost: '<#LANG_MESSAGES_TL_HOST#>', tlPort: '<#LANG_MESSAGES_TL_PORT#>', tlUser: '<#LANG_MESSAGES_TL_USER#>', tlPass: '<#LANG_MESSAGES_TL_PASS#>', tlPassKept: '<#LANG_MESSAGES_TL_PASS_KEPT#>', tlPrefix: '<#LANG_MESSAGES_TL_PREFIX#>', tlName: '<#LANG_MESSAGES_TL_NAME#>', tlRetain: '<#LANG_MESSAGES_TL_RETAIN#>', tlTopics: '<#LANG_MESSAGES_TL_TOPICS#>', tlCheck: '<#LANG_MESSAGES_TL_CHECK#>', tlChecking: '<#LANG_MESSAGES_TL_CHECKING#>', tlConnected: '<#LANG_MESSAGES_TL_CONNECTED#>', tlErrLogin: '<#LANG_MESSAGES_TL_ERR_LOGIN#>', tlErrTls: '<#LANG_MESSAGES_TL_ERR_TLS#>', tlErrRefused: '<#LANG_MESSAGES_TL_ERR_REFUSED#>', tlErrBroker: '<#LANG_MESSAGES_TL_ERR_BROKER#>', tlErrServer: '<#LANG_MESSAGES_TL_ERR_SERVER#>',
-		btNeedPin: '<#LANG_MESSAGES_BT_NEED_PIN#>', btPinHint: '<#LANG_MESSAGES_BT_PIN_HINT#>',
-		tlSensors: '<#LANG_MESSAGES_TL_SENSORS#>', tlSettings: '<#LANG_MESSAGES_SETTINGS#>', knWait: '<#LANG_MESSAGES_KN_WAIT#>', knWhy: '<#LANG_MESSAGES_KN_WHY#>', tlCells: '<#LANG_MESSAGES_TL_CELLS#>', btSub: '<#LANG_MESSAGES_BT_SUB#>', btNames: '<#LANG_MESSAGES_BT_NAMES#>', btStates: '<#LANG_MESSAGES_BT_STATES#>', btPoint: '<#LANG_MESSAGES_BT_POINT#>', btSearch: '<#LANG_MESSAGES_BT_SEARCH#>', btOthers: '<#LANG_MESSAGES_BT_OTHERS#>', btSilent: '<#LANG_MESSAGES_BT_SILENT#>', btNow: '<#LANG_MESSAGES_BT_NOW#>', btSec: '<#LANG_MESSAGES_BT_SEC#>', btMin: '<#LANG_MESSAGES_BT_MIN#>', btNeedKey: '<#LANG_MESSAGES_BT_NEED_KEY#>', btBadKey: '<#LANG_MESSAGES_BT_BAD_KEY#>', btWeighing: '<#LANG_MESSAGES_BT_WEIGHING#>', btLast: '<#LANG_MESSAGES_BT_LAST#>', btWait: '<#LANG_MESSAGES_BT_WAIT#>', btMore: '<#LANG_MESSAGES_BT_MORE#>', btRename: '<#LANG_MESSAGES_BT_RENAME#>', btPin: '<#LANG_MESSAGES_BT_PIN#>', btUnpin: '<#LANG_MESSAGES_BT_UNPIN#>', btHide: '<#LANG_MESSAGES_BT_HIDE#>', btShow: '<#LANG_MESSAGES_BT_SHOW#>', btKey: '<#LANG_MESSAGES_BT_KEY#>', btKeyHint: '<#LANG_MESSAGES_BT_KEY_HINT#>', btPermission: '<#LANG_MESSAGES_BT_PERMISSION#>', btAllow: '<#LANG_MESSAGES_BT_ALLOW#>', btOff: '<#LANG_MESSAGES_BT_OFF#>', btTurnOn: '<#LANG_MESSAGES_BT_TURN_ON#>', btLocation: '<#LANG_MESSAGES_BT_LOCATION#>', btSettings: '<#LANG_MESSAGES_BT_SETTINGS#>', btUnsupported: '<#LANG_MESSAGES_BT_UNSUPPORTED#>', btError: '<#LANG_MESSAGES_BT_ERROR#>', btPackets: '<#LANG_MESSAGES_BT_PACKETS#>', btService: '<#LANG_MESSAGES_BT_SERVICE#>', btMaker: '<#LANG_MESSAGES_BT_MAKER#>', btNoData: '<#LANG_MESSAGES_BT_NO_DATA#>', btNoHistory: '<#LANG_MESSAGES_BT_NO_HISTORY#>', btClear: '<#LANG_MESSAGES_CLEAR_HISTORY#>', btClearAsk: '<#LANG_MESSAGES_BT_CLEAR_ASK#>', btBack: '<#LANG_MESSAGES_BT_BACK#>', btBackNote: '<#LANG_MESSAGES_BT_BACK_NOTE#>', btBackOn: '<#LANG_MESSAGES_BT_BACK_ON#>', btBackNone: '<#LANG_MESSAGES_BT_BACK_NONE#>', btBody: '<#LANG_MESSAGES_BT_BODY#>', btGuest: '<#LANG_MESSAGES_BT_GUEST#>', btAddPerson: '<#LANG_MESSAGES_BT_ADD_PERSON#>', btEditPerson: '<#LANG_MESSAGES_BT_EDIT_PERSON#>', btPersonName: '<#LANG_MESSAGES_BT_PERSON_NAME#>', btSex: '<#LANG_MESSAGES_BT_SEX#>', btMale: '<#LANG_MESSAGES_BT_MALE#>', btFemale: '<#LANG_MESSAGES_BT_FEMALE#>', btBorn: '<#LANG_MESSAGES_BT_BORN#>', btHeight: '<#LANG_MESSAGES_BT_HEIGHT#>', btPersonBad: '<#LANG_MESSAGES_BT_PERSON_BAD#>', btDeleteAsk: '<#LANG_MESSAGES_BT_DELETE_ASK#>', btLow: '<#LANG_MESSAGES_BT_LOW#>', btNormal: '<#LANG_MESSAGES_BT_NORMAL#>', btHigh: '<#LANG_MESSAGES_BT_HIGH#>', btAdults: '<#LANG_MESSAGES_BT_ADULTS#>', btEstimate: '<#LANG_MESSAGES_BT_ESTIMATE#>', btBarefoot: '<#LANG_MESSAGES_BT_BAREFOOT#>', btCancel: '<#LANG_MESSAGES_CANCEL#>', btDelete: '<#LANG_MESSAGES_BT_DELETE#>', btSave: '<#LANG_MESSAGES_SAVE#>',
+		btOrderHelp: '<#LANG_MESSAGES_BT_ORDER_HELP#>', btKeyLine: '<#LANG_MESSAGES_BT_KEY_LINE#>', btPinLine: '<#LANG_MESSAGES_BT_PIN_LINE#>', btNeedPin: '<#LANG_MESSAGES_BT_NEED_PIN#>', btPinHint: '<#LANG_MESSAGES_BT_PIN_HINT#>',
+		tlSettings: '<#LANG_MESSAGES_SETTINGS#>', knWait: '<#LANG_MESSAGES_KN_WAIT#>', knWhy: '<#LANG_MESSAGES_KN_WHY#>', tlCells: '<#LANG_MESSAGES_TL_CELLS#>', btSub: '<#LANG_MESSAGES_BT_SUB#>', btNames: '<#LANG_MESSAGES_BT_NAMES#>', btStates: '<#LANG_MESSAGES_BT_STATES#>', btPoint: '<#LANG_MESSAGES_BT_POINT#>', btSearch: '<#LANG_MESSAGES_BT_SEARCH#>', btOthers: '<#LANG_MESSAGES_BT_OTHERS#>', btSilent: '<#LANG_MESSAGES_BT_SILENT#>', btNow: '<#LANG_MESSAGES_BT_NOW#>', btSec: '<#LANG_MESSAGES_BT_SEC#>', btMin: '<#LANG_MESSAGES_BT_MIN#>', btNeedKey: '<#LANG_MESSAGES_BT_NEED_KEY#>', btBadKey: '<#LANG_MESSAGES_BT_BAD_KEY#>', btWeighing: '<#LANG_MESSAGES_BT_WEIGHING#>', btLast: '<#LANG_MESSAGES_BT_LAST#>', btWait: '<#LANG_MESSAGES_BT_WAIT#>', btRename: '<#LANG_MESSAGES_BT_RENAME#>', btPin: '<#LANG_MESSAGES_BT_PIN#>', btUnpin: '<#LANG_MESSAGES_BT_UNPIN#>', btHide: '<#LANG_MESSAGES_BT_HIDE#>', btShow: '<#LANG_MESSAGES_BT_SHOW#>', btKey: '<#LANG_MESSAGES_BT_KEY#>', btKeyHint: '<#LANG_MESSAGES_BT_KEY_HINT#>', btPermission: '<#LANG_MESSAGES_BT_PERMISSION#>', btAllow: '<#LANG_MESSAGES_BT_ALLOW#>', btOff: '<#LANG_MESSAGES_BT_OFF#>', btTurnOn: '<#LANG_MESSAGES_BT_TURN_ON#>', btLocation: '<#LANG_MESSAGES_BT_LOCATION#>', btSettings: '<#LANG_MESSAGES_BT_SETTINGS#>', btUnsupported: '<#LANG_MESSAGES_BT_UNSUPPORTED#>', btError: '<#LANG_MESSAGES_BT_ERROR#>', btPackets: '<#LANG_MESSAGES_BT_PACKETS#>', btService: '<#LANG_MESSAGES_BT_SERVICE#>', btMaker: '<#LANG_MESSAGES_BT_MAKER#>', btNoData: '<#LANG_MESSAGES_BT_NO_DATA#>', btNoHistory: '<#LANG_MESSAGES_BT_NO_HISTORY#>', btClear: '<#LANG_MESSAGES_CLEAR_HISTORY#>', btClearAsk: '<#LANG_MESSAGES_BT_CLEAR_ASK#>', btBack: '<#LANG_MESSAGES_BT_BACK#>', btBackNote: '<#LANG_MESSAGES_BT_BACK_NOTE#>', btBackOn: '<#LANG_MESSAGES_BT_BACK_ON#>', btBackNone: '<#LANG_MESSAGES_BT_BACK_NONE#>', btBody: '<#LANG_MESSAGES_BT_BODY#>', btGuest: '<#LANG_MESSAGES_BT_GUEST#>', btAddPerson: '<#LANG_MESSAGES_BT_ADD_PERSON#>', btEditPerson: '<#LANG_MESSAGES_BT_EDIT_PERSON#>', btPersonName: '<#LANG_MESSAGES_BT_PERSON_NAME#>', btSex: '<#LANG_MESSAGES_BT_SEX#>', btMale: '<#LANG_MESSAGES_BT_MALE#>', btFemale: '<#LANG_MESSAGES_BT_FEMALE#>', btBorn: '<#LANG_MESSAGES_BT_BORN#>', btHeight: '<#LANG_MESSAGES_BT_HEIGHT#>', btPersonBad: '<#LANG_MESSAGES_BT_PERSON_BAD#>', btDeleteAsk: '<#LANG_MESSAGES_BT_DELETE_ASK#>', btLow: '<#LANG_MESSAGES_BT_LOW#>', btNormal: '<#LANG_MESSAGES_BT_NORMAL#>', btHigh: '<#LANG_MESSAGES_BT_HIGH#>', btAdults: '<#LANG_MESSAGES_BT_ADULTS#>', btEstimate: '<#LANG_MESSAGES_BT_ESTIMATE#>', btBarefoot: '<#LANG_MESSAGES_BT_BAREFOOT#>', btCancel: '<#LANG_MESSAGES_CANCEL#>', btDelete: '<#LANG_MESSAGES_BT_DELETE#>', btSave: '<#LANG_MESSAGES_SAVE#>',
 		charts: '<#LANG_MESSAGES_CHARTS#>', chartSend: '<#LANG_MESSAGES_CHART_SEND#>', chartFit: '<#LANG_MESSAGES_CHART_FIT#>', chartTurn: '<#LANG_MESSAGES_CHART_TURN#>', chartFill: '<#LANG_MESSAGES_CHART_FILL#>', chartFailed: '<#LANG_MESSAGES_CHART_FAILED#>', chartNoPicture: '<#LANG_MESSAGES_CHART_NO_PICTURE#>',
 		musOn: '<#LANG_MESSAGES_MUSIC_ON#>', musSend: '<#LANG_MESSAGES_MUSIC_SEND#>', musPrev: '<#LANG_MESSAGES_MUSIC_PREV#>', musNext: '<#LANG_MESSAGES_MUSIC_NEXT#>', musClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>', musFailed: '<#LANG_MESSAGES_MUSIC_FAILED#>', musSearch: '<#LANG_MESSAGES_MUSIC_SEARCH#>', musEmpty: '<#LANG_MESSAGES_MUSIC_EMPTY#>', musNothing: '<#LANG_MESSAGES_MUSIC_NOTHING#>', musMore: '<#LANG_MESSAGES_MUSIC_MORE#>', musBack: '<#LANG_MESSAGES_MUSIC_BACK#>', musPlaylist: '<#LANG_MESSAGES_MUSIC_PLAYLIST#>', musOpen: '<#LANG_MESSAGES_MUSIC_OPEN#>', musBrowser: '<#LANG_MESSAGES_MUSIC_BROWSER#>', musTracks: '<#LANG_MESSAGES_MUSIC_TRACKS#>', musStop: '<#LANG_MESSAGES_MUSIC_STOP#>', musRemote: '<#LANG_MESSAGES_MUSIC_REMOTE#>', musVolume: '<#LANG_MESSAGES_MUSIC_VOLUME#>', musOffline: '<#LANG_MESSAGES_MUSIC_OFFLINE#>', musIdle: '<#LANG_MESSAGES_MUSIC_IDLE#>', musUnknown: '<#LANG_MESSAGES_MUSIC_UNKNOWN#>', musNoState: '<#LANG_MESSAGES_MUSIC_NO_STATE#>', musLast: '<#LANG_MESSAGES_MUSIC_LAST#>', musUnsupported: '<#LANG_MESSAGES_MUSIC_UNSUPPORTED#>', musQueued: '<#LANG_MESSAGES_MUSIC_QUEUED#>', musStarted: '<#LANG_MESSAGES_MUSIC_STARTED#>', musGone: '<#LANG_MESSAGES_MUSIC_GONE#>', musSub: '<#LANG_MESSAGES_MUSIC_SUB#>',
 		cameras: '<#LANG_MESSAGES_CAMERAS#>', camerasSub: '<#LANG_MESSAGES_CAMERAS_SUB#>', camShow: '<#LANG_MESSAGES_CAM_SHOW#>',
@@ -5580,12 +5580,16 @@
 	// "Yandex devices", "Tuya devices" and "MQTT devices": the list is asked every 4 seconds while the chat is on the screen
 	function tmYaOpened() { var open = {}; (tmStore('tuya_open') || '').split('.').forEach(function (id) { if (id && id != 'none') open[id] = true; }); return open; }
 	var tmYaKinds = {}, tmYa = null;
-	['yandex', 'tuya', 'mqttd'].forEach(function (kind) {
+	['yandex', 'tuya', 'mqttd', 'bluetooth'].forEach(function (kind) {
 		tmYaKinds[kind] = {kind: kind, devices: null, room: null, open: kind == 'tuya' ? tmYaOpened() : {}, wait: {}, text: {}, say: {}, live: 1, auth: 1, seq: 0, sig: '',
 			types: [], view: null, reload: false, rank: null, setup: false, edit: false, graphs: {}, all: false};
 	});
+	// "Bluetooth nearby" is drawn the same way, but its devices are in this phone (tmBleDraw) and so is the view
+	tmYaKinds.bluetooth.view = {group: 'none', sort: 'name', layout: 'tiles', devices: [], groups: {room: [], type: []}, fav: [], hidden: [], fold: [], cards: {}};
+	try { Object.assign(tmYaKinds.bluetooth.view, JSON.parse(localStorage.getItem('tm_ble_view'))); } catch (e) { }
+	function tmYaIsBle() { return !!tmYa && tmYa.kind == 'bluetooth'; }
 	// texts that name the module
-	var tmYaShort = {yandex: 'ya', tuya: 'tu', mqttd: 'md'};
+	var tmYaShort = {yandex: 'ya', tuya: 'tu', mqttd: 'md', bluetooth: 'bl'};
 	function tmYaText(key) { return tmText[tmYaShort[tmYa.kind] + key]; }
 	// tg-ya and tg-rss are the looks of many chats, only tg-dvs and tg-news say whose the content is
 	function tmRenderYa(kind) {
@@ -5602,6 +5606,7 @@
 		tmYaLoad();
 	}
 	function tmYaLoad() {
+		if (tmYaIsBle()) { tmBleDraw(); return; }
 		var ya = tmYa, seq = ++ya.seq;
 		tmFetch(tmUrl('ajax=1&mode=' + ya.kind), {credentials: 'same-origin', cache: 'no-store'}, 15000).then(function (r) { return r.json(); }).then(function (res) {
 			if (seq != ya.seq) return;
@@ -5711,6 +5716,7 @@
 			var list = tmYa.devices.slice().sort(function (a, b) { return a.title.localeCompare(b.title, undefined, {numeric: true}) || a.id - b.id; });
 			var on = function (d) { return d.online && (d.on ? d.on.value == 1 : (d.station && d.station.playing == 1)) ? 0 : 1; };
 			if (tmYa.view.sort == 'on') list = list.map(function (d, n) { return {d: d, n: n}; }).sort(function (a, b) { return on(a.d) - on(b.d) || a.n - b.n; }).map(function (o) { return o.d; });
+			if (tmYaIsBle()) list = list.filter(function (d) { return d.pin; }).concat(list.filter(function (d) { return !d.pin; }));
 			if (tmYa.view.sort == 'own') list = tmYaRank(list, tmYa.view.devices, function (d) { return d.id; });
 			tmYa.rank = list.map(function (d) { return d.id; });
 		}
@@ -5720,6 +5726,7 @@
 	function tmYaViewSave(keep) {
 		if (!keep) tmYa.rank = null;
 		tmYa.reload = false;
+		if (tmYaIsBle()) { try { localStorage.setItem('tm_ble_view', JSON.stringify(tmYa.view)); } catch (e) { } return; }
 		var fail = function () { tmToast(tmText.yaOrderFailed); };
 		tmGroupPost({mode: tmYa.kind + '_view', data: JSON.stringify(tmYa.view)}, function (res) { if (!res.ok) fail(); }, fail);
 	}
@@ -5732,6 +5739,10 @@
 		[['layout', tmText.yaLayout, [['tiles', tmText.yaTiles], ['rows', tmText.yaRows]]],
 			['group', tmText.yaGroup, [['room', tmText.yaByRoom], ['type', tmText.yaByType], ['none', tmText.yaByNone]]],
 			['sort', tmText.yaSort, [['name', tmText.yaSortName], ['on', tmText.yaSortOn], ['own', tmText.yaSortOwn]]]].forEach(function (f) {
+			if (tmYaIsBle()) { // no rooms and nothing to switch on
+				if (f[0] == 'group') return;
+				f[2] = f[2].filter(function (o) { return o[0] != 'on'; });
+			}
 			var row = tmEl('label', 'tg-ya-row'), select = document.createElement('select');
 			row.style.fontWeight = 'normal';
 			row.appendChild(tmEl('span', '', f[1]));
@@ -5757,7 +5768,7 @@
 			tmYaDraw();
 			document.getElementById('tm_list').scrollTop = 0;
 		}));
-		card.appendChild(tmEl('div', 'tg-dv-help', tmText.yaTip));
+		if (!tmYaIsBle()) card.appendChild(tmEl('div', 'tg-dv-help', tmText.yaTip));
 		if (tmYa.view.devices.length || tmYa.view.groups.room.length || tmYa.view.groups.type.length) foot.appendChild(tmYaButton(tmText.yaOrderReset, function () {
 			tmYa.view.devices = [];
 			tmYa.view.groups = {room: [], type: []};
@@ -5786,7 +5797,7 @@
 			});
 		};
 		var bar = tmEl('div', 'tg-ya-note tg-ya-bar');
-		bar.appendChild(tmEl('span', '', tmText.yaOrderHelp));
+		bar.appendChild(tmEl('span', '', tmYaIsBle() ? tmText.btOrderHelp : tmText.yaOrderHelp));
 		bar.appendChild(tmYaButton(tmText.yaOrderDone, function () { tmYa.edit = false; tmYa.sig = ''; save(); tmYaDraw(); }));
 		box.appendChild(bar);
 		groups.forEach(function (g) {
@@ -5832,7 +5843,7 @@
 				};
 				eye.addEventListener('click', function () { tmYaMark('hidden', d.id, !tmYaHas('hidden', d.id)); look(); tmYaViewSave(true); });
 				look();
-				row.appendChild(eye);
+				if (!tmYaIsBle()) row.appendChild(eye);
 				handle.type = 'button';
 				handle.title = tmText.yaOrder;
 				handle.setAttribute('aria-label', tmText.yaOrder + ': ' + d.title);
@@ -5945,7 +5956,7 @@
 		}
 		tmYa.shown = tmYa.room;
 		if (tmYa.setup) tmYaSetup(box);
-		if (tmYa.view.layout == 'tiles' && !tmStore('ya_tip2')) {
+		if (tmYa.view.layout == 'tiles' && !tmYaIsBle() && !tmStore('ya_tip2')) {
 			var tip = tmEl('div', 'tg-ya-note tg-ya-bar');
 			tip.appendChild(tmEl('span', '', tmText.yaTip));
 			tip.appendChild(tmYaButton(tmText.yaGot, function () { tmStore('ya_tip2', '1'); tip.remove(); }));
@@ -6136,7 +6147,7 @@
 					chip.type = 'button';
 					chip.title = tmText.yaChart;
 					chip.insertAdjacentHTML('beforeend', tmYaIcon);
-					chip.addEventListener('click', function () { tmYaChartOpen(s.chart, d.title + ' · ' + s.name); });
+					chip.addEventListener('click', function () { tmYaChartOpen(s.chart, d.title + ' · ' + s.name, '', s.who); });
 				}
 				line.appendChild(chip);
 			});
@@ -6205,18 +6216,22 @@
 		curtain: 'M3 4h18M5 4v16c4-3 5-9 5-16M19 4v16c-4-3-5-9-5-16', door: 'M6 21V4h12v17M3 21h18M14.500 12v1', lock: 'M6 11h12v9H6zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11', motion: 'M13 4.500a1 1 0 1 0 .010 0zM8 11l4-3 3 3 3 1M12 8l-1 6 3 3v4M11 14l-3 6',
 		smoke: 'M5 14h14v5H5zM8 10c0-2 2-2 2-4M13 10c0-2 2-2 2-4', camera: 'M3 7h12v10H3zM15 11l6-3v8l-6-3', kettle: 'M7 9h9l1 11H6zM9 9V6h5v3M16 11h3v5h-2', fridge: 'M7 3h10v18H7zM7 10h10M10 6v1.500M10 13v3',
 		washer: 'M5 3h14v18H5zM12 10a4 4 0 1 0 .010 0zM8 6h2', vacuum: 'M12 4a8 8 0 1 0 .010 0zM12 9a3 3 0 1 0 .010 0zM8 6.500h8', remote: 'M8 3h8v18H8zM12 7a1 1 0 1 0 .010 0zM11 13h2M11 16.500h2', meter: 'M4 18a8 8 0 1 1 16 0M12 18l4-6', paw: 'M12 13c3 0 5 3 5 5s-3 2-5 2-5 0-5-2 2-5 5-5zM6 10v.010M10 6v.010M14 6v.010M18 10v.010',
-		play: 'M12 3a9 9 0 1 0 .010 0zM10 8.500v7l5.500-3.500z', moon: 'M20 14A8 8 0 1 1 10 4a6.500 6.500 0 0 0 10 10z', sun: 'M12 8a4 4 0 1 0 .010 0zM12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M5 19l1.700-1.700M17.300 6.700L19 5',
+		play: 'M12 3a9 9 0 1 0 .010 0zM10 8.500v7l5.500-3.500z', scales: 'M4 4h16v16H4zM8 8.500a5.500 5.500 0 0 1 8 0l-2.500 2.500h-3z', leaf: 'M5 19C4 10 10 5 20 4c0 10-5 15-13 13M5 21c1-5 4-8 9-10', moon: 'M20 14A8 8 0 1 1 10 4a6.500 6.500 0 0 0 10 10z', sun: 'M12 8a4 4 0 1 0 .010 0zM12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M5 19l1.700-1.700M17.300 6.700L19 5',
 		away: 'M6 21V4h8v17M4 21h12M17 12h5M19.500 9.500L22 12l-2.500 2.500', home: 'M4 11l8-7 8 7v9H4zM10 20v-5h4v5', star: 'M12 3l2.700 5.800 6.300.800-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.800z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4',
 		sensor: 'M12 11a1 1 0 1 0 .010 0zM8 8a5.600 5.600 0 0 0 0 8M16 8a5.600 5.600 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14', gear: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'
 	};
 	var tmDvAuto = {'💡': 'bulb', '🔌': 'plug', '🎚️': 'toggle', '🎛️': 'remote', '📺': 'tv', '🔊': 'speaker', '❄️': 'snow', '🌡️': 'temp', '💧': 'drop', '🌬️': 'fan', '🧹': 'vacuum', '🧺': 'washer', '🍽️': 'washer', '☕': 'kettle',
 		'🪟': 'curtain', '🚪': 'door', '📹': 'camera', '🐾': 'paw', '🧊': 'fridge', '📈': 'meter', '📟': 'sensor', '🎬': 'play'};
 	function tmDvSvg(path, size) { return '<svg width="' + (size || 21) + '" height="' + (size || 21) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>'; }
-	function tmYaBy(id) { return tmYa.devices.filter(function (d) { return d.id == id; })[0]; }
+	function tmYaBy(id) {
+		if (tmYaIsBle()) return tmBle.devices[id] && tmBleShape(tmBle.devices[id]);
+		return tmYa.devices.filter(function (d) { return d.id == id; })[0];
+	}
 	function tmYaCfg(d) { return tmYa.view.cards[d.id] || {}; }
 	function tmYaHas(list, id) { return tmYa.view[list].indexOf(id) >= 0; }
 	function tmYaMark(list, id, on) { tmYa.view[list] = tmYa.view[list].filter(function (x) { return x != id; }).concat(on ? [id] : []); }
 	function tmYaIconAuto(d) {
+		if (d.pic) return d.pic;
 		if (d.type == 'sensor') {
 			var keys = d.sensors.map(function (s) { return s.key; }).join(' ');
 			var kind = [[/(^| )(open|doorcontact)/, 'door'], [/leak|watersensor/, 'drop'], [/smoke|gas|(^| )co(_|$| )/, 'smoke'], [/motion|pir|presence/, 'motion'], [/temp/, 'temp'], [/humidity/, 'drop']].filter(function (x) { return x[0].test(keys); })[0];
@@ -6252,15 +6267,16 @@
 	}
 	function tmYaNumber(c, v) { return v === '' || isNaN(v) ? '—' : +(+v).toFixed(2) + (c.unit ? ' ' + c.unit : ''); }
 	// a number with a unit speaks for itself, other readings need their names
-	function tmYaRead(s) { return s.alert == 'level' ? s.name + ': ' + s.text : /^-?[\d.]+ \S/.test(s.text) || /^(open|doorcontact)/.test(s.key) ? s.text : s.name + ': ' + s.text; }
+	function tmYaRead(s) { return s.alert == 'level' ? s.name + ': ' + s.text : /^-?[\d.,]+[ \u00a0]\S/.test(s.text) || /^(open|doorcontact)/.test(s.key) ? s.text : s.name + ': ' + s.text; }
 	function tmYaReads(d) {
-		return d.sensors.map(function (s) { return {key: 's.' + s.key, name: s.name, text: s.text, line: tmYaRead(s), chart: s.chart}; }).concat(d.controls.filter(function (c) { return c.type == 'range' || c.type == 'list' || c.type == 'toggle'; }).map(function (c) {
+		return d.sensors.map(function (s) { return {key: 's.' + s.key, name: s.name, text: s.text, line: tmYaRead(s), chart: s.chart, who: s.who}; }).concat(d.controls.filter(function (c) { return c.type == 'range' || c.type == 'list' || c.type == 'toggle'; }).map(function (c) {
 			var v = tmYaValue(c.id, c.value), item = c.items && c.items.filter(function (i) { return i.value == v; })[0];
 			var text = c.type == 'range' ? tmYaNumber(c, v) : (c.type == 'toggle' ? (v == 1 ? tmText.yaIsOn : tmText.yaIsOff) : (item ? item.title : '—'));
 			return {key: 'c.' + c.key, name: c.name, text: text, line: c.type == 'range' && c.unit ? text : c.name + ': ' + text, chart: 0};
 		}));
 	}
 	function tmYaLine(d, now) {
+		if (d.line) return d.line;
 		if (!d.online) return tmText.yaOffline;
 		var show = tmYaCfg(d).show || [], parts = [];
 		if (show.length) parts = tmYaReads(d).filter(function (r) { return show.indexOf(r.key) >= 0; }).map(function (r) { return r.line; });
@@ -6420,7 +6436,7 @@
 		tmYaFill(el, d, now);
 		if (size == 'wide') {
 			var read = cfg.graph && tmYaReads(d).filter(function (r) { return r.key == cfg.graph && r.chart; })[0];
-			if (read) el.appendChild(tmYaSpark(read.chart, d.title + ' · ' + read.name));
+			if (read) el.appendChild(tmYaSpark(read.chart, d.title + ' · ' + read.name, read.who));
 			else if (d.station) {
 				[['prev', tmText.musPrev], ['next', tmText.musNext]].forEach(function (x) { el.appendChild(tmMusButton(x[0], x[1], function () { tmYaPost('station', d.id, '', x[0]); })); });
 				el.insertBefore(tmMusButton(now.on ? 'pause' : 'play', now.on ? tmText.pause : tmText.play, function () { tmYaFlip(d.id); }), el.lastChild);
@@ -6482,7 +6498,7 @@
 			b.type = 'button';
 			b.appendChild(tmYaPic(x.d, x.now));
 			text.appendChild(tmEl('b', '', x.d.title + (x.d.room ? ' · ' + x.d.room : '')));
-			text.appendChild(tmEl('span', '', x.now.alerts.map(tmYaRead).join(' · ') + (x.d.online ? '' : ' · ' + tmText.yaOffline)));
+			text.appendChild(tmEl('span', '', x.now.alerts.map(tmYaRead).join(' · ') + (x.d.online ? '' : ' · ' + (x.d.ago || tmText.yaOffline))));
 			b.appendChild(text);
 			b.addEventListener('click', function () { tmYaSheetOpen(x.d.id); });
 			box.appendChild(b);
@@ -6496,23 +6512,24 @@
 		return box;
 	}
 	// the last day in a small picture, asked once in five minutes
-	function tmYaGraph(id) {
+	function tmYaGraph(id, who) {
 		var ya = tmYa, g = ya.graphs[id];
 		if (!g || Date.now() - g.at > 300000) {
 			g = ya.graphs[id] = {at: Date.now(), data: g ? g.data : null};
-			tmFetch(tmUrl('ajax=1&mode=' + ya.kind + '_history&id=' + id + '&hours=24'), {credentials: 'same-origin', cache: 'no-store'}, 20000).then(function (r) { return r.json(); }).then(function (res) {
-				g.data = res.points && res.points.length > 1 ? res : null;
+			(ya.kind == 'bluetooth' ? tmBleHistory(id, 24, who) : tmFetch(tmUrl('ajax=1&mode=' + ya.kind + '_history&id=' + id + '&hours=24'), {credentials: 'same-origin', cache: 'no-store'}, 20000).then(function (r) { return r.json(); })).then(function (res) {
+				var p = res.points || [];
+				g.data = p.length > 1 && (ya.kind != 'bluetooth' || p[p.length - 1][0] - p[0][0] > 900) ? res : null; // not a dot of a sensor that is heard for the first time
 				if (ya == tmYa) tmYaDraw();
 			}).catch(function () {});
 		}
 		return g.data;
 	}
-	function tmYaSpark(id, title) {
-		var b = tmEl('button', 'tg-dv-spark'), d = tmYaGraph(id), path = '', pen = false, w = 200, h = 40;
+	function tmYaSpark(id, title, who) {
+		var b = tmEl('button', 'tg-dv-spark'), d = tmYaGraph(id, who), path = '', pen = false, w = 200, h = 40;
 		b.type = 'button';
 		b.title = tmText.yaChart;
 		b.setAttribute('aria-label', tmText.yaChart + ': ' + title);
-		b.addEventListener('click', function () { tmYaChartOpen(id, title); });
+		b.addEventListener('click', function () { tmYaChartOpen(id, title, '', who); });
 		if (!d) { b.innerHTML = tmYaIcon; b.classList.add('tg-dv-wait'); return b; }
 		var span = d.max - d.min || 1, flat = d.max == d.min;
 		d.points.forEach(function (p) {
@@ -6586,6 +6603,7 @@
 		if (!s) return;
 		if (!d || tmCurrent != tmYa.kind) { tmYaSheetClose(); return; }
 		if (s.page != 'device') { if (s.sig != s.page) { s.sig = s.page; tmYaCardSetup(d); } return; }
+		if (tmYaIsBle()) { tmBleSheet(s, d); return; }
 		var use = document.activeElement;
 		if (s.sig && s.sig != 'setup' && s.body.contains(use) && /^(INPUT|SELECT)$/.test(use.tagName)) return;
 		var card = tmYaCard(d, true), cfg = tmYaCfg(d), reads = tmYaReads(d), fav = tmYaHas('fav', d.id), hidden = tmYaHas('hidden', d.id);
@@ -6686,9 +6704,9 @@
 		var rest = part(tmText.yaActs, '');
 		if (now.can && tiles) choice(rest, tmText.yaTap, [['', now.can == 'run' ? tmText.tuRun : tmText.yaTapFlip], ['open', tmText.yaTapOpen]], cfg().tap || '', function (v) { set('tap', v); });
 		if (now.can == 'on') flag(rest, tmText.yaAsk, !!cfg().ask, function (on) { set('ask', on ? 1 : 0); });
-		flag(rest, tmText.yaFavAdd, tmYaHas('fav', d.id), function (on) { tmYaMark('fav', d.id, on); save(); });
+		if (!tmYaIsBle()) flag(rest, tmText.yaFavAdd, tmYaHas('fav', d.id), function (on) { tmYaMark('fav', d.id, on); save(); });
 		if (d.sensors.length) flag(rest, tmText.yaWatch, !cfg().quiet, function (on) { set('quiet', on ? 0 : 1); });
-		flag(rest, tmText.yaHide, tmYaHas('hidden', d.id), function (on) { tmYaMark('hidden', d.id, on); save(); });
+		if (!tmYaIsBle()) flag(rest, tmText.yaHide, tmYaHas('hidden', d.id), function (on) { tmYaMark('hidden', d.id, on); save(); });
 		var foot = tmEl('div', 'tg-dv-foot');
 		foot.appendChild(tmYaButton(tmText.yaCardReset, function () { delete tmYa.view.cards[d.id]; save(); tmYaCardSetup(tmYaBy(d.id) || d); }));
 		body.appendChild(foot);
@@ -8348,7 +8366,7 @@
 	}
 	// "Bluetooth nearby": only in the Android app (majordomo-messenger 1.10.0), it listens while the chat is on the screen
 	// and gives raw advertisements {mac, rssi, name, sd: {uuid: hex}, md: {maker: hex}}; they are decoded here
-	var tmBle = {devices: {}, order: 0, state: '', on: false, beat: 0, edit: null, open: {}, own: {}, cards: {}};
+	var tmBle = {devices: {}, order: 0, state: '', on: false, beat: 0, edit: null, rows: {}, own: {}, cards: {}};
 	try { tmBle.own = JSON.parse(localStorage.getItem('tm_ble')) || {}; } catch (e) { tmBle.own = {}; }
 	function tmBleOwn(mac, change) {
 		var own = Object.assign({}, tmBle.own[mac], change);
@@ -9089,25 +9107,90 @@
 		});
 		el.appendChild(form);
 	}
-	// a card is rebuilt only when its parts change, otherwise a redraw would eat a tap; the numbers are changed in place
+	// The main readings first, whatever order they have come in
+	function tmBleKeys(values) {
+		var all = Object.keys(tmBleNames), at = function (k) { var kind = k.split('#')[0]; return /^(water_m3|gas_volume)$/.test(kind) ? -1 : all.indexOf(kind) + (/^(battery|voltage)/.test(kind) ? 1000 : 0); };
+		return Object.keys(values).sort(function (a, b) { return at(a) - at(b) || (a < b ? -1 : 1); });
+	}
+	// The device in the shape of the other device chats, for the tile, the row and the window
+	function tmBleShape(d) {
+		var own = tmBle.own[d.mac] || {}, main = tmBleMain(d), shown = d.live || d.values, keys = tmBleKeys(shown), fresh = d.at && !d.old && Date.now() - d.at < tmBleGap * 1000, has = function (re) { return keys.some(function (k) { return re.test(k); }); };
+		var x = {id: d.mac, title: tmBleTitle(d), room: '', house: '', type: 'sensor', icon: '📟', online: main && !fresh ? 0 : 1, pin: own.pin ? 1 : 0, controls: [], sensors: main ? keys.map(function (k) {
+			var v = tmBleValue(k, shown[k]), kind = k.split('#')[0], s = {key: k.replace('#', '-'), name: v.name, text: v.text, chart: /^(button|dimmer)$/.test(kind) ? 0 : d.mac + '/' + k, who: tmBleChartWho(d, k)};
+			if (/^(temperature|humidity|weight|weight_lb|water_m3|gas_volume)$/.test(kind)) { s.kind = kind; s.number = shown[k]; }
+			if (shown[k] && /^(opening|leak|smoke|gas|co|problem|tamper)$/.test(kind)) s.alert = 'state';
+			else if ((kind == 'battery_low' && shown[k]) || (kind == 'battery' && shown[k] <= 15)) s.alert = 'level';
+			return s;
+		}) : []};
+		x.pic = d.scale || has(/^weight/) ? 'scales' : (has(/^(water_m3|gas_volume|energy)/) ? 'meter' : (has(/^(soil_)?moisture|^conductivity/) ? 'leaf' : (has(/^button|^dimmer/) ? 'remote' : (d.need ? 'lock' : (main ? '' : 'sensor')))));
+		if (!fresh) x.ago = tmBleAgo(d);
+		if (!main) x.line = tmBleSub(d);
+		else if (d.live) x.line = x.sensors.slice(0, 1).map(tmYaRead).concat(tmText.btWeighing).join(' · ');
+		else if (d.need || !keys.length) x.line = d.need == 'key' ? (d.model == 'aTick' ? tmText.btPinLine : tmText.btKeyLine) : tmBleNote(d) || tmBleAgo(d);
+		else if (!fresh) x.line = [tmYaLine(Object.assign({}, x, {online: 1}), {alerts: []}), tmBleAgo(d)].filter(Boolean).join(' · ');
+		return x;
+	}
+	function tmBleChartWho(d, k) { return /^(weight|weight_lb|impedance)$/.test(k) && tmBlePeople.length ? d.who || tmBleWho(tmBleKg(d.values)) : ''; }
+	// The window: it is heard every second, so what may be pressed is rebuilt only when its parts change
+	function tmBleSheet(s, x) {
+		var d = tmBle.devices[s.id], own = tmBle.own[d.mac] || {}, main = tmBleMain(d), cfg = tmYaCfg(x);
+		if (!s.sig) tmBle.edit = null;
+		var reads = tmYaReads(x).filter(function (r) { return r.chart; }), read = reads.filter(function (r) { return r.key == cfg.graph; })[0] || reads[0];
+		var spark = read && !tmBle.edit && tmYaGraph(read.chart, read.who) ? tmYaSpark(read.chart, x.title + ' · ' + read.name, read.who) : null;
+		var sig = JSON.stringify([x.title, main, own, d.need, !!d.sensor, Object.keys(d.values).length > 0, !!tmBle.edit, read && read.key, spark && spark.innerHTML]);
+		var card = tmBleCard(d); // may change tmBle.edit of the others only
+		if (s.sig != sig || s.card != card) {
+			var top = s.body.scrollTop, use = s.body.contains(document.activeElement) ? document.activeElement : null, n = use ? Array.prototype.indexOf.call(s.body.querySelectorAll('button'), use) : -1;
+			s.sig = sig;
+			tmYaSheetHead(x.title, '…');
+			s.sub = s.head.querySelector('.tg-dv-text span');
+			s.now = null;
+			tmBlePlace(s.body, [card]);
+			s.card = card;
+			if (spark) {
+				var day = tmEl('div', 'tg-dv-day'), note = tmEl('div');
+				note.appendChild(tmEl('span', '', read.name + ', ' + tmText.yaDay.toLowerCase()));
+				s.now = note.appendChild(tmEl('b', ''));
+				day.appendChild(note);
+				day.appendChild(spark);
+				s.body.appendChild(day);
+			}
+			if (!tmBle.edit) s.body.appendChild(tmBleActs(s, d, own, main));
+			s.body.appendChild(tmEl('div', 'tg-ble-note', d.mac));
+			s.body.scrollTop = top;
+			if (use && !use.isConnected && n >= 0) { use = s.body.querySelectorAll('button')[n]; if (use) use.focus({preventScroll: true}); }
+		}
+		tmNetPut(s.sub, tmBleSub(d));
+		if (s.now) tmNetPut(s.now, read.text);
+	}
+	function tmBleActs(s, d, own, main) {
+		var foot = tmEl('div', 'tg-dv-foot'), add = function (text, run) { foot.appendChild(tmYaButton(text, run)); }, turn = function (change) { tmBleOwn(d.mac, change); tmYa.rank = null; tmBleDraw(); }, edit = function (what) { tmBle.edit = {mac: d.mac, what: what}; tmBleDraw(); };
+		add(own.pin ? tmText.btUnpin : tmText.btPin, function () { turn({pin: own.pin ? 0 : 1, hide: 0, as: own.pin ? '' : d.name, m: own.pin ? '' : d.model}); if (!(tmBle.own[d.mac] || {}).pin) tmGiveForget('bluetooth', d.mac); tmToolAgain(); });
+		if (main) add(tmText.yaCardView, function () { s.page = 'setup'; tmYaSheetDraw(); s.box.focus({preventScroll: true}); });
+		if (Object.keys(d.values).length) add(tmText.shareTo, function () { tmYaSheetClose(); tmBleSend(d); });
+		add(tmText.btRename, function () { edit('name'); });
+		if (own.key || d.need) add(tmText.btKey, function () { edit('key'); });
+		if (d.sensor) add(own.hide ? tmText.btShow : tmText.btHide, function () { turn({hide: own.hide ? 0 : 1, pin: 0}); });
+		if (d.sensor) add(tmText.btClear, function () {
+			tmAsk(tmText.btClearAsk.replace('%s', tmBleTitle(d)), tmText.outDelete, function () {
+				Object.keys(tmBleLast).forEach(function (k) { if (k.indexOf(d.mac + '/') == 0) delete tmBleLast[k]; });
+				tmYaKinds.bluetooth.graphs = {};
+				tmBleStore(function (s) { return s.delete(tmBleOf(d.mac)); }).then(tmBleDraw);
+			});
+		});
+		return foot;
+	}
+	// The readings in the window; they are changed in place
 	function tmBleCard(d) {
-		var own = tmBle.own[d.mac] || {}, shown = d.live || d.values, keys = Object.keys(shown), edit = tmBle.edit && tmBle.edit.mac == d.mac ? tmBle.edit.what : '';
-		var other = !tmBleMain(d), open = other && !!tmBle.open[d.mac], sig = JSON.stringify([edit == 'person' ? 0 : keys, own.pin, own.hide, own.name, own.key, edit, d.need, !!d.sensor, other, open]), card = tmBle.cards[d.mac];
+		var own = tmBle.own[d.mac] || {}, shown = d.live || d.values, keys = tmBleKeys(shown), edit = tmBle.edit && tmBle.edit.mac == d.mac ? tmBle.edit.what : '';
+		var other = !tmBleMain(d), sig = JSON.stringify([edit == 'person' ? 0 : keys, own.pin, own.hide, own.name, own.key, edit, d.need, !!d.sensor, other]), card = tmBle.cards[d.mac];
 		var kg = tmBleKg(d.values), body = kg && !d.live && !other && ('impedance' in d.values || tmBlePeople.length);
 		if (body && !d.who && tmBlePeople.length) d.who = tmBleWho(kg);
 		sig += edit == 'person' ? tmBle.edit.id : (body ? JSON.stringify([d.who, Object.keys(tmBleBodyOf(d)), tmBlePeople.map(function (x) { return [x.id, x.name, x.sex, x.born, x.height]; })]) : '');
 		if (!card || card.sig != sig) {
-			var el = tmEl('div', 'tg-ya-card'), head = tmEl('div', 'tg-ya-head'), name = tmEl('div', 'tg-ya-name');
-			card = {sig: sig, el: el, values: {}, title: tmEl('div', ''), sub: tmEl('span', ''), note: tmEl('div', 'tg-ble-note')};
+			var el = tmEl('div', 'tg-ya-card');
+			card = {sig: sig, el: el, values: {}, note: tmEl('div', 'tg-ble-note')};
 			tmBle.cards[d.mac] = card;
-			head.appendChild(tmEl('div', 'tg-ya-icon', own.pin ? '📌' : (d.scale || 'weight' in d.values ? '⚖️' : ('water_m3' in d.values || 'gas_volume' in d.values ? '📈' : ('temperature' in d.values ? '🌡️' : '📶')))));
-			name.appendChild(card.title);
-			name.appendChild(card.sub);
-			head.appendChild(name);
-			var more = tmBleButton(head, '⋯', function () { tmBle.edit = edit ? null : {mac: d.mac, what: 'menu'}; tmBleDraw(); }, 'tg-ble-more');
-			more.setAttribute('aria-label', tmText.btMore);
-			more.setAttribute('aria-expanded', edit ? 'true' : 'false');
-			el.appendChild(head);
 			if (keys.length) {
 				var box = tmEl('div', 'tg-ya-sensors');
 				keys.forEach(function (k) {
@@ -9118,7 +9201,7 @@
 						chip.type = 'button';
 						chip.title = tmText.yaChart;
 						chip.insertAdjacentHTML('beforeend', tmYaIcon);
-						chip.addEventListener('click', function () { tmYaChartOpen(d.mac + '/' + k, tmBleTitle(d) + ' · ' + tmBleValue(k, 0).name, 'bluetooth', /^(weight|weight_lb|impedance)$/.test(k) && tmBlePeople.length ? d.who || tmBleWho(tmBleKg(d.values)) : ''); });
+						chip.addEventListener('click', function () { tmYaChartOpen(d.mac + '/' + k, tmBleTitle(d) + ' · ' + tmBleValue(k, 0).name, 'bluetooth', tmBleChartWho(d, k)); });
 					}
 					box.appendChild(chip);
 					card.values[k] = b;
@@ -9128,33 +9211,12 @@
 			el.appendChild(card.note);
 			if (edit == 'person') tmBlePersonForm(d, el);
 			else if (body) tmBleBodyDraw(d, card, el);
-			if (other) {
-				tmBleButton(el, tmText.btPackets + (open ? ' ▴' : ' ▾'), function () { if (open) delete tmBle.open[d.mac]; else tmBle.open[d.mac] = 1; tmBleDraw(); }, 'tg-ya-more').setAttribute('aria-expanded', open ? 'true' : 'false');
-				if (open) {
-					card.packs = tmEl('div', 'tg-ble-packs');
-					el.appendChild(card.packs);
-					var share = tmEl('div', 'tg-ya-row');
-					tmBleButton(share, tmText.shareTo, function () { tmAppShare({text: tmBleTitle(d) + '\n' + d.mac + '\n\n' + tmBlePacks(d), items: []}); });
-					el.appendChild(share);
-				}
-			}
-			if (edit == 'menu') {
-				var row = tmEl('div', 'tg-ya-row tg-ya-buttons'), turn = function (change) { tmBleOwn(d.mac, change); tmBle.edit = null; tmBleDraw(); };
-				if (Object.keys(d.values).length) tmBleButton(row, tmText.shareTo, function () { tmBle.edit = null; tmBleDraw(); tmBleSend(d); });
-				tmBleButton(row, tmText.btRename, function () { tmBle.edit = {mac: d.mac, what: 'name'}; tmBleDraw(); });
-				tmBleButton(row, own.pin ? tmText.btUnpin : tmText.btPin, function () { turn({pin: own.pin ? 0 : 1, hide: 0, as: own.pin ? '' : d.name, m: own.pin ? '' : d.model}); if (!(tmBle.own[d.mac] || {}).pin) tmGiveForget('bluetooth', d.mac); tmToolAgain(); });
-				if (own.key || d.need) tmBleButton(row, tmText.btKey, function () { tmBle.edit = {mac: d.mac, what: 'key'}; tmBleDraw(); });
-				if (d.sensor) tmBleButton(row, own.hide ? tmText.btShow : tmText.btHide, function () { turn({hide: own.hide ? 0 : 1, pin: 0}); });
-				if (d.sensor) tmBleButton(row, tmText.btClear, function () {
-					tmAsk(tmText.btClearAsk.replace('%s', tmBleTitle(d)), tmText.outDelete, function () {
-						Object.keys(tmBleLast).forEach(function (k) { if (k.indexOf(d.mac + '/') == 0) delete tmBleLast[k]; });
-						tmBleStore(function (s) { return s.delete(tmBleOf(d.mac)); });
-						tmBle.edit = null;
-						tmBleDraw();
-					});
-				});
-				el.appendChild(row);
-				el.appendChild(tmEl('div', 'tg-ble-note', d.mac));
+			if (other && !edit) {
+				el.appendChild(tmEl('div', 'tg-dv-label', tmText.btPackets));
+				card.packs = el.appendChild(tmEl('div', 'tg-ble-packs'));
+				var share = tmEl('div', 'tg-ya-row');
+				tmBleButton(share, tmText.shareTo, function () { tmAppShare({text: tmBleTitle(d) + '\n' + d.mac + '\n\n' + tmBlePacks(d), items: []}); });
+				el.appendChild(share);
 			}
 			if (edit == 'name' || edit == 'key') {
 				var form = tmEl('form', 'tg-ya-row'), input = tmEl('input', '');
@@ -9169,6 +9231,7 @@
 				var save = tmEl('button', 'tg-ya-btn', tmText.btSave);
 				save.type = 'submit';
 				form.appendChild(save);
+				tmBleButton(form, tmText.btCancel, function () { tmBle.edit = null; tmBleDraw(); });
 				form.addEventListener('submit', function (e) {
 					e.preventDefault();
 					var v = input.value.trim();
@@ -9186,8 +9249,6 @@
 			}
 		}
 		var put = function (el, text) { if (el.textContent != text) el.textContent = text; };
-		put(card.title, tmBleTitle(d));
-		put(card.sub, tmBleSub(d));
 		put(card.note, tmBleNote(d));
 		// not while the text is being selected
 		var mark = window.getSelection();
@@ -9238,12 +9299,16 @@
 	function tmRenderBle() {
 		var list = document.getElementById('tm_list');
 		if (!list.querySelector('.tg-ble')) {
+			tmYa = tmYaKinds.bluetooth;
+			tmYa.sig = '';
+			tmYa.edit = tmYa.setup = false;
+			tmYa.rank = null;
 			list.innerHTML = '';
 			var box = tmEl('div', 'tg-rss tg-ya tg-ble');
 			box.appendChild(tmEl('div', 'tg-ya-note'));
 			list.appendChild(box);
-			tmBle.main = tmFold('ble', [tmEl('div', 'tg-ya-grid')]);
-			tmBle.rest = tmFold('bleothers', [tmEl('div', 'tg-ya-grid')], tmBleDraw);
+			list.appendChild(tmEl('div', 'tg-rss tg-ya tg-dvs'));
+			tmBle.rest = tmFold('bleothers', [tmEl('div', 'tg-dv-rows tg-dvs-rest')], tmBleDraw);
 			list.scrollTop = 0;
 		}
 		tmBleWatch();
@@ -9253,12 +9318,12 @@
 	function tmBleForget() {
 		var now = Date.now();
 		Object.keys(tmBle.devices).forEach(function (mac) {
-			if (!tmBle.devices[mac].sensor && !tmBle.own[mac] && !tmBle.open[mac] && now - tmBle.devices[mac].at > 60000 && !(tmBle.edit && tmBle.edit.mac == mac)) { delete tmBle.devices[mac]; delete tmBle.cards[mac]; }
+			if (!tmBle.devices[mac].sensor && !tmBle.own[mac] && !(tmYaSheet && tmYaSheet.id == mac) && now - tmBle.devices[mac].at > 60000 && !(tmBle.edit && tmBle.edit.mac == mac)) { delete tmBle.devices[mac]; delete tmBle.cards[mac]; delete tmBle.rows[mac]; }
 		});
 	}
 	function tmBleDraw() {
 		var box = document.querySelector('#tm_list .tg-ble');
-		if (!box) return;
+		if (!box || !tmYaIsBle()) return;
 		var now = Date.now();
 		// a pinned one is in the list from the start; those that change addresses would pile up
 		Object.keys(tmBle.own).forEach(function (mac) { 
@@ -9285,12 +9350,21 @@
 			}
 			note.style.display = text ? '' : 'none';
 		}
-		tmBle.main.title(tmText.tlSensors + ': ' + main.length);
-		tmBle.main.show(main.length);
-		tmBlePlace(tmBle.main.els[0], main.map(tmBleCard));
+		box.style.display = text ? '' : 'none';
+		tmYa.devices = main.map(tmBleShape);
+		var dvs = document.querySelector('#tm_list .tg-dvs');
+		if (main.length) tmYaDraw();
+		else { if (dvs.firstChild) { dvs.innerHTML = ''; tmYa.sig = ''; } tmYaSheetDraw(); }
 		tmBle.rest.title(tmText.btOthers + ': ' + rest.length);
-		tmBle.rest.show(rest.length);
-		tmBlePlace(tmBle.rest.els[0], tmFoldOpen('bleothers') ? rest.map(tmBleCard) : []);
+		tmBle.rest.show(rest.length && !tmYa.edit);
+		tmBlePlace(tmBle.rest.els[0], tmFoldOpen('bleothers') ? rest.map(function (d) {
+			var old = tmBle.rows[d.mac], x = tmBleShape(d);
+			if (old && (old.tmOf == JSON.stringify(x) || (tmYaPressed && old.contains(tmYaPressed)))) return old;
+			var row = tmYaRow(x), use = old && old.contains(document.activeElement);
+			row.tmOf = JSON.stringify(x);
+			if (use) setTimeout(function () { if (row.isConnected) row.querySelector('button').focus({preventScroll: true}); }, 0);
+			return tmBle.rows[d.mac] = row;
+		}) : []);
 		tmBleBackDraw();
 	}
 
