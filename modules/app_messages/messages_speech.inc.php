@@ -70,6 +70,17 @@ function messagesSpeechLang($config)
     return in_array($lang, array('ru', 'uk', 'en'), true) ? $lang : '';
 }
 
+// the same, or the language of the site
+function messagesSpeechLangUse($config)
+{
+    $lang = messagesSpeechLang($config);
+    if ($lang == '') {
+        $site = defined('SETTINGS_SITE_LANGUAGE') ? SETTINGS_SITE_LANGUAGE : '';
+        $lang = $site == 'ru' ? 'ru' : ($site == 'ua' || $site == 'uk' ? 'uk' : 'en');
+    }
+    return $lang;
+}
+
 // Unpack a .gz by portions, the whole file appears at once
 function messagesSpeechUnpack($from, $to)
 {
@@ -159,11 +170,7 @@ function messagesSpeechText($wav, $config)
     if (!messagesSpeechReady()) {
         return array('', 'run');
     }
-    $lang = messagesSpeechLang($config);
-    if ($lang == '') {
-        $site = defined('SETTINGS_SITE_LANGUAGE') ? SETTINGS_SITE_LANGUAGE : '';
-        $lang = $site == 'ru' ? 'ru' : ($site == 'ua' || $site == 'uk' ? 'uk' : 'en');
-    }
+    $lang = messagesSpeechLangUse($config);
     // one at a time: each takes about 100 MB of memory
     $lock = SQLSelectOne("SELECT GET_LOCK('messages_speech', 30) AS OK");
     if (empty($lock['OK'])) {

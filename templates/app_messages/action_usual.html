@@ -997,7 +997,7 @@
 	/* общий чат MajorDoMo и комнаты: текст и фото (что умеет ядро), без голосовых, видео и файлов */
 	.tg-text-only #tm_voice, .tg-text-only #tm_menu label:not(.tg-photo-item) { display: none; }
 	.tg-readonly { padding: 12px; text-align: center; font-size: 13px; color: var(--tg-muted); background: var(--tg-panel); border-top: 1px solid var(--tg-border); display: none; }
-	.tg-recording #tm_attach, .tg-recording #tm_emoji, .tg-recording #tm_text, .tg-recording #tm_voice { display: none; }
+	.tg-recording #tm_attach, .tg-recording #tm_emoji, .tg-recording #tm_text, .tg-recording #tm_dictate, .tg-recording #tm_voice { display: none; }
 	.tg-status { font-size: 12px; color: var(--tg-muted); padding: 2px 12px; background: var(--tg-panel); }
 	.tg-status:empty { display: none; }
 	.tg-placeholder { flex: 1; display: flex; align-items: center; justify-content: center; }
@@ -1301,6 +1301,7 @@
 				<button type="button" class="tg-icon" id="tm_attach" title="<#LANG_MESSAGES_ATTACH#>"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 				<textarea name="message" id="tm_text" rows="1" placeholder="<#LANG_MESSAGES_MESSAGE_TEXT#>"></textarea>
 				<button type="button" class="tg-icon" id="tm_emoji" title="<#LANG_MESSAGES_EMOJI#>"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><path d="M8 14.2a4.6 4.6 0 0 0 8 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+				<button type="button" class="tg-icon" id="tm_dictate" title="<#LANG_MESSAGES_SPEECH_DICTATE#>" aria-label="<#LANG_MESSAGES_SPEECH_DICTATE#>" style="display:none"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 10v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M16 5h4M18 5v14M16 19h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
 				<button type="button" class="tg-icon" id="tm_voice" title="<#LANG_MESSAGES_VOICE_ON_RECIPIENT#>"></button>
 				<input type="hidden" name="voice" id="tm_voice_value" value="1">
 				<input type="hidden" name="mode" value="send_message">
@@ -1516,7 +1517,7 @@
 		yaLayout: '<#LANG_MESSAGES_YANDEX_LAYOUT#>', yaTiles: '<#LANG_MESSAGES_YANDEX_LAYOUT_TILES#>', yaRows: '<#LANG_MESSAGES_YANDEX_LAYOUT_ROWS#>', yaTip: '<#LANG_MESSAGES_YANDEX_TIP#>', yaGot: '<#LANG_MESSAGES_YANDEX_TIP_DONE#>', yaAttention: '<#LANG_MESSAGES_YANDEX_ATTENTION#>', yaFav: '<#LANG_MESSAGES_YANDEX_FAVOURITES#>', yaFavAdd: '<#LANG_MESSAGES_YANDEX_FAVOURITE_ADD#>', yaFavDel: '<#LANG_MESSAGES_YANDEX_FAVOURITE_DEL#>', yaCardView: '<#LANG_MESSAGES_YANDEX_CARD#>', yaCardReset: '<#LANG_MESSAGES_YANDEX_CARD_RESET#>', yaSize: '<#LANG_MESSAGES_YANDEX_SIZE#>', yaSizeTile: '<#LANG_MESSAGES_YANDEX_SIZE_TILE#>', yaSizeWide: '<#LANG_MESSAGES_YANDEX_SIZE_WIDE#>', yaSizeFull: '<#LANG_MESSAGES_YANDEX_SIZE_FULL#>', yaIcon: '<#LANG_MESSAGES_YANDEX_ICON#>', yaIconAuto: '<#LANG_MESSAGES_YANDEX_ICON_AUTO#>', yaShow: '<#LANG_MESSAGES_YANDEX_SHOW#>', yaShowHelp: '<#LANG_MESSAGES_YANDEX_SHOW_HELP#>', yaGraph: '<#LANG_MESSAGES_YANDEX_GRAPH#>', yaNoGraph: '<#LANG_MESSAGES_YANDEX_GRAPH_NONE#>', yaActs: '<#LANG_MESSAGES_YANDEX_ACTIONS#>', yaSwitch: '<#LANG_MESSAGES_YANDEX_SWITCH#>', yaTap: '<#LANG_MESSAGES_YANDEX_TAP#>', yaTapFlip: '<#LANG_MESSAGES_YANDEX_TAP_SWITCH#>', yaTapOpen: '<#LANG_MESSAGES_YANDEX_TAP_OPEN#>', yaAsk: '<#LANG_MESSAGES_YANDEX_ASK#>', yaAskOff: '<#LANG_MESSAGES_YANDEX_ASK_TEXT#>', yaAskYes: '<#LANG_MESSAGES_YANDEX_ASK_YES#>', yaWatch: '<#LANG_MESSAGES_YANDEX_WATCH#>', yaHide: '<#LANG_MESSAGES_YANDEX_HIDE#>', yaUnhide: '<#LANG_MESSAGES_YANDEX_UNHIDE#>', yaHidden: '<#LANG_MESSAGES_YANDEX_HIDDEN#>', yaIsOn: '<#LANG_MESSAGES_YANDEX_IS_ON#>', yaIsOff: '<#LANG_MESSAGES_YANDEX_IS_OFF#>', yaIdle: '<#LANG_MESSAGES_YANDEX_IDLE#>', yaLess: '<#LANG_MESSAGES_YANDEX_LESS#>', yaGreater: '<#LANG_MESSAGES_YANDEX_GREATER#>', yaRest: '<#LANG_MESSAGES_YANDEX_REST#>', yaStarted: '<#LANG_MESSAGES_YANDEX_STARTED#>', yaClose: '<#LANG_MESSAGES_MUSIC_CLOSE#>',
 		yaOrder: '<#LANG_MESSAGES_YANDEX_ORDER#>', yaOrderHelp: '<#LANG_MESSAGES_YANDEX_ORDER_HELP#>', yaOrderDone: '<#LANG_MESSAGES_YANDEX_ORDER_DONE#>', yaOrderReset: '<#LANG_MESSAGES_YANDEX_ORDER_RESET#>', yaOrderFailed: '<#LANG_MESSAGES_YANDEX_ORDER_FAILED#>', yaUp: '<#LANG_MESSAGES_YANDEX_UP#>', yaDown: '<#LANG_MESSAGES_YANDEX_DOWN#>',
 		yaNoHistory: '<#LANG_MESSAGES_YANDEX_NO_HISTORY#>', yaEmpty: '<#LANG_MESSAGES_YANDEX_EMPTY#>',
-		spBtn: '<#LANG_MESSAGES_SPEECH_BTN#>', spTitle: '<#LANG_MESSAGES_SPEECH_TITLE#>', spWait: '<#LANG_MESSAGES_SPEECH_WAIT#>', spNone: '<#LANG_MESSAGES_SPEECH_NONE#>', spBusy: '<#LANG_MESSAGES_SPEECH_BUSY#>', spLong: '<#LANG_MESSAGES_SPEECH_LONG#>', spFail: '<#LANG_MESSAGES_SPEECH_FAIL#>', spSay: '<#LANG_MESSAGES_SPEECH_SAY#>',
+		spBtn: '<#LANG_MESSAGES_SPEECH_BTN#>', spTitle: '<#LANG_MESSAGES_SPEECH_TITLE#>', spWait: '<#LANG_MESSAGES_SPEECH_WAIT#>', spNone: '<#LANG_MESSAGES_SPEECH_NONE#>', spBusy: '<#LANG_MESSAGES_SPEECH_BUSY#>', spLong: '<#LANG_MESSAGES_SPEECH_LONG#>', spFail: '<#LANG_MESSAGES_SPEECH_FAIL#>', spSay: '<#LANG_MESSAGES_SPEECH_SAY#>', spDone: '<#LANG_MESSAGES_SPEECH_DONE#>',
 		fdChats: '<#LANG_MESSAGES_FIND_CHATS#>', fdMessages: '<#LANG_MESSAGES_FIND_MESSAGES#>', fdNone: '<#LANG_MESSAGES_FIND_NONE#>', fdWait: '<#LANG_MESSAGES_FIND_WAIT#>', fdFail: '<#LANG_MESSAGES_FIND_FAIL#>', fdFar: '<#LANG_MESSAGES_FIND_FAR#>', fdMusic: '<#LANG_MESSAGES_FIND_MUSIC#>', fdMore: '<#LANG_MESSAGES_FIND_MORE#>',
 		cpColor: '<#LANG_MESSAGES_COLOR_TAB#>', cpWhite: '<#LANG_MESSAGES_COLOR_WHITE#>', cpBright: '<#LANG_MESSAGES_COLOR_BRIGHT#>', cpDone: '<#LANG_MESSAGES_MUSIC_DONE#>',
 		yaMore: '<#LANG_MESSAGES_YANDEX_MORE#>', yaText: '<#LANG_MESSAGES_YANDEX_TEXT#>', yaSay: '<#LANG_MESSAGES_YANDEX_SAY#>', yaDo: '<#LANG_MESSAGES_YANDEX_DO#>',
@@ -2521,7 +2522,7 @@
 		document.getElementById('tm_readonly').style.display = (chat.readonly && !tmToolChat(chat)) ? 'block' : 'none';
 		// почему нельзя писать: «Система» — только входящие; комната без других терминалов; не выполнен вход на сайт (общий чат)
 		document.getElementById('tm_readonly').textContent = chat.type == 'system' ? tmText.systemReadonly : (chat.empty ? tmText.roomEmpty : tmText.login);
-		if (chat.text_only && tmRec && !(keep && tmSpeechOn)) tmRecStop(null);
+		if (tmRec && (tmRec.dictate ? !keep : chat.text_only && !(keep && tmSpeechCan()))) tmRecStop(null);
 		tmSendIcon();
 		document.getElementById('tm_edit_group').style.display = (chat.type == 'group' && tmWho()) ? '' : 'none';
 		// меню ⋮ — у чатов терминалов (общий чат MajorDoMo и его комнаты ведёт ядро)
@@ -2849,11 +2850,17 @@
 	var tmSendBtn = document.getElementById('tm_send');
 	function tmMicMode() {
 		var chat = tmChat(tmCurrent);
-		if (chat && chat.text_only && !tmSpeechOn) return false;
+		if (chat && chat.text_only && !tmSpeechCan()) return false;
 		return !tmRec && !tmInput.value.trim() && !tmHasFiles();
 	}
 	function tmSendIcon() {
-		var mic = tmMicMode();
+		var mic = tmMicMode(), chat = tmChat(tmCurrent);
+		document.getElementById('tm_dictate').style.display = !tmRec && chat && !chat.text_only && tmRecSupported() && tmSpeechCan() ? '' : 'none';
+		if (tmRec && tmRec.dictate) {
+			tmSendBtn.title = tmText.spDone;
+			tmSendBtn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+			return;
+		}
 		tmSendBtn.title = mic ? ((tmChat(tmCurrent) || {}).text_only ? tmText.spSay : tmText.record) : tmText.send;
 		tmSendBtn.innerHTML = mic
 			? '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
@@ -2866,7 +2873,7 @@
 	function tmRecSupported() {
 		return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 	}
-	function tmRecStart() {
+	function tmRecStart(dictate) {
 		var status = document.getElementById('tm_status');
 		if (!tmRecSupported()) {
 			status.textContent = tmText.micHttps;
@@ -2883,7 +2890,7 @@
 				if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[i])) { type = types[i]; break; }
 			}
 			var recorder = type ? new MediaRecorder(stream, {mimeType: type}) : new MediaRecorder(stream);
-			var rec = {recorder: recorder, stream: stream, chunks: [], started: Date.now()};
+			var rec = {recorder: recorder, stream: stream, chunks: [], started: Date.now(), dictate: dictate === true};
 			recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) rec.chunks.push(ev.data); };
 			recorder.start();
 			tmRec = rec;
@@ -2920,7 +2927,7 @@
 	}
 	document.getElementById('tm_rec_cancel').addEventListener('click', function () { tmRecStop(null); });
 
-	// Speech to text, done by the server of MajorDoMo. A record of the browser as a WAV of 16 kHz, mono, 16 bit
+	// Speech to text. A record of the browser as a WAV of 16 kHz, mono, 16 bit
 	function tmSpeechWav(blob) {
 		return blob.arrayBuffer().then(function (data) {
 			var Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -2950,35 +2957,112 @@
 		return fetch(location.pathname, {method: 'POST', body: data, credentials: 'same-origin'}).then(function (r) { return r.json(); });
 	}
 	function tmSpeechError(code) { return {busy: tmText.spBusy, long: tmText.spLong}[code] || tmText.spFail; }
-	// a command by voice for the chat of MajorDoMo
-	function tmSpeechCommand(voice) {
+	// The Android app recognizes speech itself when its user has loaded the engine there; else the server does it
+	var tmSpeechWaits = {}, tmSpeechLang = '[#SPEECH_LANG#]';
+	function tmSpeechApp() {
+		try { return !!(window.MajordomoApp && MajordomoApp.speechHear && MajordomoApp.speechReady().split(',').indexOf(tmSpeechLang) >= 0); } catch (e) { return false; }
+	}
+	function tmSpeechCan() { return tmSpeechOn || tmSpeechApp(); }
+	function tmAppSpeech(answer) {
+		var wait = tmSpeechWaits[answer.id];
+		delete tmSpeechWaits[answer.id];
+		if (wait) wait(answer);
+	}
+	if (window.MajordomoApp && MajordomoApp.speechHear) { try { window.top.tmAppSpeech = tmAppSpeech; } catch (e) { window.tmAppSpeech = tmAppSpeech; } }
+	// a WAV goes to the app in parts; the answer is like the one of the server
+	function tmSpeechPhone(wav) {
+		var id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), size = 786432; // whole groups of base64
+		function part(from) {
+			if (from >= wav.size) return Promise.resolve();
+			return new Promise(function (done, fail) {
+				var reader = new FileReader();
+				reader.onload = function () { MajordomoApp.speechPart(id, reader.result.slice(reader.result.indexOf(',') + 1)); done(); };
+				reader.onerror = fail;
+				reader.readAsDataURL(wav.slice(from, from + size));
+			}).then(function () { return part(from + size); });
+		}
+		return part(0).then(function () {
+			return new Promise(function (done) {
+				var timer = setTimeout(function () { tmAppSpeech({id: id, error: 'run'}); }, 60000 + wav.size / 32);
+				tmSpeechWaits[id] = function (answer) { clearTimeout(timer); done({ok: answer.error ? 0 : 1, text: answer.text || '', error: answer.error}); };
+				MajordomoApp.speechHear(id, tmSpeechLang);
+			});
+		});
+	}
+	function tmSpeechHear(wav) {
+		if (!tmSpeechApp()) return tmSpeechAsk({wav: wav});
+		return tmSpeechPhone(wav).then(function (res) { return res.ok || !tmSpeechOn ? res : tmSpeechAsk({wav: wav}); });
+	}
+	// speech into the field: a command for the chat of MajorDoMo or a dictated message
+	function tmSpeechInput(voice, command) {
 		var key = tmCurrent, status = document.getElementById('tm_status');
 		status.textContent = tmText.spWait;
 		tmSendBtn.disabled = true;
-		tmSpeechWav(voice.blob).then(function (wav) { return tmSpeechAsk({wav: wav, command: 1}); }).then(function (res) {
-			if (!res.ok || !res.text) throw res.ok ? 'none' : res.error;
-			// another chat is open already: a command must not go there
-			if (tmCurrent != key) { tmToast(res.text); return; }
+		tmSpeechWav(voice.blob).then(tmSpeechHear).then(function (res) {
+			// MajorDoMo compares a command with its patterns: the full stop is not a part of it
+			var text = command ? (res.text || '').replace(/[\s.?!…]+$/, '') : res.text;
+			if (!res.ok || !text) throw res.ok ? 'none' : res.error;
+			// another chat is open already: the words must not go there
+			if (tmCurrent != key) { tmToast(text); return; }
 			var typed = tmInput.value.trim();
-			tmInput.value = (typed ? typed + ' ' : '') + res.text;
+			tmInput.value = (typed ? typed + ' ' : '') + text;
 			tmGrow();
 			tmSendBtn.disabled = false;
 			status.textContent = '';
-			if (tmSpeechSend && !typed) tmSend(null); else tmInput.focus();
+			if (command && tmSpeechSend && !typed) tmSend(null); else tmInput.focus();
 		}).catch(function (e) {
 			tmToast(e === 'none' ? tmText.spNone : tmSpeechError(e));
 		}).then(function () {
-			if (status.textContent == tmText.spWait) { status.textContent = ''; tmSendBtn.disabled = false; }
+			if (status.textContent == tmText.spWait) status.textContent = '';
+			tmSendBtn.disabled = false;
 			tmSendIcon();
 		});
 	}
-	// the text under a voice message, or the button that asks for it
+	document.getElementById('tm_dictate').addEventListener('click', function () {
+		if (!tmRec && !tmSendBtn.disabled) tmRecStart(true);
+	});
+	// the text under a voice message, or the button that asks for it.
+	// Recognized by this phone: of one's own message it is kept on the server for everyone, of another's - only here
 	var tmSpeechTexts = {}, tmSpeechBusy = {};
+	try { tmSpeechTexts = JSON.parse(localStorage.getItem('tm_speech_texts')) || {}; } catch (e) { }
+	function tmSpeechKeep(m, text) {
+		tmSpeechTexts[m.sound] = text;
+		if (!m.incoming && !m.forwarded) tmSpeechSave(m.id, text);
+		var all = Object.keys(tmSpeechTexts);
+		all.slice(0, Math.max(0, all.length - 200)).forEach(function (k) { delete tmSpeechTexts[k]; });
+		try { localStorage.setItem('tm_speech_texts', JSON.stringify(tmSpeechTexts)); } catch (e) { }
+	}
+	function tmSpeechSave(id, text) {
+		var data = new FormData();
+		data.append('ajax', 1);
+		data.append('mode', 'speech_text');
+		data.append('from', tmMe());
+		data.append('id', id);
+		data.append('text', text);
+		fetch(location.pathname, {method: 'POST', body: data, credentials: 'same-origin'}).catch(function () { });
+	}
+	function tmSpeechSound(m) {
+		return fetch(m.sound, {credentials: 'same-origin'}).then(function (r) { if (!r.ok) throw 'sound'; return r.blob(); }).then(tmSpeechWav);
+	}
+	function tmSpeechStored(m) {
+		var server = function () {
+			return tmSpeechAsk({id: m.id}).then(function (res) {
+				// no ffmpeg on the server
+				return res.error != 'decode' ? res : tmSpeechSound(m).then(function (wav) { return tmSpeechAsk({wav: wav}); });
+			}).then(function (res) { if (res.ok && res.text) tmSpeechTexts[m.sound] = res.text; return res; });
+		};
+		if (!tmSpeechApp()) return server();
+		return tmSpeechSound(m).then(tmSpeechPhone).then(function (res) {
+			if (res.ok && res.text) tmSpeechKeep(m, res.text);
+			if (!res.ok) throw res.error;
+			return res;
+		}).catch(function (e) { if (!tmSpeechOn) throw e; return server(); });
+	}
 	function tmSpeechView(div, box, m) {
 		var old = box.querySelector('.tg-speech-btn'), text = m.sound_text || tmSpeechTexts[m.sound];
 		if (old) old.remove();
 		if (text) { div.appendChild(tmEl('div', 'tg-speech', text)); return; }
-		if (!tmSpeechOn || (m.kind && m.kind != 'msg') || /^https?:/i.test(m.sound)) return;
+		if (!tmSpeechCan() || (m.kind && m.kind != 'msg') || /^https?:/i.test(m.sound)) return;
 		var btn = tmEl('button', 'tg-speech-btn', tmSpeechBusy[m.sound] ? '…' : tmText.spBtn);
 		btn.type = 'button';
 		btn.title = tmText.spTitle;
@@ -2989,13 +3073,8 @@
 			tmSpeechBusy[m.sound] = true;
 			btn.disabled = true;
 			btn.textContent = '…';
-			tmSpeechAsk({id: m.id}).then(function (res) {
-				// no ffmpeg on the server
-				if (res.error != 'decode') return res;
-				return fetch(m.sound, {credentials: 'same-origin'}).then(function (r) { return r.blob(); }).then(tmSpeechWav).then(function (wav) { return tmSpeechAsk({wav: wav}); });
-			}).then(function (res) {
+			tmSpeechStored(m).then(function (res) {
 				if (!res.ok || !res.text) throw res.ok ? 'none' : res.error;
-				tmSpeechTexts[m.sound] = res.text;
 			}).catch(function (e) {
 				tmToast(e === 'none' ? tmText.spNone : tmSpeechError(e));
 			}).then(function () {
@@ -3521,8 +3600,8 @@
 		if (!tmWho()) { status.textContent = tmText.chooseThis; return; }
 		if (tmRec) {
 			// идёт запись — остановить и отправить её
-			var textOnly = (tmChat(tmCurrent) || {}).text_only;
-			tmRecStop(function (voice) { if (voice) { if (textOnly) tmSpeechCommand(voice); else tmSend(voice); } });
+			var textOnly = (tmChat(tmCurrent) || {}).text_only, dictate = tmRec.dictate;
+			tmRecStop(function (voice) { if (voice) { if (textOnly || dictate) tmSpeechInput(voice, !dictate); else tmSend(voice); } });
 			return;
 		}
 		if (tmMicMode()) return;

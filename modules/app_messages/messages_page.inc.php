@@ -277,6 +277,7 @@ if ($lock != '') {
     }
     $out['USER_NAME_JSON'] = $out['GEO_TILES_JSON'] = '""';
     $out['GEO_YANDEX'] = $out['GEO_ZOOM'] = $out['SPEECH'] = $out['SPEECH_SEND'] = 0;
+    $out['SPEECH_LANG'] = '';
     $out['GEO_LOGO'] = 'en';
     $out['ME_USER_KEY'] = '';
     $out['USER_BY_KEY'] = 0;
@@ -1549,6 +1550,19 @@ if (gr('mode') == 'cam_share' || gr('mode') == 'cam_unshare') {
     $json_out(!empty($share['url']) ? array('ok' => 1, 'url' => $share['url'], 'expires' => $share['expires']) : array('ok' => 0));
 }
 
+// The text of one's own voice message, recognized by the phone. The server can not check it, so the messages of others
+// (forwarded ones too) keep only the text made by the server
+if (gr('mode') == 'speech_text') {
+    $id = gr('id', 'int');
+    $text = mb_substr(trim((string)gr('text')), 0, 20000, 'UTF-8');
+    $row = $can_write && $id && $text != '' ? SQLSelectOne("SELECT * FROM messages_history WHERE ID=$id AND $from_me_sql") : array();
+    $ok = !empty($row['ID']) && $row['SOUND'] != '' && empty($row['FORWARDED_FROM']) && empty($row['FORWARDED']) && array_key_exists('SOUND_TEXT', $row);
+    if ($ok && $row['SOUND_TEXT'] == '') {
+        SQLExec("UPDATE messages_history SET SOUND_TEXT='" . DBSafe($text) . "' WHERE SOUND='" . DBSafe($row['SOUND']) . "' AND $from_me_sql");
+    }
+    $json_out(array('ok' => $ok ? 1 : 0));
+}
+
 // speech to text: id= - a stored voice message, its text is kept; a WAV from the page - a command (command=1)
 // or a message that this server can not decode itself
 if (gr('mode') == 'speech') {
@@ -2309,6 +2323,7 @@ $out['GEO_ZOOM'] = messagesGeoZoom($this->config);
 $out['GEO_LOGO'] = defined('SETTINGS_SITE_LANGUAGE') && in_array(SETTINGS_SITE_LANGUAGE, array('ru', 'ua'), true) ? 'ru' : 'en';
 $out['SPEECH'] = $can_write && messagesSpeechOn($this->config) ? 1 : 0;
 $out['SPEECH_SEND'] = messagesSpeechSend($this->config);
+$out['SPEECH_LANG'] = messagesSpeechLangUse($this->config);
 $out['GEO_YANDEX'] = $user_id && messagesGeoYandexKey($this->config) != '' ? 1 : 0;
 $out['TITLES_JSON'] = json_encode((object)$titles, $flags);
 $out['STATUS_JSON'] = json_encode((object)$statuses, $flags);
