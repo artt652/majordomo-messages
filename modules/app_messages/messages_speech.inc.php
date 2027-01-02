@@ -1,9 +1,10 @@
 <?php
 /*
- * Speech to text on this server: TinyASR (github.com/dkaraush/tinyasr). The program (its source is in tinyasr/)
+ * Speech to text on this server: TinyASR (github.com/dkaraush/tinyasr). The program (github.com/artt652/tinyasr-engine)
  * and the model are downloaded by a button in the settings. Nothing is sent outside.
  */
 
+define('MESSAGES_SPEECH_PROGRAM', 'v1.0.0'); // a release of tinyasr-engine, sizes and sums are in messagesSpeechPack()
 define('MESSAGES_SPEECH_MODEL', 'en-ru-uk.tzf');
 define('MESSAGES_SPEECH_MODEL_SIZE', 38257705);
 define('MESSAGES_SPEECH_PACK_SIZE', 33400935);
@@ -15,11 +16,11 @@ function messagesSpeechDir()
     return ROOT . 'cms/tinyasr/';
 }
 
-// The program for this processor: name, size and sha256 of the packed file, array() - there is none
+// The program for this processor: name, size and sha256 of the packed file, size of the program that was before, array() - there is none
 function messagesSpeechPack()
 {
-    $x64 = array('tinyasr-x64.gz', 2577800, 'b0404159e1dcb995482cf06aab19ee8fb6167a4b003ba86030643a398fd4f121');
-    $arm64 = array('tinyasr-arm64.gz', 2452432, '01c2100016424704f605736134ca3dccc6c6d271db9544f91bf53fe90ecb0da1');
+    $x64 = array('tinyasr-x64.gz', 2579173, '1f8edb83955cd08b47c90322b9559a4f4e5fd71dde6981736254195c1dc1c333', 2577800);
+    $arm64 = array('tinyasr-arm64.gz', 2452428, 'c80e9b339c56439b4c57a964bc7b5fb1923b3706bfc4255221e3cb77b1e9025a', 2452432);
     $arches = array('x86_64' => $x64, 'amd64' => $x64, 'aarch64' => $arm64, 'arm64' => $arm64);
     $arch = strtolower(php_uname('m'));
     return php_uname('s') == 'Linux' && isset($arches[$arch]) && function_exists('proc_open') ? $arches[$arch] : array();
@@ -29,7 +30,12 @@ function messagesSpeechPack()
 function messagesSpeechBin()
 {
     $pack = messagesSpeechPack();
-    return count($pack) ? messagesSpeechDir() . 'tinyasr-' . $pack[1] : '';
+    if (!count($pack)) {
+        return '';
+    }
+    // the installed one from the release tinyasr-1 recognizes the same way, it is not downloaded again
+    $old = messagesSpeechDir() . 'tinyasr-' . $pack[3];
+    return is_file($old) ? $old : messagesSpeechDir() . 'tinyasr-' . $pack[1];
 }
 
 function messagesSpeechReady()
@@ -193,8 +199,8 @@ function messagesSpeechFiles()
     $program = messagesSpeechPack();
     if (count($program) && !is_file(messagesSpeechBin())) {
         $list[] = array('pack' => messagesSpeechDir() . $program[0], 'size' => $program[1], 'sha' => $program[2], 'program' => 1,
-            'urls' => array('https://github.com/artt652/majordomo-messages/releases/download/tinyasr-1/' . $program[0],
-                'https://raw.githubusercontent.com/artt652/majordomo-messages/c1f9ed6c9d34e4200b1ac3f8c680c42ed0b1c624/modules/app_messages/tinyasr/' . $program[0]));
+            'urls' => array('https://github.com/artt652/tinyasr-engine/releases/download/' . MESSAGES_SPEECH_PROGRAM . '/' . $program[0],
+                'https://raw.githubusercontent.com/artt652/tinyasr-engine/programs/' . MESSAGES_SPEECH_PROGRAM . '/' . $program[0]));
     }
     if (@filesize(messagesSpeechDir() . MESSAGES_SPEECH_MODEL) != MESSAGES_SPEECH_MODEL_SIZE) {
         $list[] = array('pack' => messagesSpeechDir() . MESSAGES_SPEECH_MODEL . '.gz', 'size' => MESSAGES_SPEECH_PACK_SIZE, 'sha' => MESSAGES_SPEECH_PACK_SHA, 'program' => 0,

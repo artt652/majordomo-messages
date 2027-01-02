@@ -1094,10 +1094,13 @@ class app_messages extends module
 
     function install($parent_name = '')
     {
-        // the programs of TinyASR were a part of the module before
-        foreach (array('x64', 'arm64') as $arch) {
-            @unlink(DIR_MODULES . 'app_messages/tinyasr/tinyasr-' . $arch . '.gz');
+        // TinyASR was a part of the module before, now it is github.com/artt652/tinyasr-engine
+        $old = DIR_MODULES . 'app_messages/tinyasr/';
+        foreach (array('tinyasr-x64.gz', 'tinyasr-arm64.gz', 'Cargo.lock', 'Cargo.toml', 'LICENSE', 'README.md', 'SILERO_VAD_LICENSE.txt', 'src/main.rs') as $file) {
+            @unlink($old . $file);
         }
+        @rmdir($old . 'src');
+        @rmdir($old);
         foreach (array('MINUTELY', 'TERMINAL_DELIVERED', 'TERMINAL_RENAMED', 'TERMINAL_DELETED', 'SAYREPLY') as $event) {
             subscribeToEvent($this->name, $event);
         }
