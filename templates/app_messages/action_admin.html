@@ -19,6 +19,13 @@
 	.tm-row select.form-control, .tm-row input[type=text].form-control { flex: 0 1 320px; width: auto; min-width: 0; }
 	.tm-row input[type=number].form-control { width: 90px; }
 	.tm-unit { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: normal; }
+	.tm-right { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; max-width: 760px; margin: 0; padding: 7px 0; font-weight: normal; border-bottom: 1px solid rgba(128,128,128,.2); }
+	.tm-right > :first-child { flex: 1 1 220px; }
+	.tm-right .form-control { flex: 0 1 340px; width: auto; min-width: 0; margin: 0; }
+	.tm-right em { flex: 0 1 340px; }
+	#tab_access form h4 { margin: 18px 0 4px; }
+	#tab_access form p { margin-top: 16px; }
+	@media (max-width: 767px) { .tm-right .form-control, .tm-right em { flex: 1 1 100%; } .tm-right > :first-child { flex-basis: 100%; } }
 	.tm-check { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; font-weight: normal; cursor: pointer; }
 	.tm-check input[type=checkbox] { position: static; flex: none; margin: 2px 0 0; }
 	@media (max-width: 767px) {
@@ -32,6 +39,7 @@
 [#if OLD_TERMINALS="1"#]<div class="alert alert-warning"><#LANG_MESSAGES_OLD_TERMINALS#></div>[#endif OLD_TERMINALS#]
 <ul class="nav nav-tabs" id="msg_tabs">
 	<li class="active"><a href="#tab_general" data-tab="tab_general"><#LANG_MESSAGES_SETTINGS#></a></li>
+	<li><a href="#tab_access" data-tab="tab_access"><#LANG_MESSAGES_ACCESS#></a></li>
 	<li><a href="#tab_terminals" data-tab="tab_terminals"><#LANG_MESSAGES_TERMINALS_TAB#></a></li>
 	<li><a href="#tab_cameras" data-tab="tab_cameras"><#LANG_MESSAGES_CAMERAS#></a></li>
 	<li><a href="#tab_music" data-tab="tab_music"><#LANG_MESSAGES_MUSIC#></a></li>
@@ -131,6 +139,45 @@
 </div>
 
 <!-- терминалы: ключ доступа к странице, «Только по ключу», сообщение на терминал (страница терминала) -->
+<!-- Access: one form for the rules and one for each user and terminal, only the chosen one is shown and sent -->
+<div class="tab-pane" id="tab_access">
+[#if SAVED="access"#]<div class="alert alert-success"><#LANG_DATA_SAVED#></div>[#endif SAVED#]
+<p class="help-block tm-help"><#LANG_MESSAGES_ACCESS_HELP#></p>
+<div class="tm-right">
+	<label for="access_who"><b><#LANG_MESSAGES_ACCESS_WHOSE#></b></label>
+	<select class="form-control" id="access_who">
+		<option value="rules"><#LANG_MESSAGES_ACCESS_RULES#></option>
+		<optgroup label="<#LANG_MESSAGES_ACCESS_USERS#>">[#begin ACCESS_PEOPLE#][#if USER="1"#]<option value="[#WHO#]"[#if SELECTED="1"#] selected[#endif SELECTED#]>[#TITLE#][#if OWN!=""#] · [#OWN#][#endif OWN#]</option>[#endif USER#][#end ACCESS_PEOPLE#]</optgroup>
+		<optgroup label="<#LANG_MESSAGES_TERMINALS_TAB#>">[#begin ACCESS_PEOPLE#][#if USER="0"#]<option value="[#WHO#]"[#if SELECTED="1"#] selected[#endif SELECTED#]>[#TITLE#][#if OWN!=""#] · [#OWN#][#endif OWN#]</option>[#endif USER#][#end ACCESS_PEOPLE#]</optgroup>
+	</select>
+</div>
+<form action="?" method="post" data-who="rules">
+[#begin ACCESS_RULES#]
+[#if GROUP!=""#]<h4>[#GROUP#]</h4>[#endif GROUP#]
+<label class="tm-right"><span>[#TITLE#]</span><select name="access[[#KIND#]]" class="form-control">[#OPTIONS#]</select></label>
+[#end ACCESS_RULES#]
+<p><button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button></p>
+<input type="hidden" name="access_who" value="rules">
+<input type="hidden" name="access_save" value="1">
+<input type="hidden" name="tab" value="access">
+</form>
+[#begin ACCESS_ROWS#]
+[#if FIRST="1"#]<form action="?" method="post" data-who="[#WHO#]" style="display:none">[#endif FIRST#]
+[#if GROUP!=""#]<h4>[#GROUP#]</h4>[#endif GROUP#]
+<label class="tm-right"><span>[#TITLE#]</span>[#if OFF="1"#]<em class="text-muted"><#LANG_MESSAGES_ACCESS_IS_OFF#></em>[#else OFF#]<select name="access[[#KIND#]]" class="form-control">
+	<option value="">[#SAME#]</option>
+	<option value="1"[#if OWN="1"#] selected[#endif OWN#]><#LANG_MESSAGES_ACCESS_YES#></option>
+	<option value="0"[#if OWN="0"#] selected[#endif OWN#]><#LANG_MESSAGES_ACCESS_NO#></option>
+</select>[#endif OFF#]</label>
+[#if LAST="1"#]<p><button type="submit" class="btn btn-primary"><#LANG_MESSAGES_SAVE#></button>
+<button type="submit" class="btn btn-default" name="access_clear" value="1"><#LANG_MESSAGES_ACCESS_ALL_SAME#></button></p>
+<input type="hidden" name="access_who" value="[#WHO#]">
+<input type="hidden" name="access_save" value="1">
+<input type="hidden" name="tab" value="access">
+</form>[#endif LAST#]
+[#end ACCESS_ROWS#]
+</div>
+
 <div class="tab-pane" id="tab_terminals">
 <p class="help-block"><#LANG_MESSAGES_TERMINALS_HELP#></p>
 <div class="table-responsive">
@@ -191,6 +238,7 @@
 			<option value="off"[#if MUSIC_ACCESS="off"#] selected[#endif MUSIC_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
 		</select>
 		<p class="help-block"><#LANG_MESSAGES_MUSIC_ACCESS_HELP#></p>
+		<p class="help-block"><a href="#tab_access" data-tab-go="tab_access"><#LANG_MESSAGES_ACCESS_LINK#></a></p>
 	</div>
 </div>
 <div class="form-group">
@@ -226,6 +274,7 @@
 			<option value="off"[#if CHARTS_ACCESS="off"#] selected[#endif CHARTS_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
 		</select>
 		<p class="help-block"><#LANG_MESSAGES_CHARTS_ACCESS_HELP#></p>
+		<p class="help-block"><a href="#tab_access" data-tab-go="tab_access"><#LANG_MESSAGES_ACCESS_LINK#></a></p>
 	</div>
 </div>
 <div class="form-group">
@@ -251,6 +300,7 @@
 			<option value="off"[#if RSS_ACCESS="off"#] selected[#endif RSS_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
 		</select>
 		<p class="help-block"><#LANG_MESSAGES_RSS_ACCESS_HELP#></p>
+		<p class="help-block"><a href="#tab_access" data-tab-go="tab_access"><#LANG_MESSAGES_ACCESS_LINK#></a></p>
 	</div>
 </div>
 <div class="form-group">
@@ -276,6 +326,7 @@
 			<option value="off"[#if YANDEX_ACCESS="off"#] selected[#endif YANDEX_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
 		</select>
 		<p class="help-block"><#LANG_MESSAGES_YANDEX_ACCESS_HELP#></p>
+		<p class="help-block"><a href="#tab_access" data-tab-go="tab_access"><#LANG_MESSAGES_ACCESS_LINK#></a></p>
 	</div>
 </div>
 <div class="form-group">
@@ -301,6 +352,7 @@
 			<option value="off"[#if MQTTD_ACCESS="off"#] selected[#endif MQTTD_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
 		</select>
 		<p class="help-block"><#LANG_MESSAGES_MQTTD_ACCESS_HELP#></p>
+		<p class="help-block"><a href="#tab_access" data-tab-go="tab_access"><#LANG_MESSAGES_ACCESS_LINK#></a></p>
 	</div>
 </div>
 <div class="form-group">
@@ -332,6 +384,7 @@
 			<option value="off"[#if TUYA_ACCESS="off"#] selected[#endif TUYA_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
 		</select>
 		<p class="help-block"><#LANG_MESSAGES_TUYA_ACCESS_HELP#></p>
+		<p class="help-block"><a href="#tab_access" data-tab-go="tab_access"><#LANG_MESSAGES_ACCESS_LINK#></a></p>
 	</div>
 </div>
 <div class="form-group">
@@ -417,6 +470,7 @@
 			<option value="off"[#if KEENETIC_ACCESS="off"#] selected[#endif KEENETIC_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
 		</select>
 		<p class="help-block"><#LANG_MESSAGES_KN_ACCESS_HELP#></p>
+		<p class="help-block"><a href="#tab_access" data-tab-go="tab_access"><#LANG_MESSAGES_ACCESS_LINK#></a></p>
 	</div>
 </div>
 <div class="form-group">
@@ -465,6 +519,7 @@
 			<option value="off"[#if MQTT_ACCESS="off"#] selected[#endif MQTT_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
 		</select>
 		<p class="help-block"><#LANG_MESSAGES_MQ_ACCESS_HELP#></p>
+		<p class="help-block"><a href="#tab_access" data-tab-go="tab_access"><#LANG_MESSAGES_ACCESS_LINK#></a></p>
 	</div>
 </div>
 <div class="form-group">
@@ -564,6 +619,7 @@
 			<option value="off"[#if GEO_ACCESS="off"#] selected[#endif GEO_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
 		</select>
 		<p class="help-block"><#LANG_MESSAGES_GEO_ACCESS_HELP#></p>
+		<p class="help-block"><a href="#tab_access" data-tab-go="tab_access"><#LANG_MESSAGES_ACCESS_LINK#></a></p>
 	</div>
 </div>
 <div class="form-group">
@@ -794,6 +850,7 @@
 			<option value="off"[#if READER_ACCESS="off"#] selected[#endif READER_ACCESS#]><#LANG_MESSAGES_MUSIC_ACCESS_OFF#></option>
 		</select>
 		<p class="help-block"><#LANG_MESSAGES_READER_ACCESS_HELP#></p>
+		<p class="help-block"><a href="#tab_access" data-tab-go="tab_access"><#LANG_MESSAGES_ACCESS_LINK#></a></p>
 	</div>
 </div>
 <div class="form-group">
@@ -1140,6 +1197,15 @@
 				if (window.history && history.replaceState) history.replaceState(null, '', '#' + a.getAttribute('data-tab'));
 			});
 		});
+		Array.prototype.forEach.call(document.querySelectorAll('a[data-tab-go]'), function (a) {
+			a.addEventListener('click', function (e) { e.preventDefault(); nav.querySelector('a[data-tab="' + a.getAttribute('data-tab-go') + '"]').click(); window.scrollTo(0, 0); });
+		});
+		// access: the form of the chosen user
+		var who = document.getElementById('access_who'), forms = document.querySelectorAll('#tab_access form'), whose = function () {
+			Array.prototype.forEach.call(forms, function (f) { f.style.display = f.getAttribute('data-who') == who.value ? '' : 'none'; });
+		};
+		who.addEventListener('change', whose);
+		whose();
 		var start = '[#TAB#]' || (location.hash || '').substr(1);
 		if (start && document.getElementById(start)) show(start);
 

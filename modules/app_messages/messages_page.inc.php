@@ -543,7 +543,12 @@ if (count($view_cameras)) {
 }
 // "Music" (the yamusic module): playlists, listening on the page, playing on terminals, sending to a chat
 $this->getConfig();
-$music_on = $can_write && messagesMusicAllowed($this->config, $user_id, $cam_admin);
+// exceptions are of the user, without one - of the terminal; the control panel without a user has none
+$access_who = $user_id ? 'user:' . $user_id : ($as_admin ? '' : 'terminal:' . $me_id);
+$access_has = function ($kind, $check = null) use ($access_who, $can_write, $user_id, $cam_admin) {
+    return $can_write && messagesAccessHas($this->config, $access_who, $kind, $user_id, $cam_admin, $check);
+};
+$music_on = $access_has('music', 'messagesMusicAllowed');
 if ($music_on) {
     $chats[] = array('key' => 'music', 'type' => 'music', 'title' => messagesLang('MESSAGES_MUSIC'), 'members' => array(),
         'readonly' => 1,
@@ -552,64 +557,60 @@ if ($music_on) {
         })));
 }
 // "Charts" (the charts module): saved charts, a picture of a chart to a chat
-$charts_on = $can_write && messagesChartsAllowed($this->config, $user_id, $cam_admin);
+$charts_on = $access_has('charts', 'messagesChartsAllowed');
 if ($charts_on) {
     $chats[] = array('key' => 'charts', 'type' => 'charts', 'title' => messagesLang('MESSAGES_CHARTS'), 'members' => array(),
         'readonly' => 1, 'charts' => messagesChartsList(), 'draw' => messagesChartsCanDraw() ? 1 : 0);
 }
 // "RSS" (the rss_channels module): news, a link to a chat
-$rss_on = $can_write && messagesRssAllowed($this->config, $user_id, $cam_admin);
+$rss_on = $access_has('rss', 'messagesRssAllowed');
 if ($rss_on) {
     $chats[] = array('key' => 'rss', 'type' => 'rss', 'title' => messagesLang('MESSAGES_RSS'), 'members' => array(), 'readonly' => 1) + messagesRssChat();
 }
 // "Yandex devices" (the yadevices module): states and control
-$yandex_on = $can_write && messagesYandexAllowed($this->config, $user_id, $cam_admin);
+$yandex_on = $access_has('yandex', 'messagesYandexAllowed');
 if ($yandex_on) {
     $chats[] = array('key' => 'yandex', 'type' => 'yandex', 'title' => messagesLang('MESSAGES_YANDEX'), 'members' => array(), 'readonly' => 1,
         'total' => messagesYandexCount());
 }
 // Tuya devices (the tuya module): states and control
-$tuya_on = $can_write && messagesTuyaAllowed($this->config, $user_id, $cam_admin);
+$tuya_on = $access_has('tuya', 'messagesTuyaAllowed');
 if ($tuya_on) {
     $chats[] = array('key' => 'tuya', 'type' => 'tuya', 'title' => messagesLang('MESSAGES_TUYA'), 'members' => array(), 'readonly' => 1,
         'total' => messagesTuyaCount());
 }
 // "MQTT devices": those that describe themselves to the broker
-$mqttd_on = $can_write && messagesMqttdAllowed($this->config, $user_id, $cam_admin);
+$mqttd_on = $access_has('mqttd', 'messagesMqttdAllowed');
 if ($mqttd_on) {
     $chats[] = array('key' => 'mqttd', 'type' => 'mqttd', 'title' => messagesLang('MESSAGES_MQTTD'), 'members' => array(), 'readonly' => 1,
         'total' => messagesMqttdCount());
 }
 // Keenetic routers (the keenetic module): the network of the house
-$keenetic_on = $can_write && messagesKeeneticAllowed($this->config, $user_id, $cam_admin);
+$keenetic_on = $access_has('keenetic', 'messagesKeeneticAllowed');
 if ($keenetic_on) {
     $chats[] = array('key' => 'keenetic', 'type' => 'keenetic', 'title' => messagesLang('MESSAGES_KN'), 'members' => array(), 'readonly' => 1);
 }
 // The MQTT broker: topics and values
-$mqtt_on = $can_write && messagesMqttAllowed($this->config, $user_id, $cam_admin);
+$mqtt_on = $access_has('mqtt', 'messagesMqttAllowed');
 if ($mqtt_on) {
     $chats[] = array('key' => 'mqtt', 'type' => 'mqtt', 'title' => messagesLang('MESSAGES_MQ'), 'members' => array(), 'readonly' => 1, 'way' => messagesMqttWay($this->config),
-        'topics' => messagesMqttFilter($this->config), 'write' => !$peek && messagesMqttCanWrite($this->config, $user_id, $cam_admin) ? 1 : 0);
+        'topics' => messagesMqttFilter($this->config), 'write' => !$peek && $access_has('mqtt_write', 'messagesMqttCanWrite') ? 1 : 0);
 }
 // "Reader": books and texts read aloud by the TTS modules
-$reader_on = $can_write && messagesReaderAllowed($this->config, $user_id, $cam_admin);
+$reader_on = $access_has('reader', 'messagesReaderAllowed');
 if ($reader_on) {
     $chats[] = array('key' => 'reader', 'type' => 'reader', 'title' => messagesLang('MESSAGES_READER'), 'members' => array(), 'readonly' => 1,
         'total' => messagesReaderCount(($me_name != '') ? 'terminal:' . $me_id : $me_user_key), 'terminals' => messagesMusicTerminals());
 }
 // devices and networks nearby: heard by the phone itself, the page shows the chats only in the Android app
-if ($can_write) {
-    $chats[] = array('key' => 'bluetooth', 'type' => 'bluetooth', 'title' => messagesLang('MESSAGES_BT'), 'members' => array(), 'readonly' => 1);
-    $chats[] = array('key' => 'wifi', 'type' => 'wifi', 'title' => messagesLang('MESSAGES_WIFI'), 'members' => array(), 'readonly' => 1);
-    $chats[] = array('key' => 'net', 'type' => 'net', 'title' => messagesLang('MESSAGES_NET'), 'members' => array(), 'readonly' => 1);
-    $chats[] = array('key' => 'cell', 'type' => 'cell', 'title' => messagesLang('MESSAGES_CELL'), 'members' => array(), 'readonly' => 1);
-}
 // "This device": the app tells about the phone, a browser about itself
-if ($can_write) {
-    $chats[] = array('key' => 'device', 'type' => 'device', 'title' => messagesLang('MESSAGES_DEV'), 'members' => array(), 'readonly' => 1);
+foreach (array('bluetooth' => 'MESSAGES_BT', 'wifi' => 'MESSAGES_WIFI', 'net' => 'MESSAGES_NET', 'cell' => 'MESSAGES_CELL', 'device' => 'MESSAGES_DEV') as $tool => $tool_title) {
+    if ($access_has($tool)) {
+        $chats[] = array('key' => $tool, 'type' => $tool, 'title' => messagesLang($tool_title), 'members' => array(), 'readonly' => 1);
+    }
 }
 // "Location": where the users are, in browsers too
-$geo_on = $can_write && messagesGeoAllowed($this->config, $user_id, $cam_admin);
+$geo_on = $access_has('geo', 'messagesGeoAllowed');
 if ($geo_on) {
     $chats[] = array('key' => 'geo', 'type' => 'geo', 'title' => messagesLang('MESSAGES_GEO'), 'members' => array(), 'readonly' => 1);
 }
@@ -1196,7 +1197,7 @@ if ($ya_mode == 'set' || $ya_mode == 'station') {
 }
 // Network devices: MAC addresses for the app and waking up from the server
 if (gr('mode') == 'net_arp' || gr('mode') == 'net_wake') {
-    if (!$can_write || $_SERVER['REQUEST_METHOD'] != 'POST') {
+    if (!$access_has('net') || $_SERVER['REQUEST_METHOD'] != 'POST') {
         $json_out(array('error' => 'no_access'));
     }
     $finish_session();
@@ -1214,8 +1215,18 @@ if (gr('mode') == 'tool_values') {
     $tool_who = $user_id ? ($me_user['NAME'] != '' ? $me_user['NAME'] : $me_user['USERNAME']) : ($me['TITLE'] != '' ? $me['TITLE'] : $me_name);
     // with the page closed the app names the phone itself
     $tool_model = isset($_POST['model']) ? messagesValuesText($_POST['model'], 60) : messagesValuesModel(isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '');
+    $tool_rows = isset($_POST['rows']) && strlen($_POST['rows']) < 300000 ? json_decode($_POST['rows'], true) : array();
+    // readings of a tool that is not permitted are dropped, otherwise the app would send them again and again
+    $tool_rows = array_filter(is_array($tool_rows) ? $tool_rows : array(), function ($row) use ($access_has, $geo_on) {
+        static $has = array();
+        $tool = is_array($row) && isset($row['tool']) && is_string($row['tool']) ? $row['tool'] : '';
+        if (!isset($has[$tool])) {
+            $has[$tool] = $tool == 'geo' ? $geo_on : in_array($tool, array('bluetooth', 'wifi', 'net', 'cell', 'device'), true) && $access_has($tool);
+        }
+        return $has[$tool];
+    });
     $tool_write = messagesValuesSave(($user_id ? 'user:' . $user_id : 'terminal:' . $me_id) . '/' . substr(preg_replace('/\W+/', '', (string)gr('device')), 0, 20),
-        messagesValuesText($tool_who . ($tool_model != '' ? ' · ' . $tool_model : ''), 255), isset($_POST['rows']) && strlen($_POST['rows']) < 300000 ? json_decode($_POST['rows'], true) : array(), $tool_same);
+        messagesValuesText($tool_who . ($tool_model != '' ? ' · ' . $tool_model : ''), 255), $tool_rows, $tool_same);
     $respond_now(array('ok' => 1)); // scenarios may take long
     messagesValuesWrite($tool_write, $tool_same);
     exit;
@@ -1250,7 +1261,7 @@ if (in_array(gr('mode'), array('mqtt', 'mqtt_news', 'mqtt_probe', 'mqtt_links', 
     $mqtt_topics = gr('mode') == 'mqtt_clear' ? json_decode(isset($_POST['topics']) ? (string)$_POST['topics'] : '', true) : array(isset($_POST['topic']) ? (string)$_POST['topic'] : '');
     $mqtt_topics = array_values(array_filter(array_map('messagesMqttTopic', is_array($mqtt_topics) ? array_filter($mqtt_topics, 'is_string') : array())));
     $mqtt_payload = gr('mode') == 'mqtt_publish' && isset($_POST['payload']) ? (string)$_POST['payload'] : '';
-    if ($_SERVER['REQUEST_METHOD'] != 'POST' || $peek || !messagesMqttCanWrite($this->config, $user_id, $cam_admin)) {
+    if ($_SERVER['REQUEST_METHOD'] != 'POST' || $peek || !$access_has('mqtt_write', 'messagesMqttCanWrite')) {
         $error = 'no_access';
     } elseif (!$mqtt_topics || count($mqtt_topics) > 2000 || strlen($mqtt_payload) > 256000) {
         $error = 'topic';

@@ -29,6 +29,7 @@ include_once(DIR_MODULES . 'app_messages/messages_values_devices.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_reader.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_speech.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_search.inc.php');
+include_once(DIR_MODULES . 'app_messages/messages_access.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_player.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_unread.inc.php');
 include_once(DIR_MODULES . 'app_messages/messages_app.inc.php');
@@ -192,10 +193,11 @@ class app_messages extends module
             return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
         };
         // вкладка, которую открыть после сохранения (у каждой вкладки своя форма)
-        $out['TAB'] = in_array(gr('tab'), array('terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'tuya', 'keenetic', 'mqtt', 'mqttd', 'geo', 'values', 'reader', 'speech', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
+        $out['TAB'] = in_array(gr('tab'), array('access', 'terminals', 'cameras', 'music', 'charts', 'rss', 'yandex', 'tuya', 'keenetic', 'mqtt', 'mqttd', 'geo', 'values', 'reader', 'speech', 'telegram', 'push'), true) ? 'tab_' . gr('tab') : '';
         $this->adminTelegram($out, $h);
         $this->adminPush($out, $h);
         $this->adminValues($out, $h);
+        $this->adminAccessSave($out);
         if (gr('ws_save')) {
             $this->config['MESSAGES_WS_EXTERNAL'] = messagesWsUrl(gr('ws_external'));
             $this->config['MESSAGES_HISTORY_DAYS'] = (string)max(0, min(3650, (int)gr('history_days')));
@@ -318,6 +320,7 @@ class app_messages extends module
         }
 
         $out['PAGE_URL'] = ROOTHTML . 'popup/app_messages.html';
+        $this->adminAccess($out, $h);
         $out['WS_EXTERNAL'] = $h(isset($this->config['MESSAGES_WS_EXTERNAL']) ? $this->config['MESSAGES_WS_EXTERNAL'] : '');
         $out['HISTORY_DAYS'] = messagesHistoryDays($this->config);
         $out['CAM_LINK_MINUTES'] = messagesCamLinkMinutes($this->config);
@@ -528,6 +531,85 @@ class app_messages extends module
             $out['VALUE_OBJECT'] = $h($row['LINKED_OBJECT']);
             $out['VALUE_PROPERTY'] = $h($row['LINKED_PROPERTY']);
             $out['TAB'] = 'tab_values';
+        }
+    }
+
+    // "Access": the rules for everybody and the exceptions of users and terminals
+    function adminAccessSave(&$out)
+    {
+        if ($_SERVER['REQUEST_METHOD'] != 'POST' || !gr('access_save')) {
+            return;
+        }
+        $values = isset($_POST['access']) && is_array($_POST['access']) ? $_POST['access'] : array();
+        $who = (string)gr('access_who');
+        if ($who != 'rules') {
+            $people = messagesAccessPeople();
+            if (!isset($people[$who])) {
+                return;
+            }
+            // of those who are gone
+            $this->config['MESSAGES_ACCESS_OWN'] = json_encode(array_intersect_key(messagesAccessAll($this->config), $people));
+            $this->config = messagesAccessSaveOwn($this->config, $who, gr('access_clear') ? null : $values);
+            $this->saveConfig();
+        } else {
+            $sign = messagesMqttSign($this->config);
+            $router = messagesKeeneticAccess($this->config);
+            $this->config = messagesAccessSaveRules($this->config, $values);
+            $this->saveConfig();
+            // the background cycles of these chats
+            if (!messagesMqttCycleNeeded($this->config)) {
+                setGlobal(MESSAGES_MQTT_CYCLE . 'Control', 'stop');
+                setGlobal(MESSAGES_MQTT_CYCLE . 'Asked', 0);
+            } elseif (messagesMqttSign($this->config) !== $sign) {
+                setGlobal(MESSAGES_MQTT_CYCLE . 'Control', time() - (int)getGlobal(MESSAGES_MQTT_CYCLE . 'Run') > 60 ? 'start' : 'restart');
+            }
+            if ($router != messagesKeeneticAccess($this->config) && messagesKeeneticEnabled() && messagesKeeneticLogOn($this->config)) {
+                messagesKeeneticLogReady();
+                messagesKeeneticLogStart(true);
+            }
+        }
+        $out['SAVED'] = 'access';
+    }
+
+    function adminAccess(&$out, $h)
+    {
+        $kinds = array();
+        foreach (messagesAccessKinds() as $kind => $about) {
+            if ($about[5] == '' || call_user_func($about[5])) {
+                $kinds[$kind] = $about;
+            }
+        }
+        $names = array('all' => 'ALL', 'users' => 'USERS', 'admins' => 'ADMINS', 'off' => 'OFF');
+        $groups = array('tools' => messagesLang('MESSAGES_GROUP_TOOLS'), 'addons' => messagesLang('MESSAGES_GROUP_ADDONS'));
+        $all = messagesAccessAll($this->config);
+        $open = gr('access_who') ? (string)gr('access_who') : 'rules';
+        $out['ACCESS_PEOPLE'] = $out['ACCESS_RULES'] = $out['ACCESS_ROWS'] = array();
+        $group = '';
+        foreach ($kinds as $kind => $about) {
+            $rule = messagesAccessRule($this->config, $kind);
+            $options = '';
+            foreach ($names as $value => $name) {
+                if ($value != 'all' || $about[4]) {
+                    $options .= '<option value="' . $value . '"' . ($value == $rule ? ' selected' : '') . '>' . $h(messagesLang($kind == 'mqtt_write' && $value == 'off' ? 'MESSAGES_MQ_WRITE_OFF' : 'MESSAGES_MUSIC_ACCESS_' . $name)) . '</option>';
+                }
+            }
+            $out['ACCESS_RULES'][] = array('KIND' => $kind, 'TITLE' => $h(messagesLang($about[2])), 'GROUP' => $group != $about[3] ? $h($groups[$about[3]]) : '', 'OPTIONS' => $options);
+            $group = $about[3];
+        }
+        foreach (messagesAccessPeople() as $who => $person) {
+            $own = isset($all[$who]) ? array_intersect_key($all[$who], messagesAccessKinds()) : array();
+            $out['ACCESS_PEOPLE'][] = array('WHO' => $who, 'TITLE' => $h($person[0] . ($person[2] ? ' (' . messagesLang('MESSAGES_ACCESS_ADMIN') . ')' : '')), 'USER' => $person[1] ? 1 : 0,
+                'OWN' => count($own) ? $h(str_replace('%s', count($own), messagesLang('MESSAGES_ACCESS_COUNT'))) : '', 'SELECTED' => $who == $open ? 1 : 0);
+            $group = '';
+            foreach ($kinds as $kind => $about) {
+                $rule = messagesAccessRule($this->config, $kind);
+                $fits = messagesAccessFits($rule, $person[1], $person[2]);
+                $out['ACCESS_ROWS'][] = array('WHO' => $who, 'FIRST' => $kind == key($kinds) ? 1 : 0, 'LAST' => 0, 'KIND' => $kind, 'TITLE' => $h(messagesLang($about[2])),
+                    'GROUP' => $group != $about[3] ? $h($groups[$about[3]]) : '', 'OFF' => $rule == 'off' ? 1 : 0, 'SAME' => $h(messagesLang($fits ? 'MESSAGES_ACCESS_SAME_YES' : 'MESSAGES_ACCESS_SAME_NO')),
+                    'OWN' => isset($own[$kind]) ? (string)$own[$kind] : '');
+                $group = $about[3];
+            }
+            $out['ACCESS_ROWS'][count($out['ACCESS_ROWS']) - 1]['LAST'] = 1;
         }
     }
 
