@@ -16,11 +16,11 @@ function messagesSpeechDir()
     return ROOT . 'cms/tinyasr/';
 }
 
-// The program for this processor: name, size and sha256 of the packed file, size of the program that was before, array() - there is none
+// The program for this processor: name, size and sha256 of the packed file, array() - there is none
 function messagesSpeechPack()
 {
-    $x64 = array('tinyasr-x64.gz', 2579173, '1f8edb83955cd08b47c90322b9559a4f4e5fd71dde6981736254195c1dc1c333', 2577800);
-    $arm64 = array('tinyasr-arm64.gz', 2452428, 'c80e9b339c56439b4c57a964bc7b5fb1923b3706bfc4255221e3cb77b1e9025a', 2452432);
+    $x64 = array('tinyasr-x64.gz', 2579173, '1f8edb83955cd08b47c90322b9559a4f4e5fd71dde6981736254195c1dc1c333');
+    $arm64 = array('tinyasr-arm64.gz', 2452428, 'c80e9b339c56439b4c57a964bc7b5fb1923b3706bfc4255221e3cb77b1e9025a');
     $arches = array('x86_64' => $x64, 'amd64' => $x64, 'aarch64' => $arm64, 'arm64' => $arm64);
     $arch = strtolower(php_uname('m'));
     return php_uname('s') == 'Linux' && isset($arches[$arch]) && function_exists('proc_open') ? $arches[$arch] : array();
@@ -33,9 +33,14 @@ function messagesSpeechBin()
     if (!count($pack)) {
         return '';
     }
-    // the installed one from the release tinyasr-1 recognizes the same way, it is not downloaded again
-    $old = messagesSpeechDir() . 'tinyasr-' . $pack[3];
-    return is_file($old) ? $old : messagesSpeechDir() . 'tinyasr-' . $pack[1];
+    $bin = messagesSpeechDir() . 'tinyasr-' . $pack[1];
+    if (!is_file($bin)) {
+        // an earlier version goes on working
+        foreach ((array)glob(messagesSpeechDir() . 'tinyasr-*[0-9]') as $old) {
+            return $old;
+        }
+    }
+    return $bin;
 }
 
 function messagesSpeechReady()
@@ -92,7 +97,8 @@ function messagesSpeechUnpack($from, $to)
 // The downloaded program is unpacked and tried; an error code or ''
 function messagesSpeechProgram($pack)
 {
-    $bin = messagesSpeechBin();
+    $current = messagesSpeechPack();
+    $bin = messagesSpeechDir() . 'tinyasr-' . $current[1];
     foreach ((array)glob(messagesSpeechDir() . 'tinyasr-*') as $old) {
         if (substr($old, -3) != '.gz') {
             @unlink($old);
